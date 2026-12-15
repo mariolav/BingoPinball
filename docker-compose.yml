@@ -1,0 +1,9 @@
+services:
+  bingo-pinball:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bally-magic-lines-bingo
+    restart: unless-stopped
+    ports:
+      - "8190:80"
