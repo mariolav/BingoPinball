@@ -45,6 +45,11 @@ function handlePinballEvent(ev) {
   } else if (ev.type === 'spinner') {
     addPinballScore(ev.points);
     if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+100', '#7df9ff', 4);
+  } else if (ev.type === 'kickback') {
+    addPinballScore(ev.points);
+    advancePinballBonus(1);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, 'KICKBACK! +1,000', '#42e87a', 14);
+    backglass.setStatus('LEFT KICKBACK SAVE! +1,000 PTS & BALL FIRED BACK IN PLAY!');
   } else if (ev.type === 'outlane') {
     addPinballScore(ev.points);
     advancePinballBonus(1);

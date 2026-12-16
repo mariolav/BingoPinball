@@ -61,8 +61,8 @@ export default {
 
     // Left & Right Outlane Rollover Triggers
     outlanes: [
-      { id: 'L_OUT', x: 40, y: 540, r: 12, points: 1000 },
-      { id: 'R_OUT', x: 388, y: 540, r: 12, points: 1000 }
+      { id: 'L_OUT', x: 40, y: 546, r: 12, points: 1000, kickback: true },
+      { id: 'R_OUT', x: 388, y: 546, r: 12, points: 1000, kickback: false }
     ],
 
     // 3 Ornate Starburst Pop Bumpers in tight upper triangle
@@ -151,16 +151,16 @@ export default {
 
     // Outer walls, A-B-C dividers, inlane/outlane dividers, slingshot backs, and outhole funnel
     wallSegments: [
-      { x1: 24, y1: 205, x2: 24, y2: 566 },
-      { x1: 24, y1: 566, x2: 122, y2: 634 },
-      { x1: 122, y1: 634, x2: 202, y2: 688 },
-      { x1: 404, y1: 205, x2: 404, y2: 566 },
-      { x1: 404, y1: 566, x2: 306, y2: 634 },
-      { x1: 306, y1: 634, x2: 226, y2: 688 },
-      { x1: 56, y1: 468, x2: 56, y2: 556 },
-      { x1: 56, y1: 556, x2: 122, y2: 616 },
-      { x1: 372, y1: 468, x2: 372, y2: 556 },
-      { x1: 372, y1: 556, x2: 306, y2: 616 },
+      { x1: 24, y1: 205, x2: 24, y2: 572 },
+      { x1: 24, y1: 572, x2: 122, y2: 654 },
+      { x1: 122, y1: 654, x2: 200, y2: 690 },
+      { x1: 404, y1: 205, x2: 404, y2: 572 },
+      { x1: 404, y1: 572, x2: 306, y2: 654 },
+      { x1: 306, y1: 654, x2: 228, y2: 690 },
+      { x1: 56, y1: 468, x2: 56, y2: 552 },
+      { x1: 56, y1: 552, x2: 122, y2: 614 },
+      { x1: 372, y1: 468, x2: 372, y2: 552 },
+      { x1: 372, y1: 552, x2: 306, y2: 614 },
       { x1: 136, y1: 94, x2: 136, y2: 146 },
       { x1: 188, y1: 88, x2: 188, y2: 142 },
       { x1: 240, y1: 88, x2: 240, y2: 142 },

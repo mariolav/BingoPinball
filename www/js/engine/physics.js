@@ -99,7 +99,7 @@ export function createPhysicsEngine({
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
-    for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0 });
+    for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
     if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
   }
@@ -208,6 +208,7 @@ export function createPhysicsEngine({
     ball.stuckTimer = 0;
     plungerPull = 0;
     state.currentBallShot = false;
+    for (const ol of outlanes) ol.kickReady = Boolean(ol.kickback);
     if (saucer) saucer.holdTimer = 0;
   }
 
