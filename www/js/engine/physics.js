@@ -93,6 +93,26 @@ export function createPhysicsEngine({
     return g.apronCards;
   }
 
+  // Expand curved guide lines (quadratic Bezier cx, cy) into smooth 8-segment physics walls
+  function pushWallWithCurve(seg) {
+    if (typeof seg.cx === 'number' && typeof seg.cy === 'number') {
+      const STEPS = 8;
+      let px = seg.x1;
+      let py = seg.y1;
+      for (let i = 1; i <= STEPS; i++) {
+        const t = i / STEPS;
+        const u = 1 - t;
+        const nx = u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2;
+        const ny = u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2;
+        wallSegments.push({ x1: px, y1: py, x2: nx, y2: ny });
+        px = nx;
+        py = ny;
+      }
+    } else {
+      pushWallWithCurve(seg);
+    }
+  }
+
   function loadTable(nextTable) {
     table = nextTable;
     const g = table.geometry;
@@ -142,7 +162,7 @@ export function createPhysicsEngine({
 
     for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
     for (const p of (g.posts || [])) posts.push({ ...p });
-    for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
+    for (const seg of (g.wallSegments || [])) pushWallWithCurve(seg);
     for (const card of normalizeApronCards(g, nextTable)) apronCards.push({ ...card, hover: false });
     for (const fl of (g.flippers || [])) flippers.push({ ...fl, angle: fl.restAngle, pressed: false, omega: 0 });
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
@@ -192,7 +212,7 @@ export function createPhysicsEngine({
     starTargets.length = 0;
 
     for (const p of (g.posts || [])) posts.push({ ...p });
-    for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
+    for (const seg of (g.wallSegments || [])) pushWallWithCurve(seg);
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });

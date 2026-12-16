@@ -290,7 +290,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const grid = document.getElementById('bingoGrid');
     grid.innerHTML = '';
-    for (let r = 0; r < 6; r++) {
+    for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
         const num = getCellNumber(state, r, c, table);
         const cell = document.createElement('div');

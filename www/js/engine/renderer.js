@@ -439,10 +439,14 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.strokeStyle = '#eef2f6';
     sctx.lineWidth = 4.2;
     sctx.lineCap = 'round';
-    for (const seg of physics.wallSegments) {
+    for (const seg of (g.wallSegments || physics.wallSegments)) {
       sctx.beginPath();
       sctx.moveTo(seg.x1, seg.y1);
-      sctx.lineTo(seg.x2, seg.y2);
+      if (typeof seg.cx === 'number' && typeof seg.cy === 'number') {
+        sctx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
+      } else {
+        sctx.lineTo(seg.x2, seg.y2);
+      }
       sctx.stroke();
     }
     sctx.restore();
@@ -951,11 +955,28 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
 
       ctx.save();
-      // Define apron polygon path
+      // Define apron top-edge path with optional Drop Curve (coverCfg.curveDy) between pts[2] & pts[3]
+      const curveDy = typeof coverCfg.curveDy === 'number' ? coverCfg.curveDy : 0;
+      const traceApronTop = (offsetY = 0, insetEnds = false) => {
+        const x0 = insetEnds ? pts[0].x + 2 : pts[0].x;
+        const x5 = insetEnds ? pts[5].x - 2 : pts[5].x;
+        ctx.moveTo(x0, pts[0].y + offsetY);
+        ctx.lineTo(pts[1].x, pts[1].y + offsetY);
+        ctx.lineTo(pts[2].x, pts[2].y + offsetY);
+        if (Math.abs(curveDy) > 0.5) {
+          const midX = (pts[2].x + pts[3].x) / 2;
+          const midY = (pts[2].y + pts[3].y) / 2 + curveDy;
+          ctx.quadraticCurveTo(midX, midY + offsetY, pts[3].x, pts[3].y + offsetY);
+        } else {
+          ctx.lineTo(pts[3].x, pts[3].y + offsetY);
+        }
+        ctx.lineTo(pts[4].x, pts[4].y + offsetY);
+        ctx.lineTo(x5, pts[5].y + offsetY);
+      };
+
       const traceApron = () => {
         ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        traceApronTop(0, false);
         ctx.lineTo(406, g.PF_H);
         ctx.lineTo(22, g.PF_H);
         ctx.closePath();
@@ -1029,26 +1050,19 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
       ctx.restore(); // end apron interior clip
 
-      // Subtle brushed metallic pinstripe sheen
+      // Subtle brushed metallic pinstripe sheen (follows Drop Curve)
       ctx.strokeStyle = 'rgba(255, 224, 148, 0.18)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(pts[0].x + 2, pts[0].y + 5);
-      for (let i = 1; i < pts.length; i++) {
-        const ox = i === pts.length - 1 ? -2 : 0;
-        ctx.lineTo(pts[i].x + ox, pts[i].y + 5);
-      }
+      traceApronTop(5, true);
       ctx.stroke();
 
-      // Crisp vintage trim along top edge of Bottom Cover
+      // Crisp vintage trim along top edge of Bottom Cover (follows Drop Curve)
       ctx.strokeStyle = trimColor;
       ctx.lineWidth = 2.6;
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x, pts[i].y);
-      }
+      traceApronTop(0, false);
       ctx.stroke();
 
       // Corner brass rivets

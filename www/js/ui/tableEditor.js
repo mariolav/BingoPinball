@@ -118,6 +118,8 @@ const ITEM_DESCRIPTIONS = {
   slingBody: 'Triangular slingshot kicker — snaps ball diagonally across the lower playfield.',
   flipper: 'Mechanical Flipper — drag anywhere to move, use ➖ / ➕ to resize length, or Align & =Size!',
   slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.',
+  coverCurve: 'Apron Drop Curve — drag DOWN/UP (or ↑/↓ keys) to curve around BALL RETURN / OUTHOLE!',
+  wallCurve: 'Guide Line Curve Handle — drag to bend this chrome rail into a smooth curve!',
   coverPt: 'Apron Cover Corner — drag to sculpt the brass edge around your drain rails & outhole!',
   helpCard: 'Help / Instruction Card — drag anywhere on the apron, resize with ➖ / ➕, or align!',
   bgBottom: 'Bottom Apron Cover — drag UP/DOWN to adjust height, or toggle 🛡️ COVER: ON/OFF!'
@@ -316,6 +318,28 @@ export function createTableEditor({
     return defaultCoverPts(g.bottomCover && typeof g.bottomCover.y === 'number' ? g.bottomCover.y : null);
   }
 
+
+  function getCoverCurveHandle() {
+    const g = getGeom();
+    const pts = getCoverPts();
+    const dy = (g && g.bottomCover && typeof g.bottomCover.curveDy === 'number') ? g.bottomCover.curveDy : 0;
+    return {
+      x: (pts[2].x + pts[3].x) / 2,
+      y: (pts[2].y + pts[3].y) / 2 + dy * 0.5
+    };
+  }
+
+  function getWallCurveHandle(w) {
+    if (!w) return null;
+    if (typeof w.cx === 'number' && typeof w.cy === 'number') {
+      return {
+        x: 0.25 * w.x1 + 0.5 * w.cx + 0.25 * w.x2,
+        y: 0.25 * w.y1 + 0.5 * w.cy + 0.25 * w.y2
+      };
+    }
+    return { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
+  }
+
   function getBgBottomY() {
     const pts = getCoverPts();
     return Math.round((pts[2].y + pts[3].y) / 2);
@@ -326,6 +350,8 @@ export function createTableEditor({
     if (!g || !ref) return null;
     if (ref.kind === 'bgBottom') return { y: getBgBottomY(), isBgBottom: true };
     if (ref.kind === 'coverPt') return getCoverPts()[ref.index] || null;
+    if (ref.kind === 'coverCurve') return getCoverCurveHandle();
+    if (ref.kind === 'wallCurve') return (g.wallSegments || [])[ref.index] || null;
     if (ref.kind === 'helpCard') return (g.apronCards || [])[ref.index] || null;
     if (ref.kind === 'flipper') return (g.flippers || [])[ref.index] || null;
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
@@ -929,6 +955,8 @@ export function createTableEditor({
       slingBody: 'SLINGSHOT',
       flipper: 'FLIPPER',
       slingCorner: 'SLINGSHOT',
+      coverCurve: 'DROP CURVE',
+      wallCurve: 'LINE CURVE',
       coverPt: 'COVER CORNER',
       helpCard: 'HELP CARD',
       bgBottom: 'BOTTOM COVER'
@@ -982,8 +1010,8 @@ export function createTableEditor({
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
     if (labelTextInput) {
-      labelTextInput.disabled = !hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt';
-      if (!hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt') {
+      labelTextInput.disabled = !hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt' || selected.kind === 'coverCurve';
+      if (!hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt' || selected.kind === 'coverCurve') {
         labelTextInput.value = '';
       } else if (selected.kind === 'textItem') {
         labelTextInput.value = item.text ?? '';
@@ -1145,6 +1173,10 @@ export function createTableEditor({
     // -1. Bottom Apron Cover 6 Corner Handles (highest priority when cover is visible)
     const covEnabled = !(g.bottomCover && g.bottomCover.enabled === false);
     if (covEnabled) {
+      const cch = getCoverCurveHandle();
+      if (Math.hypot(pt.x - cch.x, pt.y - cch.y) <= 11) {
+        return { kind: 'coverCurve', index: 0 };
+      }
       const cpts = getCoverPts();
       for (let i = 0; i < cpts.length; i++) {
         if (Math.hypot(pt.x - cpts[i].x, pt.y - cpts[i].y) <= 11) {
@@ -1180,6 +1212,15 @@ export function createTableEditor({
       if (Math.hypot(pt.x - sl.ax, pt.y - sl.ay) <= 12) return { kind: 'slingCorner', index: i, corner: 'a' };
       if (Math.hypot(pt.x - sl.bx, pt.y - sl.by) <= 12) return { kind: 'slingCorner', index: i, corner: 'b' };
       if (Math.hypot(pt.x - sl.cx, pt.y - sl.cy) <= 12) return { kind: 'slingCorner', index: i, corner: 'c' };
+    }
+
+    // 0.9. Selected Guide Line's Curve Bend Diamond (drag to curve the rail!)
+    if (selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd' || selected.kind === 'wallCurve')) {
+      const sw = (g.wallSegments || [])[selected.index];
+      const wh = getWallCurveHandle(sw);
+      if (wh && Math.hypot(pt.x - wh.x, pt.y - wh.y) <= 11) {
+        return { kind: 'wallCurve', index: selected.index };
+      }
     }
 
     // 1. Wall line endpoints
@@ -1407,7 +1448,7 @@ export function createTableEditor({
     // Multi-Select Same-Size Mode (works identically to Align: click any 2+ items)
     if (sizeMode) {
       const hit = hitTest(pt);
-      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
+      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt' || hit.kind === 'coverCurve') return true;
       const norm = {
         kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
         index: hit.index
@@ -1435,7 +1476,7 @@ export function createTableEditor({
     // Multi-Select Alignment Mode: click any 2+ items
     if (alignMode) {
       const hit = hitTest(pt);
-      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
+      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt' || hit.kind === 'coverCurve') return true;
       const norm = {
         kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
         index: hit.index
@@ -1640,7 +1681,7 @@ export function createTableEditor({
     const hit = hitTest(pt);
 
     if (activeTool === 'delete') {
-      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
+      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt' || hit.kind === 'coverCurve') return true;
       pushUndo();
       if (hit.kind === 'post') g.posts.splice(hit.index, 1);
       else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
@@ -1713,7 +1754,28 @@ export function createTableEditor({
     if (!g) return false;
     const c = clampPlayfield(pt.x, pt.y);
 
-    if (dragging.kind === 'coverPt') {
+    if (dragging.kind === 'coverCurve') {
+      const bc = ensureBottomCover();
+      if (bc && bc.pts && bc.pts.length === 6) {
+        const baseMidY = (bc.pts[2].y + bc.pts[3].y) / 2;
+        let dy = Math.round((pt.y - baseMidY) * 2);
+        if (Math.abs(dy) <= 4) dy = 0; // Easy snap back to flat if desired
+        bc.curveDy = Math.max(-50, Math.min(84, dy));
+      }
+    } else if (dragging.kind === 'wallCurve') {
+      const w = (g.wallSegments || [])[dragging.index];
+      if (w) {
+        const midX = (w.x1 + w.x2) / 2;
+        const midY = (w.y1 + w.y2) / 2;
+        if (Math.hypot(c.x - midX, c.y - midY) <= 5) {
+          delete w.cx;
+          delete w.cy;
+        } else {
+          w.cx = Math.round(2 * c.x - midX);
+          w.cy = Math.round(2 * c.y - midY);
+        }
+      }
+    } else if (dragging.kind === 'coverPt') {
       const bc = ensureBottomCover();
       if (bc && bc.pts[dragging.index]) {
         const idx = dragging.index;
@@ -1828,6 +1890,10 @@ export function createTableEditor({
       w.y1 = dragging.orig.y1 + dy;
       w.x2 = dragging.orig.x2 + dx;
       w.y2 = dragging.orig.y2 + dy;
+      if (typeof dragging.orig.cx === 'number' && typeof dragging.orig.cy === 'number') {
+        w.cx = dragging.orig.cx + dx;
+        w.cy = dragging.orig.cy + dy;
+      }
     }
 
     syncLiveTable();
@@ -1869,14 +1935,34 @@ export function createTableEditor({
     // Wall handles
     for (let i = 0; i < (g.wallSegments || []).length; i++) {
       const w = g.wallSegments[i];
-      const isSel = !alignMode && !sizeMode && selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd') && selected.index === i;
+      const isSel = !alignMode && !sizeMode && selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd' || selected.kind === 'wallCurve') && selected.index === i;
       if (isSel) {
         ctx.strokeStyle = '#38e8ff';
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(w.x1, w.y1);
-        ctx.lineTo(w.x2, w.y2);
+        if (typeof w.cx === 'number' && typeof w.cy === 'number') {
+          ctx.quadraticCurveTo(w.cx, w.cy, w.x2, w.y2);
+        } else {
+          ctx.lineTo(w.x2, w.y2);
+        }
         ctx.stroke();
+
+        // Emerald diamond curve-bend handle at line midpoint
+        const wh = getWallCurveHandle(w);
+        if (wh) {
+          ctx.save();
+          ctx.translate(wh.x, wh.y);
+          ctx.fillStyle = selected.kind === 'wallCurve' ? '#38e8ff' : '#34d399';
+          ctx.strokeStyle = '#062912';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -5.5); ctx.lineTo(5.5, 0); ctx.lineTo(0, 5.5); ctx.lineTo(-5.5, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
       }
       for (const [ex, ey] of [[w.x1, w.y1], [w.x2, w.y2]]) {
         ctx.fillStyle = isSel ? '#38e8ff' : '#ffcf54';
@@ -1930,6 +2016,20 @@ export function createTableEditor({
         ctx.fill();
         ctx.stroke();
       }
+      // Drop Curve diamond handle (drag down/up to curve the center notch around BALL RETURN / OUTHOLE)
+      const cch = getCoverCurveHandle();
+      const isCurveSel = !alignMode && !sizeMode && selected && selected.kind === 'coverCurve';
+      ctx.save();
+      ctx.translate(cch.x, cch.y);
+      ctx.fillStyle = isCurveSel ? '#38e8ff' : '#f472b6';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -6.5); ctx.lineTo(6.5, 0); ctx.lineTo(0, 6.5); ctx.lineTo(-6.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
       ctx.restore();
     }
 
@@ -2040,7 +2140,7 @@ export function createTableEditor({
       });
     } else {
       const selItem = getSelectedItem();
-      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt', 'helpCard', 'flipper'].includes(selected.kind)) {
+      if (selItem && selected && !['wallLine', 'wallEnd', 'wallCurve', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt', 'coverCurve', 'helpCard', 'flipper'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -2118,6 +2218,8 @@ export function createTableEditor({
         slingBody: '📐 SLINGSHOT',
         flipper: `⚡ ${(selItem.side || 'left').toUpperCase()} FLIPPER (LEN:${Math.round(selItem.length || 66)})`,
         slingCorner: '📐 SLINGSHOT',
+        coverCurve: '⌒ APRON DROP CURVE',
+        wallCurve: '⌒ GUIDE LINE CURVE',
         coverPt: '🛡️ APRON COVER CORNER',
         helpCard: '📋 HELP / INSTRUCTION CARD',
         bgBottom: '🛡️ BOTTOM APRON COVER'
