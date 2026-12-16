@@ -2,14 +2,13 @@ export default {
   id: 'magic-lines-1955',
   name: 'MAGIC LINES',
   manufacturer: 'BALLY 1955',
-  description: 'Classic 5-ball 1–25 Bingo Pinball with 3 Magic Lines sliding columns, Star Spots (#25 & #10), and 3 Extra Balls.',
+  description: 'Classic 5-ball 1-25 Bingo Pinball with 3 Magic Lines sliding columns, Star Spots (#25 & #10), and 3 Extra Balls.',
 
   theme: {
     glassBg: 'linear-gradient(180deg, #1b6d67 0%, #24847a 36%, #1f766d 68%, #154e48 100%)',
     marqueeBg: 'linear-gradient(180deg, #9c1614 0%, #730e0c 55%, #510908 100%)'
   },
 
-  // Drop custom images into ./tables/magic-lines-1955/assets/ and set paths here when ready
   assets: {
     backglassImage: null,
     playfieldImage: null
@@ -49,7 +48,6 @@ export default {
     ],
 
     posts: [
-      // Upper arch yellow deflection posts
       { x: 152, y: 82, r: 6.0, color: 'yellow' },
       { x: 212, y: 72, r: 6.0, color: 'yellow' },
       { x: 272, y: 82, r: 6.0, color: 'yellow' },
@@ -59,14 +57,11 @@ export default {
       { x: 304, y: 126, r: 6.0, color: 'yellow' },
       { x: 82, y: 154, r: 6.0, color: 'yellow' },
       { x: 342, y: 154, r: 6.0, color: 'yellow' },
-      // Upper-left corner cushion
       { x: 35, y: 178, r: 10.5, color: 'red' },
-      // Flush side-rail cushions
       { x: 29, y: 278, r: 7.8, color: 'red' },
       { x: 395, y: 278, r: 7.8, color: 'red' },
       { x: 29, y: 386, r: 7.8, color: 'yellow' },
       { x: 395, y: 386, r: 7.8, color: 'yellow' },
-      // Mid-field pins & bumpers
       { x: 92, y: 246, r: 5.4, color: 'yellow' },
       { x: 142, y: 246, r: 5.4, color: 'yellow' },
       { x: 192, y: 246, r: 5.4, color: 'yellow' },
@@ -86,7 +81,6 @@ export default {
       { x: 214, y: 444, r: 6.4, color: 'red' },
       { x: 268, y: 444, r: 6.4, color: 'red' },
       { x: 344, y: 444, r: 7.8, color: 'red' },
-      // Lower funnel inner bumpers
       { x: 124, y: 548, r: 7.8, color: 'red' },
       { x: 180, y: 548, r: 5.6, color: 'yellow' },
       { x: 248, y: 548, r: 5.6, color: 'yellow' },

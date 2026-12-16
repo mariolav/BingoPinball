@@ -1,18 +1,36 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/usr/bin/env python3
+"""
+Clean Modular Multi-Table Builder for BingoPinball.
 
-WWW_DIR="./www"
+Safely backs up any existing www/ folder, clears out broken split files,
+and generates a clean, verified ES-module web app under:
+  /Volume1/MNPpc/BingoPinball/www/
 
-echo "Creating modular Bingo Pinball directories under ${WWW_DIR}..."
-mkdir -p "${WWW_DIR}/css" \
-         "${WWW_DIR}/js/engine" \
-         "${WWW_DIR}/js/ui" \
-         "${WWW_DIR}/tables/magic-lines-1955/assets"
+Usage:
+  python3 rebuild_modular.py
+"""
+
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+PROJECT_DIR = Path("/Volume1/MNPpc/BingoPinball")
+WWW_DIR = PROJECT_DIR / "www"
+
+
+def write_file(rel_path: str, content: str) -> None:
+    """Write a UTF-8 file with clean Unix (LF) line endings."""
+    target = WWW_DIR / rel_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content.lstrip("\n"), encoding="utf-8", newline="\n")
+    print(f"  [OK] {target}")
+
 
 # =============================================================================
-# 1. SHARED CABINET & BACKGLASS STYLESHEET (www/css/cabinet.css)
+# 1. SHARED CABINET & BACKGLASS CSS (www/css/cabinet.css)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/css/cabinet.css"
+CABINET_CSS = r"""
 :root {
   --cabinet-wood-dark: #2c1608;
   --cabinet-wood-mid: #4a2410;
@@ -46,7 +64,6 @@ html, body {
 .font-serif-retro { font-family: 'Playfair Display', Georgia, serif; }
 .font-mono-retro { font-family: 'Share Tech Mono', monospace; }
 
-/* Cabinet Outer Frame */
 .cabinet-shell {
   background: linear-gradient(145deg, #4b2511 0%, #2b1408 55%, #1c0c04 100%);
   border: 3px solid #b58435;
@@ -56,7 +73,6 @@ html, body {
     inset 0 0 18px rgba(0, 0, 0, 0.6);
 }
 
-/* Vibrant 1950s Score Glass (Backglass) */
 .backglass-panel {
   position: relative;
   background:
@@ -72,7 +88,6 @@ html, body {
   overflow: hidden;
 }
 
-/* Lightweight GPU-only Star Twinkle */
 @keyframes starTwinkle {
   0%, 100% { opacity: 0.42; transform: scale(0.92) rotate(0deg); }
   50% { opacity: 1; transform: scale(1.12) rotate(8deg); }
@@ -85,7 +100,6 @@ html, body {
   animation-delay: var(--del, 0s);
 }
 
-/* Top Red Marquee Banner */
 .marquee-banner {
   background: var(--marquee-bg);
   border: 2px solid #e5bd62;
@@ -104,7 +118,6 @@ html, body {
   letter-spacing: 0.14em;
 }
 
-/* Marquee & Bottom Chaser Bulbs */
 @keyframes bulbPulse {
   0%, 100% { opacity: 0.32; transform: scale(0.84); }
   50% { opacity: 1; transform: scale(1.18); }
@@ -127,7 +140,6 @@ html, body {
   box-shadow: 0 0 7px #ff4733;
 }
 
-/* Stepper Relay Flash & Award Pulse */
 .lamp-flash-step {
   background: linear-gradient(180deg, #fffbe0 0%, #ffd559 55%, #e68a19 100%) !important;
   border-color: #ffffff !important;
@@ -144,7 +156,6 @@ html, body {
   animation: awardFlashBurst 0.42s ease-in-out 2;
 }
 
-/* 1950s Border-Only Mechanical Credit Wheel Counter */
 .credit-bezel {
   background: linear-gradient(180deg, #cfd6dc 0%, #7d8790 48%, #475057 100%);
   border: 2px solid #23282c;
@@ -189,7 +200,6 @@ html, body {
   color: #121212;
 }
 
-/* 5x5 Bingo Card Glass & Cells */
 .bingo-frame {
   background: rgba(11, 41, 41, 0.78);
   border: 2px solid #d4a64a;
@@ -268,7 +278,6 @@ html, body {
   box-shadow: 0 0 6px #ff251a;
 }
 
-/* Backlit Lamps */
 .lamp-box {
   background: linear-gradient(180deg, #1b3132 0%, #102021 100%);
   border: 1.5px solid #4a6b6b;
@@ -295,14 +304,12 @@ html, body {
   box-shadow: 0 0 14px rgba(56, 232, 118, 0.88), inset 0 1px 4px rgba(255, 255, 255, 0.7) !important;
 }
 
-/* Vintage Drum Counters */
 .drum-box {
   background: linear-gradient(180deg, #0c1213 0%, #1b2426 50%, #0b1011 100%);
   border: 1.5px solid #c99c45;
   box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9);
 }
 
-/* Tactile Arcade Buttons */
 .retro-btn {
   position: relative;
   border-radius: 8px;
@@ -328,7 +335,6 @@ html, body {
   filter: grayscale(0.35);
 }
 
-/* Silver Chrome Magic Lines Knobs */
 .chrome-knob-btn {
   background: linear-gradient(180deg, #f3f6f8 0%, #c1cad1 48%, #8b96a0 100%);
   border: 1.5px solid #3c464f;
@@ -346,7 +352,6 @@ html, body {
   cursor: not-allowed;
 }
 
-/* Playfield Container */
 .playfield-wrapper {
   position: relative;
   width: 100%;
@@ -364,12 +369,12 @@ html, body {
   height: 100%;
   cursor: default;
 }
-EOF
+"""
 
 # =============================================================================
-# 2. THIN CABINET HTML SHELL (www/index.html)
+# 2. COMPLETE CABINET HTML SHELL (www/index.html)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/index.html"
+INDEX_HTML = r"""
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -390,7 +395,6 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
 
-      <!-- Decorative Twinkling Backglass Stars -->
       <svg class="bg-star w-7 h-7 left-2 top-20" style="--dur:2.2s;--del:0s" viewBox="0 0 24 24"><path fill="#ffd94a" d="M12 2l2.9 6.6L22 9.4l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.4l7.1-.8z"/></svg>
       <svg class="bg-star w-5 h-5 right-3 top-24" style="--dur:2.7s;--del:0.5s" viewBox="0 0 24 24"><path fill="#ff5c52" d="M12 2l2.9 6.6L22 9.4l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.4l7.1-.8z"/></svg>
       <svg class="bg-star w-4 h-4 left-[28%] top-20" style="--dur:1.9s;--del:0.8s" viewBox="0 0 24 24"><path fill="#6ef3ff" d="M12 2l2.9 6.6L22 9.4l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.4l7.1-.8z"/></svg>
@@ -401,7 +405,6 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
 
       <!-- 1. MARQUEE BANNER -->
       <header class="marquee-banner relative z-10 rounded-lg px-3 py-2.5 sm:py-3 flex items-center justify-between gap-2 shrink-0">
-        <!-- Top Chaser Bulbs -->
         <div class="absolute inset-x-2.5 top-1 flex justify-between pointer-events-none opacity-95">
           <span class="chaser-bulb" style="animation-delay:0.00s"></span>
           <span class="chaser-bulb warm" style="animation-delay:0.12s"></span>
@@ -417,7 +420,6 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
           <span class="chaser-bulb ruby" style="animation-delay:0.42s"></span>
           <span class="chaser-bulb" style="animation-delay:0.54s"></span>
         </div>
-        <!-- Bottom Chaser Bulbs -->
         <div class="absolute inset-x-2.5 bottom-1 flex justify-between pointer-events-none opacity-95">
           <span class="chaser-bulb warm" style="animation-delay:0.54s"></span>
           <span class="chaser-bulb" style="animation-delay:0.42s"></span>
@@ -433,7 +435,6 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
           <span class="chaser-bulb" style="animation-delay:0.12s"></span>
           <span class="chaser-bulb warm" style="animation-delay:0.00s"></span>
         </div>
-        <!-- Side Accent Bulbs -->
         <div class="absolute left-1 inset-y-2.5 flex flex-col justify-between pointer-events-none opacity-90">
           <span class="chaser-bulb ruby" style="animation-delay:0.22s"></span>
           <span class="chaser-bulb warm" style="animation-delay:0.77s"></span>
@@ -469,13 +470,11 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
         </div>
       </header>
 
-      <!-- Top Flexible Spacer -->
       <div class="flex-1 min-h-[4px]"></div>
 
-      <!-- 2. CENTERED MIDDLE GROUP -->
+      <!-- 2. CENTERED MIDDLE GROUP: Credits + 5x5 Card + Features + Extra Balls -->
       <div class="relative z-10 w-full flex flex-col items-center shrink-0">
         <div class="bingo-card-sizer flex flex-col">
-          <!-- Border-Only Mechanical Credits Counter -->
           <div class="flex justify-end mb-1 pr-0.5">
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -486,7 +485,6 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
             </div>
           </div>
 
-          <!-- 5x5 Bingo Square -->
           <div class="bingo-frame rounded-xl p-1.5 sm:p-2">
             <div class="grid grid-cols-5 gap-1.5 mb-1 text-center font-oswald text-[10px] sm:text-[11px] font-bold tracking-wider">
               <div class="flex flex-col items-center">
@@ -576,7 +574,6 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
         </div>
       </div>
 
-      <!-- Bottom Flexible Spacer -->
       <div class="flex-1 min-h-[6px]"></div>
 
       <!-- 5. BOTTOM COUNTERS, STATUS TICKER & CONTROL TRAY -->
@@ -684,7 +681,18 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
     </section>
   </div>
 
-  <!-- MODAL 1: TABLE INCLINATION & MACHINE SETTINGS -->
+  <!-- MODAL 1: SELECT BINGO PINBALL TABLE -->
+  <div id="tablesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-amber-400 p-5 shadow-2xl text-amber-50">
+      <div class="flex items-center justify-between border-b border-amber-500/40 pb-3 mb-4">
+        <h2 class="font-oswald text-xl tracking-wider text-amber-300">SELECT BINGO TABLE</h2>
+        <button id="closeTablesBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 font-bold text-sm">✕</button>
+      </div>
+      <div id="tablesList" class="space-y-2.5 max-h-[60vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: TABLE INCLINATION & MACHINE SETTINGS -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
     <div class="w-full max-w-md rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-amber-400 p-5 shadow-2xl text-amber-50">
       <div class="flex items-center justify-between border-b border-amber-500/40 pb-3 mb-4">
@@ -729,7 +737,7 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
     </div>
   </div>
 
-  <!-- MODAL 2: INSTRUCTION CARD RULES -->
+  <!-- MODAL 3: VINTAGE MACHINE MECHANICS & RULES -->
   <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
     <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[#fbf3de] text-stone-900 border-4 border-[#8f241e] p-5 shadow-2xl">
       <div class="flex items-center justify-between border-b-2 border-[#8f241e]/30 pb-2.5 mb-3">
@@ -767,42 +775,26 @@ cat <<'EOF' > "${WWW_DIR}/index.html"
     </div>
   </div>
 
-  <!-- MODAL 3: MULTI-TABLE ARCADE SELECTOR -->
-  <div id="tablesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-md rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-amber-400 p-5 shadow-2xl text-amber-50">
-      <div class="flex items-center justify-between border-b border-amber-500/40 pb-3 mb-4">
-        <h2 class="font-oswald text-xl tracking-wider text-amber-300">🎰 CHOOSE BINGO MACHINE</h2>
-        <button id="closeTablesBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 font-bold text-sm">✕</button>
-      </div>
-      <div id="tablesList" class="space-y-2.5"></div>
-      <p class="mt-4 text-xs text-amber-200/70">
-        Drop new table folders into <code>www/tables/</code> and register them in <code>www/tables/registry.js</code> to expand your arcade!
-      </p>
-    </div>
-  </div>
-
-  <!-- Native ES Module Entrypoint (Zero Build Step) -->
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>
-EOF
+"""
 
 # =============================================================================
 # 3. TABLE PACK #1: BALLY 1955 MAGIC LINES (www/tables/magic-lines-1955/config.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/tables/magic-lines-1955/config.js"
+TABLE_MAGIC_LINES = r"""
 export default {
   id: 'magic-lines-1955',
   name: 'MAGIC LINES',
   manufacturer: 'BALLY 1955',
-  description: 'Classic 5-ball 1–25 Bingo Pinball with 3 Magic Lines sliding columns, Star Spots (#25 & #10), and 3 Extra Balls.',
+  description: 'Classic 5-ball 1-25 Bingo Pinball with 3 Magic Lines sliding columns, Star Spots (#25 & #10), and 3 Extra Balls.',
 
   theme: {
     glassBg: 'linear-gradient(180deg, #1b6d67 0%, #24847a 36%, #1f766d 68%, #154e48 100%)',
     marqueeBg: 'linear-gradient(180deg, #9c1614 0%, #730e0c 55%, #510908 100%)'
   },
 
-  // Drop custom images into ./tables/magic-lines-1955/assets/ and set paths here when ready
   assets: {
     backglassImage: null,
     playfieldImage: null
@@ -842,7 +834,6 @@ export default {
     ],
 
     posts: [
-      // Upper arch yellow deflection posts
       { x: 152, y: 82, r: 6.0, color: 'yellow' },
       { x: 212, y: 72, r: 6.0, color: 'yellow' },
       { x: 272, y: 82, r: 6.0, color: 'yellow' },
@@ -852,14 +843,11 @@ export default {
       { x: 304, y: 126, r: 6.0, color: 'yellow' },
       { x: 82, y: 154, r: 6.0, color: 'yellow' },
       { x: 342, y: 154, r: 6.0, color: 'yellow' },
-      // Upper-left corner cushion
       { x: 35, y: 178, r: 10.5, color: 'red' },
-      // Flush side-rail cushions
       { x: 29, y: 278, r: 7.8, color: 'red' },
       { x: 395, y: 278, r: 7.8, color: 'red' },
       { x: 29, y: 386, r: 7.8, color: 'yellow' },
       { x: 395, y: 386, r: 7.8, color: 'yellow' },
-      // Mid-field pins & bumpers
       { x: 92, y: 246, r: 5.4, color: 'yellow' },
       { x: 142, y: 246, r: 5.4, color: 'yellow' },
       { x: 192, y: 246, r: 5.4, color: 'yellow' },
@@ -879,7 +867,6 @@ export default {
       { x: 214, y: 444, r: 6.4, color: 'red' },
       { x: 268, y: 444, r: 6.4, color: 'red' },
       { x: 344, y: 444, r: 7.8, color: 'red' },
-      // Lower funnel inner bumpers
       { x: 124, y: 548, r: 7.8, color: 'red' },
       { x: 180, y: 548, r: 5.6, color: 'yellow' },
       { x: 248, y: 548, r: 5.6, color: 'yellow' },
@@ -909,18 +896,16 @@ export default {
     ]
   }
 };
-EOF
+"""
 
 # =============================================================================
 # 4. TABLE REGISTRY (www/tables/registry.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/tables/registry.js"
+TABLE_REGISTRY = r"""
 import magicLines1955 from './magic-lines-1955/config.js';
 
 export const TABLES = [
   magicLines1955
-  // Future tables plug in right here:
-  // import table2 from './table-2/config.js';
 ];
 
 export const DEFAULT_TABLE_ID = 'magic-lines-1955';
@@ -928,12 +913,12 @@ export const DEFAULT_TABLE_ID = 'magic-lines-1955';
 export function getTableById(id) {
   return TABLES.find(t => t.id === id) || TABLES[0];
 }
-EOF
+"""
 
 # =============================================================================
 # 5. SHARED AUDIO ENGINE (www/js/engine/audio.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/engine/audio.js"
+AUDIO_JS = r"""
 export class VintageAudioEngine {
   constructor() {
     this.ctx = null;
@@ -1161,12 +1146,12 @@ export class VintageAudioEngine {
     osc.stop(now + 0.46);
   }
 }
-EOF
+"""
 
 # =============================================================================
 # 6. SHARED BINGO RULES & STATE (www/js/engine/bingoRules.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/engine/bingoRules.js"
+BINGO_RULES_JS = r"""
 export function createGameState() {
   return {
     credits: 15,
@@ -1230,31 +1215,31 @@ export function evaluateWins(state, table) {
   lines.push([[0,0],[1,1],[2,2],[3,3],[4,4]]);
   lines.push([[0,4],[1,3],[2,2],[3,1],[4,0]]);
 
-  let bestRun = 0;
+  let totalWin = 0;
   const mult = table.oddsSteps[state.oddsIndex];
 
   for (const line of lines) {
     let run = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < line.length; i++) {
       const [r, c] = line[i];
       const num = getCellNumber(state, r, c);
       if (state.litNumbers.has(num)) {
         run.push(`${r},${c}`);
       } else {
         if (run.length >= 3) {
-          bestRun = Math.max(bestRun, run.length);
+          totalWin += table.payouts[run.length] * mult;
           run.forEach(k => state.winCells.add(k));
         }
         run = [];
       }
     }
     if (run.length >= 3) {
-      bestRun = Math.max(bestRun, run.length);
+      totalWin += table.payouts[run.length] * mult;
       run.forEach(k => state.winCells.add(k));
     }
   }
 
-  state.currentWin = bestRun >= 3 ? table.payouts[bestRun] * mult : 0;
+  state.currentWin = totalWin;
 }
 
 export function areKnobsUnlocked(state, table) {
@@ -1272,12 +1257,12 @@ export function isAllMaxed(state, table) {
   const starsMax = state.spot25Lit && state.spot10Lit;
   return oddsMax && magicMax && starsMax;
 }
-EOF
+"""
 
 # =============================================================================
 # 7. SHARED 60HZ PHYSICS ENGINE (www/js/engine/physics.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/engine/physics.js"
+PHYSICS_JS = r"""
 export function createPhysicsEngine({
   state,
   audio,
@@ -1449,7 +1434,6 @@ export function createPhysicsEngine({
       ball.x += ball.vx / SUBSTEPS;
       ball.y += ball.vy / SUBSTEPS;
 
-      // 1. Curved Top Arch
       const archCx = 234;
       const archCy = 212;
       const archR = 212;
@@ -1472,7 +1456,6 @@ export function createPhysicsEngine({
         }
       }
 
-      // 2. Shooter Lane & One-Way Spring Gate
       if (ball.x + g.BALL_R > 446) {
         ball.x = 446 - g.BALL_R;
         ball.vx = -Math.abs(ball.vx) * 0.6;
@@ -1517,7 +1500,6 @@ export function createPhysicsEngine({
         if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.68;
       }
 
-      // 3. Chrome Wire Side Guides
       if (!ball.inLane) {
         for (const seg of wallSegments) {
           const vx = seg.x2 - seg.x1;
@@ -1544,7 +1526,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 4. Bumpers & Deflection Posts
         for (const p of posts) {
           const dx = ball.x - p.x;
           const dy = ball.y - p.y;
@@ -1569,7 +1550,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 5. Star Rollover Targets
         for (const st of starTargets) {
           const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
           if (isLit && st.cooldown <= 0) {
@@ -1582,7 +1562,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 6. Numbered Holes & BALL RETURN
         for (const h of holes) {
           const dx = h.x - ball.x;
           const dy = h.y - ball.y;
@@ -1619,7 +1598,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 7. Bottom Safety Guard
         if (ball.y > 688) {
           ball.active = false;
           onBallDrop(holes[holes.length - 1]);
@@ -1628,7 +1606,6 @@ export function createPhysicsEngine({
       }
     }
 
-    // Anti-stuck safeguard
     if (!ball.inLane) {
       const speed = Math.hypot(ball.vx, ball.vy);
       if (speed < 0.22) {
@@ -1665,12 +1642,12 @@ export function createPhysicsEngine({
     getRenderState: () => ({ plungerPull, gateOpen, gateSpringAnim, nudgeShakeX, nudgeShakeY })
   };
 }
-EOF
+"""
 
 # =============================================================================
 # 8. SHARED HIDPI PLAYFIELD RENDERER (www/js/engine/renderer.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/engine/renderer.js"
+RENDERER_JS = r"""
 export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   const ctx = canvas.getContext('2d');
   const staticCanvas = document.createElement('canvas');
@@ -1703,7 +1680,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.setTransform(STATIC_SCALE, 0, 0, STATIC_SCALE, 0, STATIC_TOP_PAD * STATIC_SCALE);
     sctx.clearRect(0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // 1. Clipped Playfield Interior Artwork (Custom Image OR Procedural 1950s Art)
     sctx.save();
     sctx.beginPath();
     sctx.moveTo(24, 520);
@@ -1830,7 +1806,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // 2. Curved Top Arch & Side Wood Rails with Brass Trim
     sctx.save();
     sctx.strokeStyle = '#5c3114';
     sctx.lineWidth = 22;
@@ -1851,7 +1826,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.stroke();
     sctx.restore();
 
-    // 3. Riveted Chrome Wire Side Guides
     sctx.save();
     sctx.strokeStyle = '#eef2f6';
     sctx.lineWidth = 4.2;
@@ -1864,13 +1838,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // 4. Shooter Lane Divider & Brass Strip
     sctx.fillStyle = '#5c3114';
     sctx.fillRect(g.LANE_X - 3, g.GATE_PIVOT_Y, 6, g.PF_H - g.GATE_PIVOT_Y);
     sctx.fillStyle = '#e3b859';
     sctx.fillRect(g.LANE_X - 1, g.GATE_PIVOT_Y, 2, g.PF_H - g.GATE_PIVOT_Y);
 
-    // 5. Vintage Red "Bally" Oval Medallion
     sctx.save();
     sctx.translate(374, 608);
     sctx.rotate(-0.16);
@@ -1891,7 +1863,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillText('Bally', 0, 0.5);
     sctx.restore();
 
-    // 6. Numbered Holes & BALL RETURN
     for (const h of physics.holes) {
       sctx.save();
       sctx.fillStyle = '#f3d47d';
@@ -1936,7 +1907,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       sctx.restore();
     }
 
-    // 7. Rubber Bumpers & Deflection Posts
     for (const p of physics.posts) {
       sctx.save();
       sctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -2028,7 +1998,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.save();
     ctx.setTransform(scale, 0, 0, scale, offsetX + nudgeShakeX * scale, offsetY + nudgeShakeY * scale);
 
-    // 0. Seamless Full-Bleed Honey-Maple Woodgrain & Extended Lower Rails
     const fullTop = -Math.ceil(topExtra) - 6;
     const fullBot = g.PF_H + Math.ceil(bottomExtra) + 6;
     const fullLeft = -Math.ceil(leftExtra) - 6;
@@ -2083,10 +2052,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.fillRect(g.LANE_X - 1, g.PF_H - 2, 2, fullBot - g.PF_H + 4);
     }
 
-    // 1. Blit pre-rendered HiDPI static playfield artwork
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // 2. Dynamic Apron Vintage Instruction Cards
     for (const card of physics.apronCards) {
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -2121,7 +2088,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // 3. One-way spring-loaded wire gate
     ctx.save();
     ctx.translate(g.LANE_X, g.GATE_PIVOT_Y);
     ctx.fillStyle = '#d4a64a';
@@ -2147,7 +2113,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.restore();
 
-    // 4. Lower Side Star Rollover Targets
     for (const st of physics.starTargets) {
       const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
       ctx.save();
@@ -2180,7 +2145,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // 5. Settled Balls & Last-Drop Hole Highlight
     for (const sb of physics.settledBalls) {
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
@@ -2200,7 +2164,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
     }
 
-    // 6. Covered Shooter Rod & Rubber-Tipped Plunger
     const rodTopY = g.PF_H - 84 + plungerPull * 38;
     ctx.save();
     ctx.fillStyle = '#d4dce3';
@@ -2218,7 +2181,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.stroke();
     ctx.restore();
 
-    // 7. Active Steel Pinball
     if (physics.ball.active) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }
@@ -2228,12 +2190,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
   return { loadTable, resize, getCanvasTransform, draw };
 }
-EOF
+"""
 
 # =============================================================================
 # 9. BACKGLASS UI CONTROLLER (www/js/ui/backglass.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/ui/backglass.js"
+BACKGLASS_JS = r"""
 import {
   getCellNumber,
   evaluateWins,
@@ -2688,12 +2650,12 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     slideMagicColumn
   };
 }
-EOF
+"""
 
 # =============================================================================
 # 10. MULTI-TABLE SWITCHER MODAL (www/js/ui/tableSelector.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/ui/tableSelector.js"
+TABLE_SELECTOR_JS = r"""
 export function initTableSelector({ tables, getActiveId, onSelectTable, openModal, closeModal }) {
   const listEl = document.getElementById('tablesList');
   const openBtn = document.getElementById('openTablesBtn');
@@ -2737,12 +2699,12 @@ export function initTableSelector({ tables, getActiveId, onSelectTable, openModa
     closeBtn.addEventListener('click', () => closeModal('tablesModal'));
   }
 }
-EOF
+"""
 
 # =============================================================================
 # 11. SHARED INPUT CONTROLLER (www/js/engine/input.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/engine/input.js"
+INPUT_JS = r"""
 export function bindInputs({ canvas, audio, state, physics, renderer, backglass }) {
   let isDraggingPlunger = false;
   let dragStartY = 0;
@@ -2805,7 +2767,6 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
 
-  // Backglass & Apron Controls
   document.getElementById('btnBet').addEventListener('click', () => backglass.handleBetAdvance());
   document.getElementById('btnExtraBall').addEventListener('click', () => backglass.handleExtraBall());
   document.getElementById('btnCollect').addEventListener('click', () => backglass.collectWin(false));
@@ -2835,13 +2796,11 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
   document.getElementById('btnNudgeUp').addEventListener('click', () => physics.applyNudge(0, -1));
   document.getElementById('btnNudgeRight').addEventListener('click', () => physics.applyNudge(1, -0.25));
 
-  // Magic Lines Knobs (▲ moves numbers UP, ▼ moves numbers DOWN)
   for (let c = 0; c < 3; c++) {
     document.getElementById(`knob${c}Up`).addEventListener('click', () => backglass.slideMagicColumn(c, -1));
     document.getElementById(`knob${c}Down`).addEventListener('click', () => backglass.slideMagicColumn(c, 1));
   }
 
-  // Mute, Settings & Help Modals
   document.getElementById('muteBtn').addEventListener('click', (e) => {
     audio.muted = !audio.muted;
     e.currentTarget.textContent = audio.muted ? '🔇' : '🔊';
@@ -2863,7 +2822,6 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
     state.freePlay = e.target.checked;
   });
 
-  // Keyboard Controls
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !e.repeat && physics.ball.active && physics.ball.inLane) {
       e.preventDefault();
@@ -2886,12 +2844,12 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
 
   window.addEventListener('resize', () => renderer.resize());
 }
-EOF
+"""
 
 # =============================================================================
 # 12. MAIN APPLICATION ENTRYPOINT (www/js/main.js)
 # =============================================================================
-cat <<'EOF' > "${WWW_DIR}/js/main.js"
+MAIN_JS = r"""
 import { TABLES, DEFAULT_TABLE_ID, getTableById } from '../tables/registry.js';
 import { VintageAudioEngine } from './engine/audio.js';
 import { createGameState, generateBingoCard, evaluateWins } from './engine/bingoRules.js';
@@ -3035,7 +2993,6 @@ initTableSelector({
 
 bindInputs({ canvas, audio, state, physics, renderer, backglass });
 
-// Fixed-Timestep 60Hz Game Loop
 let lastFrameTime = 0;
 let accumulator = 0;
 const FIXED_DT = 1 / 60;
@@ -3055,7 +3012,6 @@ function gameLoop(nowMs) {
   requestAnimationFrame(gameLoop);
 }
 
-// Boot immediately when DOM is ready (ES modules are deferred and can miss window 'load')
 function boot() {
   backglass.initCreditWheels();
   backglass.applyInclination(state.inclinationDeg);
@@ -3074,7 +3030,42 @@ if (document.readyState === 'loading') {
 } else {
   boot();
 }
-EOF
+"""
 
-echo "✅ Done! Modular multi-table Bingo Pinball project generated in ${WWW_DIR}/"
-echo "   Serve via Docker (http://<NAS-IP>:8080) or build with Tauri Android."
+
+def main() -> None:
+    if not PROJECT_DIR.is_dir():
+        print(f"Error: Project directory not found: {PROJECT_DIR}", file=sys.stderr)
+        sys.exit(1)
+
+    # 1. Safely back up any existing www/ folder before replacing it
+    if WWW_DIR.exists():
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        backup_dir = PROJECT_DIR / f"www_backup_{stamp}"
+        shutil.move(str(WWW_DIR), str(backup_dir))
+        print(f"Backed up previous www/ -> {backup_dir}")
+
+    # 2. Write all 12 clean modular files + assets placeholder
+    print(f"Building clean modular project in {WWW_DIR}...")
+    (WWW_DIR / "tables" / "magic-lines-1955" / "assets").mkdir(parents=True, exist_ok=True)
+    write_file("css/cabinet.css", CABINET_CSS)
+    write_file("index.html", INDEX_HTML)
+    write_file("tables/magic-lines-1955/config.js", TABLE_MAGIC_LINES)
+    write_file("tables/registry.js", TABLE_REGISTRY)
+    write_file("js/engine/audio.js", AUDIO_JS)
+    write_file("js/engine/bingoRules.js", BINGO_RULES_JS)
+    write_file("js/engine/physics.js", PHYSICS_JS)
+    write_file("js/engine/renderer.js", RENDERER_JS)
+    write_file("js/engine/input.js", INPUT_JS)
+    write_file("js/ui/backglass.js", BACKGLASS_JS)
+    write_file("js/ui/tableSelector.js", TABLE_SELECTOR_JS)
+    write_file("js/main.js", MAIN_JS)
+
+    print("\nDone! Next steps:")
+    print("  1. ./Deploy.sh redeploy")
+    print("  2. Hard-refresh http://192.168.1.12:8190 (Ctrl+Shift+R)")
+    print('  3. ./Deploy.sh push "Clean modular multi-table structure"')
+
+
+if __name__ == "__main__":
+    main()

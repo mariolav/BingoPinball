@@ -169,7 +169,6 @@ export function createPhysicsEngine({
       ball.x += ball.vx / SUBSTEPS;
       ball.y += ball.vy / SUBSTEPS;
 
-      // 1. Curved Top Arch
       const archCx = 234;
       const archCy = 212;
       const archR = 212;
@@ -192,7 +191,6 @@ export function createPhysicsEngine({
         }
       }
 
-      // 2. Shooter Lane & One-Way Spring Gate
       if (ball.x + g.BALL_R > 446) {
         ball.x = 446 - g.BALL_R;
         ball.vx = -Math.abs(ball.vx) * 0.6;
@@ -237,7 +235,6 @@ export function createPhysicsEngine({
         if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.68;
       }
 
-      // 3. Chrome Wire Side Guides
       if (!ball.inLane) {
         for (const seg of wallSegments) {
           const vx = seg.x2 - seg.x1;
@@ -264,7 +261,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 4. Bumpers & Deflection Posts
         for (const p of posts) {
           const dx = ball.x - p.x;
           const dy = ball.y - p.y;
@@ -289,7 +285,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 5. Star Rollover Targets
         for (const st of starTargets) {
           const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
           if (isLit && st.cooldown <= 0) {
@@ -302,7 +297,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 6. Numbered Holes & BALL RETURN
         for (const h of holes) {
           const dx = h.x - ball.x;
           const dy = h.y - ball.y;
@@ -339,7 +333,6 @@ export function createPhysicsEngine({
           }
         }
 
-        // 7. Bottom Safety Guard
         if (ball.y > 688) {
           ball.active = false;
           onBallDrop(holes[holes.length - 1]);
@@ -348,7 +341,6 @@ export function createPhysicsEngine({
       }
     }
 
-    // Anti-stuck safeguard
     if (!ball.inLane) {
       const speed = Math.hypot(ball.vx, ball.vy);
       if (speed < 0.22) {

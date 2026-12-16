@@ -30,7 +30,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.setTransform(STATIC_SCALE, 0, 0, STATIC_SCALE, 0, STATIC_TOP_PAD * STATIC_SCALE);
     sctx.clearRect(0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // 1. Clipped Playfield Interior Artwork (Custom Image OR Procedural 1950s Art)
     sctx.save();
     sctx.beginPath();
     sctx.moveTo(24, 520);
@@ -157,7 +156,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // 2. Curved Top Arch & Side Wood Rails with Brass Trim
     sctx.save();
     sctx.strokeStyle = '#5c3114';
     sctx.lineWidth = 22;
@@ -178,7 +176,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.stroke();
     sctx.restore();
 
-    // 3. Riveted Chrome Wire Side Guides
     sctx.save();
     sctx.strokeStyle = '#eef2f6';
     sctx.lineWidth = 4.2;
@@ -191,13 +188,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // 4. Shooter Lane Divider & Brass Strip
     sctx.fillStyle = '#5c3114';
     sctx.fillRect(g.LANE_X - 3, g.GATE_PIVOT_Y, 6, g.PF_H - g.GATE_PIVOT_Y);
     sctx.fillStyle = '#e3b859';
     sctx.fillRect(g.LANE_X - 1, g.GATE_PIVOT_Y, 2, g.PF_H - g.GATE_PIVOT_Y);
 
-    // 5. Vintage Red "Bally" Oval Medallion
     sctx.save();
     sctx.translate(374, 608);
     sctx.rotate(-0.16);
@@ -218,7 +213,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillText('Bally', 0, 0.5);
     sctx.restore();
 
-    // 6. Numbered Holes & BALL RETURN
     for (const h of physics.holes) {
       sctx.save();
       sctx.fillStyle = '#f3d47d';
@@ -263,7 +257,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       sctx.restore();
     }
 
-    // 7. Rubber Bumpers & Deflection Posts
     for (const p of physics.posts) {
       sctx.save();
       sctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -355,7 +348,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.save();
     ctx.setTransform(scale, 0, 0, scale, offsetX + nudgeShakeX * scale, offsetY + nudgeShakeY * scale);
 
-    // 0. Seamless Full-Bleed Honey-Maple Woodgrain & Extended Lower Rails
     const fullTop = -Math.ceil(topExtra) - 6;
     const fullBot = g.PF_H + Math.ceil(bottomExtra) + 6;
     const fullLeft = -Math.ceil(leftExtra) - 6;
@@ -410,10 +402,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.fillRect(g.LANE_X - 1, g.PF_H - 2, 2, fullBot - g.PF_H + 4);
     }
 
-    // 1. Blit pre-rendered HiDPI static playfield artwork
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // 2. Dynamic Apron Vintage Instruction Cards
     for (const card of physics.apronCards) {
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -448,7 +438,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // 3. One-way spring-loaded wire gate
     ctx.save();
     ctx.translate(g.LANE_X, g.GATE_PIVOT_Y);
     ctx.fillStyle = '#d4a64a';
@@ -474,7 +463,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.restore();
 
-    // 4. Lower Side Star Rollover Targets
     for (const st of physics.starTargets) {
       const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
       ctx.save();
@@ -507,7 +495,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // 5. Settled Balls & Last-Drop Hole Highlight
     for (const sb of physics.settledBalls) {
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
@@ -527,7 +514,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
     }
 
-    // 6. Covered Shooter Rod & Rubber-Tipped Plunger
     const rodTopY = g.PF_H - 84 + plungerPull * 38;
     ctx.save();
     ctx.fillStyle = '#d4dce3';
@@ -545,7 +531,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.stroke();
     ctx.restore();
 
-    // 7. Active Steel Pinball
     if (physics.ball.active) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }

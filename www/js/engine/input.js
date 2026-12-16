@@ -60,7 +60,6 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
 
-  // Backglass & Apron Controls
   document.getElementById('btnBet').addEventListener('click', () => backglass.handleBetAdvance());
   document.getElementById('btnExtraBall').addEventListener('click', () => backglass.handleExtraBall());
   document.getElementById('btnCollect').addEventListener('click', () => backglass.collectWin(false));
@@ -90,13 +89,11 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
   document.getElementById('btnNudgeUp').addEventListener('click', () => physics.applyNudge(0, -1));
   document.getElementById('btnNudgeRight').addEventListener('click', () => physics.applyNudge(1, -0.25));
 
-  // Magic Lines Knobs (▲ moves numbers UP, ▼ moves numbers DOWN)
   for (let c = 0; c < 3; c++) {
     document.getElementById(`knob${c}Up`).addEventListener('click', () => backglass.slideMagicColumn(c, -1));
     document.getElementById(`knob${c}Down`).addEventListener('click', () => backglass.slideMagicColumn(c, 1));
   }
 
-  // Mute, Settings & Help Modals
   document.getElementById('muteBtn').addEventListener('click', (e) => {
     audio.muted = !audio.muted;
     e.currentTarget.textContent = audio.muted ? '🔇' : '🔊';
@@ -118,7 +115,6 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
     state.freePlay = e.target.checked;
   });
 
-  // Keyboard Controls
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !e.repeat && physics.ball.active && physics.ball.inLane) {
       e.preventDefault();

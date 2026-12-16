@@ -31,7 +31,6 @@ html, body {
 .font-serif-retro { font-family: 'Playfair Display', Georgia, serif; }
 .font-mono-retro { font-family: 'Share Tech Mono', monospace; }
 
-/* Cabinet Outer Frame */
 .cabinet-shell {
   background: linear-gradient(145deg, #4b2511 0%, #2b1408 55%, #1c0c04 100%);
   border: 3px solid #b58435;
@@ -41,7 +40,6 @@ html, body {
     inset 0 0 18px rgba(0, 0, 0, 0.6);
 }
 
-/* Vibrant 1950s Score Glass (Backglass) */
 .backglass-panel {
   position: relative;
   background:
@@ -57,7 +55,6 @@ html, body {
   overflow: hidden;
 }
 
-/* Lightweight GPU-only Star Twinkle */
 @keyframes starTwinkle {
   0%, 100% { opacity: 0.42; transform: scale(0.92) rotate(0deg); }
   50% { opacity: 1; transform: scale(1.12) rotate(8deg); }
@@ -70,7 +67,6 @@ html, body {
   animation-delay: var(--del, 0s);
 }
 
-/* Top Red Marquee Banner */
 .marquee-banner {
   background: var(--marquee-bg);
   border: 2px solid #e5bd62;
@@ -89,7 +85,6 @@ html, body {
   letter-spacing: 0.14em;
 }
 
-/* Marquee & Bottom Chaser Bulbs */
 @keyframes bulbPulse {
   0%, 100% { opacity: 0.32; transform: scale(0.84); }
   50% { opacity: 1; transform: scale(1.18); }
@@ -112,7 +107,6 @@ html, body {
   box-shadow: 0 0 7px #ff4733;
 }
 
-/* Stepper Relay Flash & Award Pulse */
 .lamp-flash-step {
   background: linear-gradient(180deg, #fffbe0 0%, #ffd559 55%, #e68a19 100%) !important;
   border-color: #ffffff !important;
@@ -129,7 +123,6 @@ html, body {
   animation: awardFlashBurst 0.42s ease-in-out 2;
 }
 
-/* 1950s Border-Only Mechanical Credit Wheel Counter */
 .credit-bezel {
   background: linear-gradient(180deg, #cfd6dc 0%, #7d8790 48%, #475057 100%);
   border: 2px solid #23282c;
@@ -174,7 +167,6 @@ html, body {
   color: #121212;
 }
 
-/* 5x5 Bingo Card Glass & Cells */
 .bingo-frame {
   background: rgba(11, 41, 41, 0.78);
   border: 2px solid #d4a64a;
@@ -253,7 +245,6 @@ html, body {
   box-shadow: 0 0 6px #ff251a;
 }
 
-/* Backlit Lamps */
 .lamp-box {
   background: linear-gradient(180deg, #1b3132 0%, #102021 100%);
   border: 1.5px solid #4a6b6b;
@@ -280,14 +271,12 @@ html, body {
   box-shadow: 0 0 14px rgba(56, 232, 118, 0.88), inset 0 1px 4px rgba(255, 255, 255, 0.7) !important;
 }
 
-/* Vintage Drum Counters */
 .drum-box {
   background: linear-gradient(180deg, #0c1213 0%, #1b2426 50%, #0b1011 100%);
   border: 1.5px solid #c99c45;
   box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9);
 }
 
-/* Tactile Arcade Buttons */
 .retro-btn {
   position: relative;
   border-radius: 8px;
@@ -313,7 +302,6 @@ html, body {
   filter: grayscale(0.35);
 }
 
-/* Silver Chrome Magic Lines Knobs */
 .chrome-knob-btn {
   background: linear-gradient(180deg, #f3f6f8 0%, #c1cad1 48%, #8b96a0 100%);
   border: 1.5px solid #3c464f;
@@ -331,7 +319,6 @@ html, body {
   cursor: not-allowed;
 }
 
-/* Playfield Container */
 .playfield-wrapper {
   position: relative;
   width: 100%;

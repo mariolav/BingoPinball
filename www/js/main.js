@@ -141,7 +141,6 @@ initTableSelector({
 
 bindInputs({ canvas, audio, state, physics, renderer, backglass });
 
-// Fixed-Timestep 60Hz Game Loop
 let lastFrameTime = 0;
 let accumulator = 0;
 const FIXED_DT = 1 / 60;
@@ -161,7 +160,6 @@ function gameLoop(nowMs) {
   requestAnimationFrame(gameLoop);
 }
 
-// Boot immediately when DOM is ready (ES modules are deferred and can miss window 'load')
 function boot() {
   backglass.initCreditWheels();
   backglass.applyInclination(state.inclinationDeg);
