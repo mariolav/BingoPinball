@@ -191,6 +191,10 @@ export function createTableEditor({
         : 'px-2 py-1 rounded-md bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 font-oswald font-bold text-[11px] border border-white shadow hover:brightness-105 active:translate-y-px';
     }
     if (active) {
+      if (physics.setFlipper) {
+        physics.setFlipper('left', false);
+        physics.setFlipper('right', false);
+      }
       setTool('move');
       updateInspectorUI();
     } else {

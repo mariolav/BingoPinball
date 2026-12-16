@@ -95,7 +95,7 @@ export function bindInputs({
     }
 
     // On Flipper tables, tapping the left or right half of the playfield triggers that flipper
-    if (table.features?.flippers && !state.testMode && pt.x < g.LANE_X) {
+    if (table.features?.flippers && !state.testMode && !(tableEditor && tableEditor.isActive()) && pt.x < g.LANE_X) {
       canvasFlipSide = pt.x < 214 ? 'left' : 'right';
       physics.setFlipper(canvasFlipSide, true);
     }
@@ -117,7 +117,9 @@ export function bindInputs({
     const hoveredHole = state.testMode ? findHoleAt(pt) : null;
     renderer.setPointerInfo(pt, hoveredHole ? hoveredHole.num : null);
 
-    const g = physics.getTable().geometry;
+    const activeTbl = physics.getTable();
+    if (!activeTbl) return;
+    const g = activeTbl.geometry;
     const hoveringPlunger = physics.ball.active && physics.ball.inLane && pt.x >= g.LANE_X - 8 && pt.y >= 460;
 
     if (state.testMode && hoveredHole) {

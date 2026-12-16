@@ -139,10 +139,10 @@ SAVE_TABLE_MODAL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.1.2 with strictly one clean workbench toolbar."""
+    """Update www/index.html to v3.1.3 with strictly one clean workbench toolbar."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.2", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.2", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.3", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.3", html)
 
     if 'id="btnEditMode"' not in html and 'id="btnTestMode"' in html:
         edit_btn = (
@@ -380,6 +380,10 @@ export function createTableEditor({
         : 'px-2 py-1 rounded-md bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 font-oswald font-bold text-[11px] border border-white shadow hover:brightness-105 active:translate-y-px';
     }
     if (active) {
+      if (physics.setFlipper) {
+        physics.setFlipper('left', false);
+        physics.setFlipper('right', false);
+      }
       setTool('move');
       updateInspectorUI();
     } else {
@@ -1107,19 +1111,48 @@ def patch_renderer_js() -> None:
     write_text(rel, code)
 
 
+def patch_input_js() -> None:
+    """Block playfield-tap flippers while Table Editor is active and guard null table."""
+    rel = "js/engine/input.js"
+    code = read_text(rel)
+
+    # 1. Ensure pointerdown always returns immediately when Table Editor is active
+    code = re.sub(
+        r"if\s*\(tableEditor\s*&&\s*tableEditor\.isActive\(\)\)\s*\{\s*(?:if\s*\(\s*)?tableEditor\.onPointerDown\(pt\)(?:\s*\)\s*return)?;\s*\}",
+        "if (tableEditor && tableEditor.isActive()) {\n      tableEditor.onPointerDown(pt);\n      return;\n    }",
+        code,
+    )
+
+    # 2. Explicitly block playfield-tap flipper activation while Table Editor is open
+    code = re.sub(
+        r"if\s*\(table\.features\?\.flippers\s*&&\s*!state\.testMode\s*&&\s*pt\.x\s*<\s*g\.LANE_X\)",
+        "if (table.features?.flippers && !state.testMode && !(tableEditor && tableEditor.isActive()) && pt.x < g.LANE_X)",
+        code,
+    )
+
+    # 3. Guard pointermove against null table during initial boot
+    code = code.replace(
+        "const g = physics.getTable().geometry;",
+        "const activeTbl = physics.getTable();\n    if (!activeTbl) return;\n    const g = activeTbl.geometry;",
+    )
+
+    write_text(rel, code)
+
+
 def main() -> None:
     if not WWW_DIR.is_dir():
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.1.2 — Deduplicate Table Editor bar & fix Add Item tools...")
+    print("Applying v3.1.3 — Block playfield flipper taps in Edit Mode & fix Add Item tools...")
     patch_index_html()
     write_text("js/ui/tableEditor.js", TABLE_EDITOR_JS)
     patch_physics_js()
     patch_renderer_js()
+    patch_input_js()
 
-    print("\n✅ Updated to v3.1.2! Now run:")
-    print('  ./Deploy.sh push "v3.1.2: Fix duplicate editor bar so Add Pin/Pop/Sling/Line tools work"')
+    print("\n✅ Updated to v3.1.3! Now run:")
+    print('  ./Deploy.sh push "v3.1.3: Disable playfield flipper taps while in Table Editor"')
 
 
 if __name__ == "__main__":
