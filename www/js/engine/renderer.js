@@ -65,7 +65,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     bodyGrad.addColorStop(0.84, '#d98a2b');
     bodyGrad.addColorStop(1, '#f5d984');
     sctx.fillStyle = bodyGrad;
-    sctx.fillRect(0, 200, g.PF_W, 510);
+    sctx.fillRect(0, 200, g.PF_W, g.PF_H - 200);
 
     // Ornate Gold Art-Deco Medallion Frame around Center Bonus Ladder
     sctx.save();
@@ -221,7 +221,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     bodyGrad.addColorStop(0.65, '#e8a838');
     bodyGrad.addColorStop(1, '#f2d479');
     sctx.fillStyle = bodyGrad;
-    sctx.fillRect(0, 185, g.PF_W, 520);
+    sctx.fillRect(0, 185, g.PF_W, g.PF_H - 185);
 
     sctx.save();
     sctx.fillStyle = '#9e1c1c';
@@ -250,7 +250,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     bodyGrad.addColorStop(0.55, '#f29f4b');
     bodyGrad.addColorStop(1, '#f4cf6e');
     sctx.fillStyle = bodyGrad;
-    sctx.fillRect(0, 188, g.PF_W, 500);
+    sctx.fillRect(0, 188, g.PF_W, g.PF_H - 188);
   }
 
   function drawCarnivalArtwork(g) {
@@ -268,7 +268,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     bodyGrad.addColorStop(0.56, '#f6d84d');
     bodyGrad.addColorStop(1, '#f0bf35');
     sctx.fillStyle = bodyGrad;
-    sctx.fillRect(0, 185, g.PF_W, 500);
+    sctx.fillRect(0, 185, g.PF_W, g.PF_H - 185);
 
     sctx.save();
     sctx.fillStyle = '#1b3f82';
@@ -295,7 +295,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     bodyGrad.addColorStop(0.45, th.bodyMid || '#2e1163');
     bodyGrad.addColorStop(1, th.bodyBot || '#e85d75');
     sctx.fillStyle = bodyGrad;
-    sctx.fillRect(0, 200, g.PF_W, 510);
+    sctx.fillRect(0, 200, g.PF_W, g.PF_H - 200);
 
     sctx.save();
     if (th.pattern === 'sunburst') {
@@ -381,25 +381,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     sctx.save();
     sctx.beginPath();
-    if (table.features?.flippers) {
-      sctx.moveTo(24, 540);
-      sctx.lineTo(24, 212);
-      sctx.arc(234, 212, 212, Math.PI, 0, false);
-      sctx.lineTo(404, 212);
-      sctx.lineTo(404, 540);
-      sctx.lineTo(306, 618);
-      sctx.lineTo(240, 704);
-      sctx.lineTo(188, 704);
-      sctx.lineTo(122, 618);
-    } else {
-      sctx.moveTo(24, 520);
-      sctx.lineTo(24, 212);
-      sctx.arc(234, 212, 212, Math.PI, 0, false);
-      sctx.lineTo(404, 212);
-      sctx.lineTo(404, 520);
-      sctx.lineTo(234, 674);
-      sctx.lineTo(194, 674);
-    }
+    const bgBot = typeof g.bgBottomY === 'number' ? g.bgBottomY : (table.features?.flippers ? 708 : 674);
+    sctx.moveTo(24, bgBot);
+    sctx.lineTo(24, 212);
+    sctx.arc(234, 212, 212, Math.PI, 0, false);
+    sctx.lineTo(404, 212);
+    sctx.lineTo(404, bgBot);
     sctx.closePath();
     sctx.clip();
 
@@ -1087,6 +1074,25 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     ctx.restore();
 
+                // Custom Rollover Stars (like Bingo 25/10, with separate OFF and LIT point values)
+    for (const rs of (physics.rolloverStars || [])) {
+      const isLit = !state.tilted && Boolean(rs.lit);
+      ctx.save();
+      if (isLit || rs.flash > 0.05) {
+        ctx.fillStyle = isLit ? 'rgba(255, 224, 92, 0.46)' : 'rgba(255, 190, 80, 0.35)';
+        ctx.beginPath();
+        ctx.arc(rs.x, rs.y, (rs.r || 16) + 7 + (rs.flash || 0) * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawStarOn(ctx, rs.x, rs.y, 5, rs.r || 16, (rs.r || 16) * 0.48);
+      ctx.fillStyle = rs.flash > 0.15 ? '#ffffff' : (isLit ? '#fff08a' : '#c99c45');
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isLit ? '#ff3b2f' : '#5e2112';
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (physics.ball.active) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }
@@ -1152,26 +1158,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         drawSteelBall(pointerPos.x, pointerPos.y, g.BALL_R * 1.15, 0.92);
       }
     }
-
-            // Custom Rollover Stars (like Bingo 25/10, with separate OFF and LIT point values)
-    for (const rs of (physics.rolloverStars || [])) {
-      const isLit = !state.tilted && Boolean(rs.lit);
-      ctx.save();
-      if (isLit || rs.flash > 0.05) {
-        ctx.fillStyle = isLit ? 'rgba(255, 224, 92, 0.46)' : 'rgba(255, 190, 80, 0.35)';
-        ctx.beginPath();
-        ctx.arc(rs.x, rs.y, (rs.r || 16) + 7 + (rs.flash || 0) * 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      drawStarOn(ctx, rs.x, rs.y, 5, rs.r || 16, (rs.r || 16) * 0.48);
-      ctx.fillStyle = rs.flash > 0.15 ? '#ffffff' : (isLit ? '#fff08a' : '#c99c45');
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = isLit ? '#ff3b2f' : '#5e2112';
-      ctx.stroke();
-      ctx.restore();
-    }
-
     // Custom Playfield Text Decals (display-only when 0 pts, glows if rollover-scored)
     for (const ti of (physics.textItems || [])) {
       ctx.save();

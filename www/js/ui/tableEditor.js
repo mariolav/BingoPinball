@@ -33,7 +33,8 @@ const ITEM_DESCRIPTIONS = {
   wallLine: 'Chrome guide rail — directs the ball cleanly along lanes and funnels.',
   wallEnd: 'Chrome guide rail endpoint — drag to change angle or length.',
   slingBody: 'Triangular slingshot kicker — snaps ball diagonally across the lower playfield.',
-  slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.'
+  slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.',
+  bgBottom: 'Background Bottom Boundary — drag UP or DOWN to control where painted art ends!'
 };
 
 const PRESET_THEMES = [
@@ -166,7 +167,10 @@ export function createTableEditor({
   // Multi-select Alignment state
   let alignMode = false;
   let alignDir = 'top';
-  let alignSelection = []; // Array of { kind, index }
+  let alignSelection = [];
+  let sizeMode = false;
+  let sizeRule = 'first';
+  let sizeSelection = []; // Array of { kind, index }
 
   const barEl = document.getElementById('tableEditorBar');
   const alignBarEl = document.getElementById('edAlignBar');
@@ -177,6 +181,11 @@ export function createTableEditor({
   const saveNameInput = document.getElementById('saveTableNameInput');
 
   const selLabelEl = document.getElementById('edSelLabel');
+  const previewCanvas = document.getElementById('edPreviewCanvas');
+  const previewKindEl = document.getElementById('edPreviewKind');
+  const sizeBarEl = document.getElementById('edSizeBar');
+  const sizeBtn = document.getElementById('edSizeBtn');
+  const sizeCountEl = document.getElementById('edSizeCount');
   const dupBtn = document.getElementById('edDupBtn');
   const shrinkBtn = document.getElementById('edShrinkBtn');
   const growBtn = document.getElementById('edGrowBtn');
@@ -206,9 +215,18 @@ export function createTableEditor({
     };
   }
 
+  function getBgBottomY() {
+    const t = resolveTable();
+    const g = t ? t.geometry : null;
+    if (!g) return 708;
+    if (typeof g.bgBottomY === 'number') return g.bgBottomY;
+    return t.features?.flippers ? 708 : 674;
+  }
+
   function getItemByRef(ref) {
     const g = getGeom();
     if (!g || !ref) return null;
+    if (ref.kind === 'bgBottom') return { y: getBgBottomY(), isBgBottom: true };
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
     if (ref.kind === 'popBumper') return (g.popBumpers || [])[ref.index] || null;
     if (ref.kind === 'dropTarget') return (g.dropTargets || [])[ref.index] || null;
@@ -280,11 +298,176 @@ export function createTableEditor({
     return null;
   }
 
+  function drawPartPreview() {
+    if (!previewCanvas) return;
+    const pctx = previewCanvas.getContext('2d');
+    if (!pctx) return;
+    const W = previewCanvas.width;
+    const H = previewCanvas.height;
+    const cx = W / 2;
+    const cy = H / 2;
+
+    pctx.clearRect(0, 0, W, H);
+    pctx.fillStyle = '#181412';
+    pctx.fillRect(0, 0, W, H);
+
+    const item = getSelectedItem();
+    const hasSel = Boolean(item && selected && activeTool === 'move' && !alignMode && !sizeMode);
+
+    // Determine what visual icon to draw: selected item on playfield, or active tool
+    let mode = activeTool;
+    let label = 'MOVE / SELECT';
+    let sub = 'ACTIVE TOOL';
+
+    if (alignMode) {
+      mode = 'align';
+      label = `ALIGN (${alignDir.toUpperCase()})`;
+      sub = 'MULTI-SELECT';
+    } else if (sizeMode) {
+      mode = 'sameSize';
+      label = `=SIZE (${sizeRule.toUpperCase()})`;
+      sub = 'MULTI-SELECT';
+    } else if (hasSel) {
+      sub = 'SELECTED ITEM';
+      const k = selected.kind;
+      if (k === 'post') { mode = item.color === 'red' ? 'addRedPin' : 'addYellowPin'; label = item.color === 'red' ? 'RED PIN' : 'YELLOW PIN'; }
+      else if (k === 'popBumper') { mode = 'addPop'; label = 'POP BUMPER'; }
+      else if (k === 'dropTarget') { mode = 'addDropTarget'; label = `DROP TARGET #${(item.id ?? selected.index) + 1}`; }
+      else if (k === 'saucer') { mode = 'addSaucer'; label = 'SAUCER HOLE'; }
+      else if (k === 'rolloverStar' || k === 'star') { mode = 'addStar'; label = 'ROLLOVER STAR'; }
+      else if (k === 'textItem') { mode = 'addText'; label = 'TEXT DECAL'; }
+      else if (k === 'slingBody' || k === 'slingCorner') { mode = 'addSling'; label = 'SLINGSHOT'; }
+      else if (k === 'wallLine' || k === 'wallEnd') { mode = 'addWall'; label = 'GUIDE LINE'; }
+      else if (k === 'bgBottom') { mode = 'bgBottom'; label = `BG BOTTOM (${Math.round(getBgBottomY())})`; }
+      else if (k === 'spinner') { mode = 'spinner'; label = 'SPINNER'; }
+      else if (k === 'rollover') { mode = 'rollover'; label = `LANE ${item.label || ''}`; }
+      else if (k === 'outlane') { mode = 'outlane'; label = 'OUTLANE'; }
+    } else {
+      const toolNames = {
+        move: 'MOVE / SELECT',
+        addRedPin: 'ADD RED PIN',
+        addYellowPin: 'ADD YELLOW PIN',
+        addPop: 'ADD POP BUMPER',
+        addDropTarget: 'ADD DROP TARGET',
+        addSaucer: 'ADD SAUCER HOLE',
+        addStar: 'ADD STAR TARGET',
+        addText: 'ADD TEXT DECAL',
+        addSling: 'ADD SLINGSHOT',
+        addWall: 'ADD GUIDE LINE',
+        delete: 'DELETE PART',
+        dropBall: 'HOLD / DROP BALL'
+      };
+      label = toolNames[activeTool] || 'EDITOR';
+    }
+
+    if (previewKindEl) previewKindEl.textContent = sub;
+    if (selLabelEl) selLabelEl.textContent = label;
+
+    pctx.save();
+    if (mode === 'addRedPin' || mode === 'addYellowPin') {
+      pctx.fillStyle = '#f8f0d8';
+      pctx.beginPath(); pctx.arc(cx, cy, 12, 0, Math.PI * 2); pctx.fill();
+      pctx.strokeStyle = '#5c3114'; pctx.lineWidth = 1.5; pctx.stroke();
+      pctx.fillStyle = mode === 'addRedPin' ? '#e02822' : '#f5c22e';
+      pctx.beginPath(); pctx.arc(cx, cy, 7.8, 0, Math.PI * 2); pctx.fill();
+      pctx.fillStyle = 'rgba(255,255,255,0.75)';
+      pctx.beginPath(); pctx.arc(cx - 2.8, cy - 2.8, 2.4, 0, Math.PI * 2); pctx.fill();
+    } else if (mode === 'addPop') {
+      pctx.fillStyle = '#fff5d8';
+      pctx.beginPath(); pctx.arc(cx, cy, 14.5, 0, Math.PI * 2); pctx.fill();
+      pctx.fillStyle = '#e62e24';
+      pctx.beginPath(); pctx.arc(cx, cy, 11.5, 0, Math.PI * 2); pctx.fill();
+      pctx.fillStyle = '#fff5c2';
+      pctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const ang = (i * Math.PI) / 8;
+        const rr = i % 2 === 0 ? 9 : 4.8;
+        const px = cx + Math.cos(ang) * rr;
+        const py = cy + Math.sin(ang) * rr;
+        if (i === 0) pctx.moveTo(px, py); else pctx.lineTo(px, py);
+      }
+      pctx.closePath(); pctx.fill();
+      pctx.fillStyle = '#4a0c06'; pctx.font = 'bold 7.5px Oswald, sans-serif';
+      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+      pctx.fillText('100', cx, cy + 0.5);
+    } else if (mode === 'addDropTarget') {
+      pctx.fillStyle = '#ffe36e'; pctx.strokeStyle = '#8f1414'; pctx.lineWidth = 2;
+      pctx.beginPath(); pctx.roundRect(cx - 8, cy - 12, 16, 24, 3); pctx.fill(); pctx.stroke();
+      pctx.fillStyle = '#8f1414'; pctx.font = 'bold 12px Oswald, sans-serif';
+      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+      pctx.fillText('1', cx, cy + 0.5);
+    } else if (mode === 'addSaucer') {
+      pctx.fillStyle = '#f3d47d';
+      pctx.beginPath(); pctx.arc(cx, cy, 13.5, 0, Math.PI * 2); pctx.fill();
+      pctx.fillStyle = '#090706';
+      pctx.beginPath(); pctx.arc(cx, cy, 10, 0, Math.PI * 2); pctx.fill();
+      pctx.strokeStyle = '#ffcf54'; pctx.lineWidth = 1.4; pctx.stroke();
+    } else if (mode === 'addStar') {
+      pctx.fillStyle = '#ffe875'; pctx.strokeStyle = '#9e1924'; pctx.lineWidth = 1.6;
+      pctx.beginPath();
+      let rot = -Math.PI / 2;
+      for (let i = 0; i < 10; i++) {
+        const rr = i % 2 === 0 ? 13 : 5.8;
+        const px = cx + Math.cos(rot) * rr;
+        const py = cy + Math.sin(rot) * rr;
+        if (i === 0) pctx.moveTo(px, py); else pctx.lineTo(px, py);
+        rot += Math.PI / 5;
+      }
+      pctx.closePath(); pctx.fill(); pctx.stroke();
+    } else if (mode === 'addText') {
+      pctx.fillStyle = '#5eead4'; pctx.font = 'bold 13px Oswald, sans-serif';
+      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+      pctx.fillText('ABC', cx, cy + 1);
+    } else if (mode === 'addSling') {
+      pctx.fillStyle = '#c9221c'; pctx.strokeStyle = '#faf0d2'; pctx.lineWidth = 2.4;
+      pctx.beginPath(); pctx.moveTo(10, 6); pctx.lineTo(28, 29); pctx.lineTo(10, 26); pctx.closePath();
+      pctx.fill(); pctx.stroke();
+    } else if (mode === 'addWall') {
+      pctx.strokeStyle = '#eef2f6'; pctx.lineWidth = 3.5; pctx.lineCap = 'round';
+      pctx.beginPath(); pctx.moveTo(7, 27); pctx.lineTo(29, 9); pctx.stroke();
+      pctx.fillStyle = '#ffcf54';
+      pctx.beginPath(); pctx.arc(7, 27, 3.2, 0, Math.PI * 2); pctx.arc(29, 9, 3.2, 0, Math.PI * 2); pctx.fill();
+    } else if (mode === 'dropBall') {
+      const grad = pctx.createRadialGradient(cx - 4, cy - 4, 1.5, cx, cy, 12);
+      grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.4, '#dce3ea'); grad.addColorStop(1, '#333d47');
+      pctx.fillStyle = grad;
+      pctx.beginPath(); pctx.arc(cx, cy, 11.5, 0, Math.PI * 2); pctx.fill();
+    } else if (mode === 'bgBottom') {
+      pctx.strokeStyle = '#c084fc'; pctx.lineWidth = 2.2; pctx.setLineDash([4, 2]);
+      pctx.beginPath(); pctx.moveTo(4, cy); pctx.lineTo(32, cy); pctx.stroke();
+      pctx.setLineDash([]);
+      pctx.fillStyle = '#e9d5ff'; pctx.font = 'bold 9px Oswald, sans-serif';
+      pctx.textAlign = 'center'; pctx.fillText('↕ BG', cx, cy - 5);
+    } else if (mode === 'align') {
+      pctx.strokeStyle = '#a3e635'; pctx.lineWidth = 2;
+      pctx.beginPath(); pctx.moveTo(5, 8); pctx.lineTo(31, 8); pctx.stroke();
+      pctx.fillStyle = '#a3e635';
+      pctx.fillRect(7, 11, 7, 16); pctx.fillRect(16, 11, 7, 10); pctx.fillRect(25, 11, 6, 13);
+    } else if (mode === 'sameSize') {
+      pctx.strokeStyle = '#fbbf24'; pctx.lineWidth = 3; pctx.lineCap = 'round';
+      pctx.beginPath();
+      pctx.moveTo(7, 10); pctx.lineTo(29, 10);
+      pctx.moveTo(7, 18); pctx.lineTo(29, 18);
+      pctx.moveTo(7, 26); pctx.lineTo(29, 26);
+      pctx.stroke();
+    } else if (mode === 'delete') {
+      pctx.strokeStyle = '#fb7185'; pctx.lineWidth = 3; pctx.lineCap = 'round';
+      pctx.beginPath(); pctx.moveTo(10, 10); pctx.lineTo(26, 26); pctx.moveTo(26, 10); pctx.lineTo(10, 26); pctx.stroke();
+    } else {
+      // Move / Select crosshair
+      pctx.strokeStyle = '#38e8ff'; pctx.lineWidth = 2;
+      pctx.beginPath(); pctx.moveTo(cx, 7); pctx.lineTo(cx, 29); pctx.moveTo(7, cy); pctx.lineTo(29, cy); pctx.stroke();
+      pctx.fillStyle = '#38e8ff';
+      pctx.beginPath(); pctx.arc(cx, cy, 3, 0, Math.PI * 2); pctx.fill();
+    }
+    pctx.restore();
+  }
+
   function updateToolButtonHighlights() {
     const item = getSelectedItem();
-    const matchedTool = alignMode ? null : getMatchingToolForSelection(selected, item);
+    const matchedTool = (alignMode || sizeMode) ? null : getMatchingToolForSelection(selected, item);
     (barEl || document).querySelectorAll('.ed-tool-btn').forEach(btn => {
-      const isActiveTool = !alignMode && btn.dataset.edtool === activeTool;
+      const isActiveTool = !alignMode && !sizeMode && btn.dataset.edtool === activeTool;
       const isMatchedPart = !isActiveTool && matchedTool && btn.dataset.edtool === matchedTool;
 
       btn.classList.toggle('bg-cyan-400', isActiveTool);
@@ -303,6 +486,14 @@ export function createTableEditor({
       alignBtn.classList.toggle('ring-lime-200', alignMode);
       alignBtn.classList.toggle('bg-stone-800', !alignMode);
     }
+    if (sizeBtn) {
+      sizeBtn.classList.toggle('bg-amber-400', sizeMode);
+      sizeBtn.classList.toggle('text-stone-950', sizeMode);
+      sizeBtn.classList.toggle('ring-2', sizeMode);
+      sizeBtn.classList.toggle('ring-amber-200', sizeMode);
+      sizeBtn.classList.toggle('bg-stone-800', !sizeMode);
+    }
+    drawPartPreview();
   }
 
   function applyThemeToTable(t, customTheme, hideBgArt) {
@@ -365,6 +556,117 @@ export function createTableEditor({
     updateAlignBarUI();
     if (msg) backglass.setStatus(msg);
   }
+
+  function updateSizeBarUI() {
+    if (sizeBarEl) {
+      sizeBarEl.classList.toggle('hidden', !sizeMode);
+      sizeBarEl.classList.toggle('flex', sizeMode);
+    }
+    if (sizeCountEl) {
+      sizeCountEl.textContent = `${sizeSelection.length} SEL`;
+    }
+    (sizeBarEl || document).querySelectorAll('.ed-size-rule').forEach(btn => {
+      const isSel = btn.dataset.sizerule === sizeRule;
+      btn.classList.toggle('bg-amber-400', isSel);
+      btn.classList.toggle('text-stone-950', isSel);
+      btn.classList.toggle('border-amber-200', isSel);
+      btn.classList.toggle('bg-stone-800', !isSel);
+      btn.classList.toggle('text-stone-200', !isSel);
+      btn.classList.toggle('border-stone-600', !isSel);
+    });
+    updateToolButtonHighlights();
+    drawPartPreview();
+  }
+
+  function exitSizeMode(msg = null) {
+    sizeMode = false;
+    sizeSelection = [];
+    updateSizeBarUI();
+    if (msg) backglass.setStatus(msg);
+  }
+
+  function getItemSizeMetric(ref) {
+    const item = getItemByRef(ref);
+    if (!item) return null;
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+      return Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+    }
+    if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+      const d1 = Math.hypot(item.bx - item.ax, item.by - item.ay);
+      const d2 = Math.hypot(item.cx - item.bx, item.cy - item.by);
+      const d3 = Math.hypot(item.ax - item.cx, item.ay - item.cy);
+      return d1 + d2 + d3;
+    }
+    if (ref.kind === 'textItem') return item.size || 13;
+    return item.r || 12;
+  }
+
+  function setItemSizeMetric(ref, targetVal) {
+    const g = getGeom();
+    const item = getItemByRef(ref);
+    if (!g || !item || !targetVal || targetVal <= 0) return;
+
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+      const curLen = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+      if (curLen < 0.001) return;
+      const mx = (item.x1 + item.x2) / 2;
+      const my = (item.y1 + item.y2) / 2;
+      const ux = (item.x2 - item.x1) / curLen;
+      const uy = (item.y2 - item.y1) / curLen;
+      const half = targetVal / 2;
+      item.x1 = Math.round(mx - ux * half);
+      item.y1 = Math.round(my - uy * half);
+      item.x2 = Math.round(mx + ux * half);
+      item.y2 = Math.round(my + uy * half);
+    } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+      const curPerim = getItemSizeMetric(ref);
+      if (!curPerim || curPerim < 1) return;
+      const factor = targetVal / curPerim;
+      const mx = (item.ax + item.bx + item.cx) / 3;
+      const my = (item.ay + item.by + item.cy) / 3;
+      const oldA = [item.ax, item.ay];
+      const oldB = [item.bx, item.by];
+      const oldC = [item.cx, item.cy];
+      item.ax = Math.round(mx + (item.ax - mx) * factor);
+      item.ay = Math.round(my + (item.ay - my) * factor);
+      item.bx = Math.round(mx + (item.bx - mx) * factor);
+      item.by = Math.round(my + (item.by - my) * factor);
+      item.cx = Math.round(mx + (item.cx - mx) * factor);
+      item.cy = Math.round(my + (item.cy - my) * factor);
+      moveAttachedWalls(g, oldA[0], oldA[1], item.ax, item.ay);
+      moveAttachedWalls(g, oldB[0], oldB[1], item.bx, item.by);
+      moveAttachedWalls(g, oldC[0], oldC[1], item.cx, item.cy);
+    } else if (ref.kind === 'textItem') {
+      item.size = Math.round(Math.max(8, Math.min(28, targetVal)));
+    } else if (typeof item.r === 'number' || ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(ref.kind)) {
+      item.r = Math.round(Math.max(3.5, Math.min(34, targetVal)) * 10) / 10;
+    }
+  }
+
+  function applySameSize() {
+    if (sizeSelection.length < 2) {
+      backglass.setStatus('SAME SIZE: CLICK AT LEAST 2 LINES OR PARTS ON THE PLAYFIELD FIRST!');
+      return;
+    }
+    const entries = sizeSelection
+      .map(ref => ({ ref, val: getItemSizeMetric(ref) }))
+      .filter(e => e.val !== null && e.val > 0);
+    if (entries.length < 2) return;
+
+    let target = entries[0].val;
+    if (sizeRule === 'avg') target = entries.reduce((a, b) => a + b.val, 0) / entries.length;
+    else if (sizeRule === 'min') target = Math.min(...entries.map(e => e.val));
+    else if (sizeRule === 'max') target = Math.max(...entries.map(e => e.val));
+
+    for (const { ref } of entries) {
+      setItemSizeMetric(ref, target);
+    }
+
+    audio.playWinChime();
+    syncLiveTable();
+    exitSizeMode(`MATCHED ${entries.length} ITEMS TO SAME SIZE (${Math.round(target)}px)!`);
+  }
+
 
   function applyAlignment() {
     if (alignSelection.length < 2) {
@@ -445,6 +747,7 @@ export function createTableEditor({
         ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-amber-300 text-stone-950 border border-white hover:brightness-110'
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
+    drawPartPreview();
     if (labelTextInput) {
       labelTextInput.disabled = !hasSel;
       if (selected?.kind === 'textItem') {
@@ -467,6 +770,8 @@ export function createTableEditor({
   function setTool(tool) {
     if (!tool) return;
     if (alignMode) exitAlignMode();
+    exitSizeMode();
+    if (sizeMode) exitSizeMode();
     activeTool = tool;
     wallStart = null;
     updateToolButtonHighlights();
@@ -1022,7 +1327,9 @@ export function createTableEditor({
     if (!g) return false;
     const c = clampPlayfield(pt.x, pt.y);
 
-    if (dragging.kind === 'slingCorner') {
+    if (dragging.kind === 'bgBottom') {
+      g.bgBottomY = Math.round(Math.max(400, Math.min(756, pt.y)));
+    } else if (dragging.kind === 'slingCorner') {
       const sl = g.slingshots[dragging.index];
       if (sl) {
         const xKey = `${dragging.corner}x`;
@@ -1176,6 +1483,65 @@ export function createTableEditor({
       }
     }
 
+    // Draggable Background Bottom Boundary Line (purple dashed guide + pill handle)
+    const bgBotY = getBgBottomY();
+    const isBgSel = selected && selected.kind === 'bgBottom';
+    ctx.save();
+    ctx.strokeStyle = isBgSel ? '#38e8ff' : '#c084fc';
+    ctx.lineWidth = isBgSel ? 2.6 : 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(24, bgBotY);
+    ctx.lineTo(404, bgBotY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = isBgSel ? '#38e8ff' : '#9333ea';
+    ctx.strokeStyle = '#faf5ff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(172, bgBotY - 8, 84, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isBgSel ? '#0c0a09' : '#ffffff';
+    ctx.font = 'bold 8.5px Oswald, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`↕ BG BOT (${Math.round(bgBotY)})`, 214, bgBotY + 0.5);
+    ctx.restore();
+
+    // Multi-Select Same-Size Amber Rings (1, 2, 3...)
+    if (sizeMode) {
+      sizeSelection.forEach((ref, idx) => {
+        const c = getItemCenter(ref);
+        if (!c) return;
+        if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+          const w = getItemByRef(ref);
+          if (w) {
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(w.x1, w.y1);
+            ctx.lineTo(w.x2, w.y2);
+            ctx.stroke();
+          }
+        }
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(c.x + c.r + 4, c.y - c.r - 2, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#291502';
+        ctx.font = 'bold 9px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), c.x + c.r + 4, c.y - c.r - 1.5);
+      });
+    }
+
     // Multi-Select Alignment rings (1, 2, 3...)
     if (alignMode) {
       alignSelection.forEach((ref, idx) => {
@@ -1200,7 +1566,7 @@ export function createTableEditor({
     } else {
       // Single-selection ring around selected part
       const selItem = getSelectedItem();
-      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind)) {
+      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -1227,7 +1593,7 @@ export function createTableEditor({
 
     // High Crown Info Banner (y = -30..0, sits cleanly above the playfield arch without covering table)
     const selItem = getSelectedItem();
-    if (!alignMode && holdingTestBall) {
+    if (!alignMode && !sizeMode && holdingTestBall) {
       ctx.fillStyle = 'rgba(10, 26, 20, 0.94)';
       ctx.strokeStyle = '#42e87a';
       ctx.lineWidth = 1.8;
@@ -1241,7 +1607,7 @@ export function createTableEditor({
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('🎱 HOLDING BALL — TOUCH PARTS TO TEST SCORE & LIGHTS | RELEASE TO DROP', 230, -15.5);
-    } else if (!alignMode && selItem && selected) {
+    } else if (!alignMode && !sizeMode && selItem && selected) {
       const titleMap = {
         post: selItem.color === 'red' ? '🔴 RED PIN' : '🟡 YELLOW PIN',
         popBumper: '💥 POP BUMPER',
@@ -1430,6 +1796,7 @@ export function createTableEditor({
   if (alignBtn) {
     alignBtn.addEventListener('click', () => {
       audio.playRelayClick(1.2);
+      if (sizeMode) exitSizeMode();
       if (alignMode) {
         exitAlignMode('ALIGN MODE CANCELLED.');
       } else {
@@ -1449,6 +1816,32 @@ export function createTableEditor({
   });
   document.getElementById('edAlignOkBtn')?.addEventListener('click', applyAlignment);
   document.getElementById('edAlignCancelBtn')?.addEventListener('click', () => exitAlignMode('ALIGN CANCELLED.'));
+
+  // Same-Size button & Bottom Same-Size Bar handlers
+  if (sizeBtn) {
+    sizeBtn.addEventListener('click', () => {
+      audio.playRelayClick(1.2);
+      if (alignMode) exitAlignMode();
+      if (sizeMode) {
+        exitSizeMode('SAME-SIZE MODE CANCELLED.');
+      } else {
+        sizeMode = true;
+        sizeSelection = [];
+        updateSizeBarUI();
+        backglass.setStatus('📏 =SIZE: CLICK 2+ LINES OR PARTS ON TABLE, PICK 1ST/AVG/MIN/MAX, THEN CLICK ✓ OK!');
+      }
+    });
+  }
+  (sizeBarEl || document).querySelectorAll('.ed-size-rule').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sizeRule = btn.dataset.sizerule || 'first';
+      audio.playRelayClick(1.15);
+      updateSizeBarUI();
+    });
+  });
+  document.getElementById('edSizeOkBtn')?.addEventListener('click', applySameSize);
+  document.getElementById('edSizeCancelBtn')?.addEventListener('click', () => exitSizeMode('SAME-SIZE CANCELLED.'));
+
 
   if (dupBtn) dupBtn.addEventListener('click', duplicateSelected);
   if (shrinkBtn) shrinkBtn.addEventListener('click', () => resizeSelected(0.85));

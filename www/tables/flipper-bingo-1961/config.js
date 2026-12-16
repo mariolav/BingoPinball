@@ -117,13 +117,13 @@ export default {
 
     apronCards: [
       {
-        id: 'magic', x: 26, y: 676, w: 122, h: 74,
+        id: 'magic', x: 26, y: 692, w: 122, h: 64,
         title: '5 BALLS • FLIPPER BINGO',
         lines: ['USE L & R FLIPPERS', '(Z / SHIFT OR BUTTONS)', 'TO SHOOT BACK INTO', '1-25 HOLES!'],
         cta: 'CLICK CARD FOR RULES', accent: '#0d5e48'
       },
       {
-        id: 'stars', x: 286, y: 676, w: 122, h: 74,
+        id: 'stars', x: 286, y: 692, w: 122, h: 64,
         title: 'STAR SPOTS & OUTHOLE',
         lines: ['ROLL OVER LIT ★ STAR', 'TO SPOT #25 OR #10.', 'DON\'T DRAIN BETWEEN', 'THE FLIPPERS!'],
         cta: 'CLICK CARD FOR RULES', accent: '#9e4709'

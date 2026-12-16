@@ -173,13 +173,13 @@ export default {
 
     apronCards: [
       {
-        id: 'magic', x: 26, y: 676, w: 122, h: 74,
+        id: 'magic', x: 26, y: 692, w: 122, h: 64,
         title: 'ROYAL TIGER • 1977',
         lines: ['CLEAR L OR R 4-BANK', 'FOR 5,000 + EXTRA BALL!', 'RIP LEFT SPINNER &', 'LIGHT A-B-C FOR 5X!'],
         cta: '5 BALLS • 999,999 MAX', accent: '#9e1924'
       },
       {
-        id: 'stars', x: 286, y: 676, w: 122, h: 74,
+        id: 'stars', x: 286, y: 692, w: 122, h: 64,
         title: 'LIGHTS & BONUS',
         lines: ['POP BUMPERS: 100 PTS', 'SAUCER: 1,000 + BONUS', 'OUTLANES: 1,000 PTS', 'Z / SHIFT TO FLIP'],
         cta: 'CLICK FOR RULES', accent: '#b83214'
