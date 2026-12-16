@@ -567,7 +567,6 @@ export function createTableEditor({
       zoomBtn.className = zoomMode === 'off'
         ? 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-sky-200 border border-sky-400/60 hover:brightness-110'
         : 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-sky-400 text-stone-950 border border-sky-100 ring-2 ring-sky-200 hover:brightness-110';
-      audio.playRelayClick(zoomMode === 'off' ? 0.9 : 1.25);
       backglass.setStatus(
         zoomMode === 'off'
           ? '🔍 ZOOM RESET TO 1X (FULL TABLE).'
@@ -866,9 +865,35 @@ export function createTableEditor({
     }
   }
 
+
+  function sanitizeApronCards(g) {
+    if (!g || !Array.isArray(g.apronCards)) return;
+    const defaults = [
+      { x: 28, y: 698, w: 122, h: 58 },
+      { x: 278, y: 698, w: 122, h: 58 }
+    ];
+    g.apronCards.forEach((card, i) => {
+      const def = defaults[i] || defaults[0];
+      if (!Number.isFinite(card.w) || card.w < 60 || card.w > 220) card.w = def.w;
+      if (!Number.isFinite(card.h) || card.h < 36 || card.h > 130) card.h = def.h;
+      if (!Number.isFinite(card.x) || card.x < 10 || card.x > 406 - card.w) card.x = def.x;
+      if (!Number.isFinite(card.y) || card.y < 10 || card.y > 758 - card.h) card.y = def.y;
+    });
+    // If both cards got stacked on top of each other near the top edge, restore clean bottom layout
+    if (g.apronCards.length >= 2) {
+      const c0 = g.apronCards[0];
+      const c1 = g.apronCards[1];
+      if (Math.hypot(c0.x - c1.x, c0.y - c1.y) < 12 && c0.y < 80) {
+        c0.x = defaults[0].x; c0.y = defaults[0].y; c0.w = defaults[0].w; c0.h = defaults[0].h;
+        c1.x = defaults[1].x; c1.y = defaults[1].y; c1.w = defaults[1].w; c1.h = defaults[1].h;
+      }
+    }
+  }
+
   function syncLiveTable() {
     const t = resolveTable();
     if (!t) return;
+    sanitizeApronCards(t.geometry);
     applyThemeToBackglass(t);
     if (physics.reloadGeometry) physics.reloadGeometry(t);
     renderer.loadTable(t);
@@ -1160,8 +1185,14 @@ export function createTableEditor({
     } else if (selected.kind === 'textItem') {
       item.size = Math.round(Math.max(8, Math.min(28, (item.size || 13) * factor)));
     } else if (selected.kind === 'helpCard') {
-      item.w = Math.round(Math.max(84, Math.min(180, (item.w || 122) * factor)));
-      item.h = Math.round(Math.max(46, Math.min(104, (item.h || 58) * factor)));
+      const oldW = item.w || 122;
+      const oldH = item.h || 58;
+      const cx = item.x + oldW / 2;
+      const cy = item.y + oldH / 2;
+      item.w = Math.round(Math.max(84, Math.min(180, oldW * factor)));
+      item.h = Math.round(Math.max(46, Math.min(104, oldH * factor)));
+      item.x = Math.round(Math.max(22, Math.min(406 - item.w, cx - item.w / 2)));
+      item.y = Math.round(Math.max(40, Math.min(758 - item.h, cy - item.h / 2)));
     } else if (selected.kind === 'saucer' || selected.kind === 'rollover' || selected.kind === 'outlane') {
       item.r = Math.round(Math.max(8, Math.min(26, (item.r || 13) * factor)) * 10) / 10;
     } else if (selected.kind === 'wallLine' || selected.kind === 'wallEnd') {
@@ -1428,7 +1459,16 @@ export function createTableEditor({
 
     window.__tableEditorDraggingItem = getSelectedItem();
 
-    if (hit.kind === 'wallLine') {
+    if (hit.kind === 'bgBottom') {
+      const bc = ensureBottomCover();
+      dragging = { ...hit, startY: pt.y, origPts: bc.pts.map(p => ({ ...p })) };
+    } else if (hit.kind === 'helpCard') {
+      sanitizeApronCards(g);
+      const card = g.apronCards[hit.index];
+      if (card) {
+        dragging = { ...hit, startX: pt.x, startY: pt.y, origX: card.x, origY: card.y };
+      }
+    } else if (hit.kind === 'wallLine') {
       const w = g.wallSegments[hit.index];
       dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
     } else if (hit.kind === 'slingBody') {
@@ -1507,10 +1547,14 @@ export function createTableEditor({
         }
       }
     } else if (dragging.kind === 'helpCard') {
-      const card = g.apronCards[dragging.index];
-      if (card) {
-        card.x = Math.round(Math.max(22, Math.min(406 - card.w, dragging.origX + (pt.x - dragging.startX))));
-        card.y = Math.round(Math.max(40, Math.min(758 - card.h, dragging.origY + (pt.y - dragging.startY))));
+      const card = (g.apronCards || [])[dragging.index];
+      if (card && Number.isFinite(dragging.origX) && Number.isFinite(dragging.origY)) {
+        const nextX = dragging.origX + (pt.x - dragging.startX);
+        const nextY = dragging.origY + (pt.y - dragging.startY);
+        if (Number.isFinite(nextX) && Number.isFinite(nextY)) {
+          card.x = Math.round(Math.max(22, Math.min(406 - card.w, nextX)));
+          card.y = Math.round(Math.max(40, Math.min(758 - card.h, nextY)));
+        }
       }
     } else if (dragging.kind === 'post') {
       g.posts[dragging.index].x = c.x;
@@ -1836,6 +1880,7 @@ export function createTableEditor({
         if (!row || !row.id || !row.geometry) continue;
         const idx = targetList.findIndex(t => t.id === row.id);
         if (idx >= 0) {
+          sanitizeApronCards(row.geometry);
           targetList[idx].geometry = row.geometry;
           targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);
           if (row.geometry._customTheme) {
@@ -1855,6 +1900,7 @@ export function createTableEditor({
           clone.name = row.name || 'CUSTOM TABLE';
           clone.manufacturer = 'CUSTOM SQLITE';
           clone.description = row.description || `Custom mod based on ${base.name}.`;
+          sanitizeApronCards(row.geometry);
           clone.geometry = row.geometry;
           clone.hideBgArt = Boolean(row.geometry._hideBgArt);
           if (row.geometry._customTheme) {
