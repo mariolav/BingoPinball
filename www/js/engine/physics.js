@@ -137,7 +137,7 @@ export function createPhysicsEngine({
     outlanes.length = 0;
     starTargets.length = 0;
 
-    for (const p of (g.posts || [])) posts.push({ ...p, flash: 0, cooldown: 0 });
+    for (const p of (g.posts || [])) posts.push({ ...p });
     for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });

@@ -1,16 +1,3 @@
-/**
- * Visual Playfield Table Editor v3.1.0 (Persistent SQLite Backend)
- *
- * Features:
- *  - Drag & move pins, pop bumpers, drop targets, saucers, spinners, rollovers,
- *    outlanes, stars, wall endpoints, and slingshot triangles (+ attached walls).
- *  - Add Red Pins, Yellow Pins, Active Pop Bumpers, Slingshots, and Wall Lines.
- *  - Duplicate (📋 DUP) & Shrink / Grow (➖ / ➕) any selected element.
- *  - Assign Hit Points, Lit Points, and toggle Lit lamp state on any part.
- *  - Toggle Background Drawings (🎨 BG ART: ON/OFF) saved in SQLite.
- *  - Drop a live ball right inside the editor to test bounces immediately.
- */
-
 function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
   const vy = y2 - y1;
@@ -32,6 +19,7 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
 
 export function createTableEditor({
   getActiveTable,
+  getTable,
   tables = null,
   physics,
   renderer,
@@ -60,40 +48,43 @@ export function createTableEditor({
   const toggleLitBtn = document.getElementById('edToggleLitBtn');
   const toggleBgArtBtn = document.getElementById('edToggleBgArt');
 
+  function resolveTable() {
+    if (typeof getActiveTable === 'function') return getActiveTable();
+    if (typeof getTable === 'function') return getTable();
+    if (physics && typeof physics.getTable === 'function') return physics.getTable();
+    return null;
+  }
+
   function getGeom() {
-    const t = getActiveTable();
+    const t = resolveTable();
     return t ? t.geometry : null;
   }
 
   function clampPlayfield(x, y) {
     return {
-      x: Math.round(Math.max(26, Math.min(402, x))),
-      y: Math.round(Math.max(28, Math.min(694, y)))
+      x: Math.round(Math.max(24, Math.min(404, x))),
+      y: Math.round(Math.max(26, Math.min(710, y)))
     };
   }
 
-  function getSelectedObject() {
+  function getSelectedItem() {
     const g = getGeom();
     if (!g || !selected) return null;
-    switch (selected.kind) {
-      case 'post': return (g.posts || [])[selected.index] || null;
-      case 'popBumper': return (g.popBumpers || [])[selected.index] || null;
-      case 'dropTarget': return (g.dropTargets || [])[selected.index] || null;
-      case 'slingBody':
-      case 'slingCorner': return (g.slingshots || [])[selected.index] || null;
-      case 'wallLine':
-      case 'wallEnd': return (g.wallSegments || [])[selected.index] || null;
-      case 'saucer': return g.saucer || null;
-      case 'spinner': return g.spinner || null;
-      case 'rollover': return (g.rolloverLanes || [])[selected.index] || null;
-      case 'outlane': return (g.outlanes || [])[selected.index] || null;
-      case 'star': return (g.starTargets || [])[selected.index] || null;
-      default: return null;
-    }
+    if (selected.kind === 'post') return (g.posts || [])[selected.index] || null;
+    if (selected.kind === 'popBumper') return (g.popBumpers || [])[selected.index] || null;
+    if (selected.kind === 'dropTarget') return (g.dropTargets || [])[selected.index] || null;
+    if (selected.kind === 'rollover') return (g.rolloverLanes || [])[selected.index] || null;
+    if (selected.kind === 'outlane') return (g.outlanes || [])[selected.index] || null;
+    if (selected.kind === 'star') return (g.starTargets || [])[selected.index] || null;
+    if (selected.kind === 'saucer') return g.saucer || null;
+    if (selected.kind === 'spinner') return g.spinner || null;
+    if (selected.kind === 'wallLine' || selected.kind === 'wallEnd') return (g.wallSegments || [])[selected.index] || null;
+    if (selected.kind === 'slingBody' || selected.kind === 'slingCorner') return (g.slingshots || [])[selected.index] || null;
+    return null;
   }
 
   function updateBgArtButton() {
-    const t = getActiveTable();
+    const t = resolveTable();
     if (!toggleBgArtBtn || !t) return;
     const hidden = Boolean(t.hideBgArt);
     toggleBgArtBtn.textContent = hidden ? '🎨 BG ART: OFF' : '🎨 BG ART: ON';
@@ -104,33 +95,30 @@ export function createTableEditor({
 
   function updateInspectorUI() {
     updateBgArtButton();
-    const obj = getSelectedObject();
-    const hasObj = Boolean(obj);
-
-    const canDup = hasObj && ['post', 'popBumper', 'dropTarget', 'slingBody', 'slingCorner', 'wallLine', 'wallEnd'].includes(selected.kind);
-    const canResize = hasObj && ['post', 'popBumper', 'dropTarget', 'slingBody', 'slingCorner', 'wallLine', 'wallEnd', 'saucer', 'rollover', 'outlane', 'star'].includes(selected.kind);
-    const canScore = hasObj && ['post', 'popBumper', 'dropTarget', 'slingBody', 'slingCorner', 'saucer', 'spinner', 'rollover', 'outlane'].includes(selected.kind);
+    const item = getSelectedItem();
+    const hasSel = Boolean(item && selected);
+    const kindNames = {
+      post: 'PIN',
+      popBumper: 'POP BUMPER',
+      dropTarget: 'DROP TARGET',
+      rollover: 'ROLLOVER',
+      outlane: 'OUTLANE',
+      star: 'STAR',
+      saucer: 'SAUCER',
+      spinner: 'SPINNER',
+      wallLine: 'GUIDE LINE',
+      wallEnd: 'GUIDE LINE',
+      slingBody: 'SLINGSHOT',
+      slingCorner: 'SLINGSHOT'
+    };
 
     if (selLabelEl) {
-      if (!hasObj) selLabelEl.textContent = 'SELECT A PART';
-      else {
-        const names = {
-          post: 'PIN / POST',
-          popBumper: 'POP BUMPER',
-          dropTarget: 'DROP TARGET',
-          slingBody: 'SLINGSHOT',
-          slingCorner: 'SLINGSHOT',
-          wallLine: 'GUIDE LINE',
-          wallEnd: 'GUIDE LINE',
-          saucer: 'SAUCER',
-          spinner: 'SPINNER',
-          rollover: 'ROLLOVER',
-          outlane: 'OUTLANE',
-          star: 'STAR SPOT'
-        };
-        selLabelEl.textContent = names[selected.kind] || 'PART';
-      }
+      selLabelEl.textContent = hasSel ? (kindNames[selected.kind] || 'SELECTED') : 'NONE SELECTED';
     }
+
+    const canDup = hasSel && ['post', 'popBumper', 'dropTarget', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
+    const canResize = hasSel && ['post', 'popBumper', 'dropTarget', 'saucer', 'rollover', 'outlane', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
+    const canScore = hasSel && ['post', 'popBumper', 'dropTarget', 'rollover', 'outlane', 'saucer', 'spinner', 'slingBody', 'slingCorner'].includes(selected.kind);
 
     if (dupBtn) dupBtn.disabled = !canDup;
     if (shrinkBtn) shrinkBtn.disabled = !canResize;
@@ -138,24 +126,24 @@ export function createTableEditor({
 
     if (hitPtsInput) {
       hitPtsInput.disabled = !canScore;
-      hitPtsInput.value = canScore ? String(obj.points ?? 0) : '';
+      hitPtsInput.value = canScore ? String(item.points ?? 0) : '';
     }
     if (litPtsInput) {
       litPtsInput.disabled = !canScore;
-      litPtsInput.value = canScore ? String(obj.litPoints ?? 0) : '';
+      litPtsInput.value = canScore ? String(item.litPoints ?? (item.points ? item.points * 2 : 0)) : '';
     }
     if (toggleLitBtn) {
       toggleLitBtn.disabled = !canScore;
-      const isLit = Boolean(canScore && obj.lit);
+      const isLit = canScore && Boolean(item.lit);
       toggleLitBtn.textContent = isLit ? '💡 LIT: ON' : '💡 LIT: OFF';
       toggleLitBtn.className = isLit
-        ? 'px-2 py-0.5 rounded bg-amber-300 text-stone-950 border border-amber-100 font-bold hover:brightness-110'
-        : 'px-2 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
+        ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-amber-300 text-stone-950 border border-white hover:brightness-110'
+        : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
   }
 
   function syncLiveTable() {
-    const t = getActiveTable();
+    const t = resolveTable();
     if (!t) return;
     if (physics.reloadGeometry) physics.reloadGeometry(t);
     renderer.loadTable(t);
@@ -163,12 +151,15 @@ export function createTableEditor({
   }
 
   function setTool(tool) {
+    if (!tool) return;
     activeTool = tool;
     wallStart = null;
-    document.querySelectorAll('.ed-tool-btn').forEach(btn => {
+    (barEl || document).querySelectorAll('.ed-tool-btn').forEach(btn => {
       const isMatch = btn.dataset.edtool === tool;
       btn.classList.toggle('bg-cyan-400', isMatch);
       btn.classList.toggle('text-stone-950', isMatch);
+      btn.classList.toggle('ring-2', isMatch);
+      btn.classList.toggle('ring-cyan-200', isMatch);
       btn.classList.toggle('bg-stone-800', !isMatch);
     });
     const labels = {
@@ -185,7 +176,7 @@ export function createTableEditor({
   }
 
   function toggle(forceState = null) {
-    active = forceState !== null ? Boolean(forceState) : !active;
+    active = forceState === null ? !active : Boolean(forceState);
     dragging = null;
     wallStart = null;
     if (!active) selected = null;
@@ -199,13 +190,13 @@ export function createTableEditor({
         ? 'px-2 py-1 rounded-md bg-gradient-to-b from-cyan-300 to-cyan-500 text-stone-950 font-oswald font-bold text-[11px] border border-cyan-100 shadow ring-2 ring-cyan-300/80'
         : 'px-2 py-1 rounded-md bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 font-oswald font-bold text-[11px] border border-white shadow hover:brightness-105 active:translate-y-px';
     }
-    audio.playRelayClick(active ? 1.3 : 0.9);
     if (active) {
       setTool('move');
       updateInspectorUI();
     } else {
-      backglass.setStatus('EXITED TABLE EDITOR — PLAY MODE RESUMED.');
+      backglass.setStatus('TABLE EDITOR CLOSED — NORMAL PLAY RESUMED.');
     }
+    renderer.resize();
   }
 
   function moveAttachedWalls(g, oldX, oldY, newX, newY) {
@@ -243,57 +234,45 @@ export function createTableEditor({
     }
 
     // 2. Pop Bumpers
-    const pops = g.popBumpers || [];
-    for (let i = pops.length - 1; i >= 0; i--) {
-      if (Math.hypot(pt.x - pops[i].x, pt.y - pops[i].y) <= (pops[i].r || 20) + 4) {
-        return { kind: 'popBumper', index: i };
-      }
+    for (let i = (g.popBumpers || []).length - 1; i >= 0; i--) {
+      const pb = g.popBumpers[i];
+      if (Math.hypot(pt.x - pb.x, pt.y - pb.y) <= pb.r + 6) return { kind: 'popBumper', index: i };
     }
 
     // 3. Drop Targets
-    const drops = g.dropTargets || [];
-    for (let i = drops.length - 1; i >= 0; i--) {
-      if (Math.hypot(pt.x - drops[i].x, pt.y - drops[i].y) <= (drops[i].r || 10) + 6) {
-        return { kind: 'dropTarget', index: i };
-      }
+    for (let i = (g.dropTargets || []).length - 1; i >= 0; i--) {
+      const dt = g.dropTargets[i];
+      if (Math.hypot(pt.x - dt.x, pt.y - dt.y) <= (dt.r || 10) + 6) return { kind: 'dropTarget', index: i };
     }
 
     // 4. Saucer & Spinner
-    if (g.saucer && Math.hypot(pt.x - g.saucer.x, pt.y - g.saucer.y) <= (g.saucer.r || 15) + 5) {
+    if (g.saucer && Math.hypot(pt.x - g.saucer.x, pt.y - g.saucer.y) <= (g.saucer.r || 15) + 6) {
       return { kind: 'saucer', index: 0 };
     }
-    if (g.spinner && Math.abs(pt.x - g.spinner.x) <= 18 && Math.abs(pt.y - g.spinner.y) <= 14) {
+    if (g.spinner && Math.abs(pt.x - g.spinner.x) <= 20 && Math.abs(pt.y - g.spinner.y) <= 16) {
       return { kind: 'spinner', index: 0 };
     }
 
     // 5. Rollover Lanes & Outlanes
-    const lanes = g.rolloverLanes || [];
-    for (let i = lanes.length - 1; i >= 0; i--) {
-      if (Math.hypot(pt.x - lanes[i].x, pt.y - lanes[i].y) <= (lanes[i].r || 13) + 4) {
-        return { kind: 'rollover', index: i };
-      }
+    for (let i = (g.rolloverLanes || []).length - 1; i >= 0; i--) {
+      const rl = g.rolloverLanes[i];
+      if (Math.hypot(pt.x - rl.x, pt.y - rl.y) <= (rl.r || 13) + 5) return { kind: 'rollover', index: i };
     }
-    const outs = g.outlanes || [];
-    for (let i = outs.length - 1; i >= 0; i--) {
-      if (Math.hypot(pt.x - outs[i].x, pt.y - outs[i].y) <= (outs[i].r || 12) + 4) {
-        return { kind: 'outlane', index: i };
-      }
+    for (let i = (g.outlanes || []).length - 1; i >= 0; i--) {
+      const ol = g.outlanes[i];
+      if (Math.hypot(pt.x - ol.x, pt.y - ol.y) <= (ol.r || 12) + 5) return { kind: 'outlane', index: i };
     }
 
     // 6. Star Targets
-    const stars = g.starTargets || [];
-    for (let i = stars.length - 1; i >= 0; i--) {
-      if (Math.hypot(pt.x - stars[i].x, pt.y - stars[i].y) <= (stars[i].r || 18) + 4) {
-        return { kind: 'star', index: i };
-      }
+    for (let i = (g.starTargets || []).length - 1; i >= 0; i--) {
+      const st = g.starTargets[i];
+      if (Math.hypot(pt.x - st.x, pt.y - st.y) <= (st.r || 18) + 5) return { kind: 'star', index: i };
     }
 
     // 7. Posts / Pins
-    const posts = g.posts || [];
-    for (let i = posts.length - 1; i >= 0; i--) {
-      if (Math.hypot(pt.x - posts[i].x, pt.y - posts[i].y) <= (posts[i].r || 7) + 6) {
-        return { kind: 'post', index: i };
-      }
+    for (let i = (g.posts || []).length - 1; i >= 0; i--) {
+      const p = g.posts[i];
+      if (Math.hypot(pt.x - p.x, pt.y - p.y) <= p.r + 7) return { kind: 'post', index: i };
     }
 
     // 8. Wall Segment Mid-Bodies
@@ -317,97 +296,97 @@ export function createTableEditor({
 
   function duplicateSelected() {
     const g = getGeom();
-    const obj = getSelectedObject();
-    if (!g || !obj || !selected) return;
+    const item = getSelectedItem();
+    if (!g || !item || !selected) return;
 
+    const copy = JSON.parse(JSON.stringify(item));
     const offset = 22;
+
     if (selected.kind === 'post') {
-      const clone = { ...obj, x: Math.min(396, obj.x + offset), y: Math.min(680, obj.y + offset) };
-      g.posts.push(clone);
+      copy.x = Math.min(396, copy.x + offset);
+      copy.y = Math.min(690, copy.y + offset);
+      g.posts.push(copy);
       selected = { kind: 'post', index: g.posts.length - 1 };
     } else if (selected.kind === 'popBumper') {
-      const clone = { ...obj, id: `pb_${Date.now()}`, x: Math.min(384, obj.x + offset), y: Math.min(660, obj.y + offset) };
-      g.popBumpers.push(clone);
+      copy.id = `pb_${Date.now()}`;
+      copy.x = Math.min(380, copy.x + offset);
+      copy.y = Math.min(620, copy.y + offset);
+      g.popBumpers.push(copy);
       selected = { kind: 'popBumper', index: g.popBumpers.length - 1 };
     } else if (selected.kind === 'dropTarget') {
-      const clone = { ...obj, id: g.dropTargets.length, x: Math.min(390, obj.x + offset), y: Math.min(660, obj.y + offset) };
-      g.dropTargets.push(clone);
+      copy.id = (g.dropTargets || []).length;
+      copy.x = Math.min(385, copy.x + offset);
+      copy.y = Math.min(640, copy.y + offset);
+      g.dropTargets.push(copy);
       selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
     } else if (selected.kind === 'wallLine' || selected.kind === 'wallEnd') {
-      const clone = {
-        x1: Math.min(398, obj.x1 + offset), y1: Math.min(684, obj.y1 + offset),
-        x2: Math.min(398, obj.x2 + offset), y2: Math.min(684, obj.y2 + offset)
-      };
-      g.wallSegments.push(clone);
+      copy.x1 += offset; copy.y1 += offset;
+      copy.x2 += offset; copy.y2 += offset;
+      g.wallSegments.push(copy);
       selected = { kind: 'wallLine', index: g.wallSegments.length - 1 };
     } else if (selected.kind === 'slingBody' || selected.kind === 'slingCorner') {
-      const clone = {
-        ...obj,
-        ax: Math.min(392, obj.ax + offset), ay: Math.min(660, obj.ay + offset),
-        bx: Math.min(392, obj.bx + offset), by: Math.min(660, obj.by + offset),
-        cx: Math.min(392, obj.cx + offset), cy: Math.min(660, obj.cy + offset)
-      };
-      g.slingshots.push(clone);
+      copy.ax += offset; copy.ay += offset;
+      copy.bx += offset; copy.by += offset;
+      copy.cx += offset; copy.cy += offset;
+      g.slingshots.push(copy);
       if (!g.wallSegments) g.wallSegments = [];
       g.wallSegments.push(
-        { x1: clone.ax, y1: clone.ay, x2: clone.cx, y2: clone.cy },
-        { x1: clone.cx, y1: clone.cy, x2: clone.bx, y2: clone.by }
+        { x1: copy.ax, y1: copy.ay, x2: copy.cx, y2: copy.cy },
+        { x1: copy.cx, y1: copy.cy, x2: copy.bx, y2: copy.by }
       );
       selected = { kind: 'slingBody', index: g.slingshots.length - 1 };
-    } else {
-      return;
     }
 
     audio.playRelayClick(1.25);
     syncLiveTable();
-    backglass.setStatus('DUPLICATED SELECTED ELEMENT! DRAG IT INTO POSITION.');
+    backglass.setStatus('DUPLICATED SELECTED PART!');
   }
 
-  function resizeSelected(delta) {
+  function resizeSelected(factor) {
     const g = getGeom();
-    const obj = getSelectedObject();
-    if (!g || !obj || !selected) return;
+    const item = getSelectedItem();
+    if (!g || !item || !selected) return;
 
-    const scale = delta > 0 ? 1.12 : 0.89;
-
-    if (selected.kind === 'slingBody' || selected.kind === 'slingCorner') {
-      const mx = (obj.ax + obj.bx + obj.cx) / 3;
-      const my = (obj.ay + obj.by + obj.cy) / 3;
-      const oldA = [obj.ax, obj.ay];
-      const oldB = [obj.bx, obj.by];
-      const oldC = [obj.cx, obj.cy];
-      obj.ax = Math.round(mx + (obj.ax - mx) * scale);
-      obj.ay = Math.round(my + (obj.ay - my) * scale);
-      obj.bx = Math.round(mx + (obj.bx - mx) * scale);
-      obj.by = Math.round(my + (obj.by - my) * scale);
-      obj.cx = Math.round(mx + (obj.cx - mx) * scale);
-      obj.cy = Math.round(my + (obj.cy - my) * scale);
-      moveAttachedWalls(g, oldA[0], oldA[1], obj.ax, obj.ay);
-      moveAttachedWalls(g, oldB[0], oldB[1], obj.bx, obj.by);
-      moveAttachedWalls(g, oldC[0], oldC[1], obj.cx, obj.cy);
+    if (selected.kind === 'post') {
+      item.r = Math.round(Math.max(3.5, Math.min(18, (item.r || 6) * factor)) * 10) / 10;
+    } else if (selected.kind === 'popBumper') {
+      item.r = Math.round(Math.max(12, Math.min(34, (item.r || 20) * factor)) * 10) / 10;
+    } else if (selected.kind === 'dropTarget') {
+      item.r = Math.round(Math.max(6, Math.min(18, (item.r || 10) * factor)) * 10) / 10;
+    } else if (selected.kind === 'saucer' || selected.kind === 'rollover' || selected.kind === 'outlane') {
+      item.r = Math.round(Math.max(8, Math.min(26, (item.r || 13) * factor)) * 10) / 10;
     } else if (selected.kind === 'wallLine' || selected.kind === 'wallEnd') {
-      const mx = (obj.x1 + obj.x2) / 2;
-      const my = (obj.y1 + obj.y2) / 2;
-      obj.x1 = Math.round(mx + (obj.x1 - mx) * scale);
-      obj.y1 = Math.round(my + (obj.y1 - my) * scale);
-      obj.x2 = Math.round(mx + (obj.x2 - mx) * scale);
-      obj.y2 = Math.round(my + (obj.y2 - my) * scale);
-    } else if (typeof obj.r === 'number') {
-      const step = delta > 0 ? 1.5 : -1.5;
-      obj.r = Math.round(Math.max(3.5, Math.min(36, obj.r + step)) * 10) / 10;
-    } else {
-      return;
+      const mx = (item.x1 + item.x2) / 2;
+      const my = (item.y1 + item.y2) / 2;
+      item.x1 = Math.round(mx + (item.x1 - mx) * factor);
+      item.y1 = Math.round(my + (item.y1 - my) * factor);
+      item.x2 = Math.round(mx + (item.x2 - mx) * factor);
+      item.y2 = Math.round(my + (item.y2 - my) * factor);
+    } else if (selected.kind === 'slingBody' || selected.kind === 'slingCorner') {
+      const mx = (item.ax + item.bx + item.cx) / 3;
+      const my = (item.ay + item.by + item.cy) / 3;
+      const oldA = [item.ax, item.ay];
+      const oldB = [item.bx, item.by];
+      const oldC = [item.cx, item.cy];
+      item.ax = Math.round(mx + (item.ax - mx) * factor);
+      item.ay = Math.round(my + (item.ay - my) * factor);
+      item.bx = Math.round(mx + (item.bx - mx) * factor);
+      item.by = Math.round(my + (item.by - my) * factor);
+      item.cx = Math.round(mx + (item.cx - mx) * factor);
+      item.cy = Math.round(my + (item.cy - my) * factor);
+      moveAttachedWalls(g, oldA[0], oldA[1], item.ax, item.ay);
+      moveAttachedWalls(g, oldB[0], oldB[1], item.bx, item.by);
+      moveAttachedWalls(g, oldC[0], oldC[1], item.cx, item.cy);
     }
 
-    audio.playRelayClick(delta > 0 ? 1.2 : 0.95);
+    audio.playRelayClick(factor > 1 ? 1.2 : 0.9);
     syncLiveTable();
   }
 
   function onPointerDown(pt) {
     if (!active) return false;
-    pointerPt = pt;
     const g = getGeom();
-    if (!g) return true;
+    if (!g) return false;
 
     if (activeTool === 'dropBall') {
       if (physics.dropLiveTestBallAt) physics.dropLiveTestBallAt(pt.x, pt.y);
@@ -429,6 +408,7 @@ export function createTableEditor({
       selected = { kind: 'post', index: g.posts.length - 1 };
       audio.playRelayClick(1.2);
       syncLiveTable();
+      backglass.setStatus(`ADDED ${activeTool === 'addRedPin' ? 'RED' : 'YELLOW'} PIN AT (${c.x}, ${c.y}).`);
       return true;
     }
 
@@ -449,6 +429,7 @@ export function createTableEditor({
       selected = { kind: 'popBumper', index: g.popBumpers.length - 1 };
       audio.playRelayClick(1.3);
       syncLiveTable();
+      backglass.setStatus(`ADDED POP BUMPER AT (${c.x}, ${c.y}).`);
       return true;
     }
 
@@ -468,6 +449,7 @@ export function createTableEditor({
       selected = { kind: 'slingBody', index: g.slingshots.length - 1 };
       audio.playRelayClick(1.3);
       syncLiveTable();
+      backglass.setStatus(`ADDED SLINGSHOT AT (${c.x}, ${c.y}).`);
       return true;
     }
 
@@ -476,7 +458,7 @@ export function createTableEditor({
       if (!wallStart) {
         wallStart = c;
         audio.playRelayClick(1.1);
-        backglass.setStatus(`LINE START (${c.x}, ${c.y}) — CLICK END POINT TO FINISH LINE.`);
+        backglass.setStatus(`WALL START (${c.x}, ${c.y}) — CLICK END POINT.`);
       } else {
         if (!g.wallSegments) g.wallSegments = [];
         g.wallSegments.push({ x1: wallStart.x, y1: wallStart.y, x2: c.x, y2: c.y });
@@ -484,7 +466,7 @@ export function createTableEditor({
         wallStart = null;
         audio.playRelayClick(1.35);
         syncLiveTable();
-        backglass.setStatus('ADDED GUIDE LINE! CLICK START POINT FOR ANOTHER OR SWITCH TO MOVE.');
+        backglass.setStatus('ADDED CHROME GUIDE LINE.');
       }
       return true;
     }
@@ -505,11 +487,11 @@ export function createTableEditor({
       selected = null;
       audio.playRelayClick(0.8);
       syncLiveTable();
-      backglass.setStatus('REMOVED ELEMENT FROM PLAYFIELD (CLICK SAVE TO PERSIST).');
+      backglass.setStatus('REMOVED ELEMENT FROM PLAYFIELD.');
       return true;
     }
 
-    // Default: MOVE / SELECT
+    // Default MOVE / SELECT
     selected = hit;
     updateInspectorUI();
     if (!hit) return true;
@@ -529,9 +511,9 @@ export function createTableEditor({
 
   function onPointerMove(pt) {
     pointerPt = pt;
-    if (!active || !dragging) return;
+    if (!active || !dragging) return false;
     const g = getGeom();
-    if (!g) return;
+    if (!g) return false;
     const c = clampPlayfield(pt.x, pt.y);
 
     if (dragging.kind === 'slingCorner') {
@@ -573,12 +555,6 @@ export function createTableEditor({
     } else if (dragging.kind === 'dropTarget') {
       g.dropTargets[dragging.index].x = c.x;
       g.dropTargets[dragging.index].y = c.y;
-    } else if (dragging.kind === 'saucer' && g.saucer) {
-      g.saucer.x = c.x;
-      g.saucer.y = c.y;
-    } else if (dragging.kind === 'spinner' && g.spinner) {
-      g.spinner.x = c.x;
-      g.spinner.y = c.y;
     } else if (dragging.kind === 'rollover') {
       g.rolloverLanes[dragging.index].x = c.x;
       g.rolloverLanes[dragging.index].y = c.y;
@@ -588,6 +564,12 @@ export function createTableEditor({
     } else if (dragging.kind === 'star') {
       g.starTargets[dragging.index].x = c.x;
       g.starTargets[dragging.index].y = c.y;
+    } else if (dragging.kind === 'saucer' && g.saucer) {
+      g.saucer.x = c.x;
+      g.saucer.y = c.y;
+    } else if (dragging.kind === 'spinner' && g.spinner) {
+      g.spinner.x = c.x;
+      g.spinner.y = c.y;
     } else if (dragging.kind === 'wallEnd') {
       const w = g.wallSegments[dragging.index];
       if (dragging.end === 1) { w.x1 = c.x; w.y1 = c.y; }
@@ -596,17 +578,21 @@ export function createTableEditor({
       const w = g.wallSegments[dragging.index];
       const dx = Math.round(pt.x - dragging.startX);
       const dy = Math.round(pt.y - dragging.startY);
-      w.x1 = Math.max(24, Math.min(404, dragging.orig.x1 + dx));
-      w.y1 = Math.max(28, Math.min(694, dragging.orig.y1 + dy));
-      w.x2 = Math.max(24, Math.min(404, dragging.orig.x2 + dx));
-      w.y2 = Math.max(28, Math.min(694, dragging.orig.y2 + dy));
+      w.x1 = dragging.orig.x1 + dx;
+      w.y1 = dragging.orig.y1 + dy;
+      w.x2 = dragging.orig.x2 + dx;
+      w.y2 = dragging.orig.y2 + dy;
     }
 
     syncLiveTable();
+    return true;
   }
 
   function onPointerUp() {
-    if (dragging) dragging = null;
+    if (!dragging) return false;
+    dragging = null;
+    syncLiveTable();
+    return true;
   }
 
   function drawOverlay(ctx) {
@@ -615,16 +601,14 @@ export function createTableEditor({
     if (!g) return;
 
     ctx.save();
-
-    // Subtle 20px alignment grid
-    ctx.fillStyle = 'rgba(56, 232, 255, 0.22)';
-    for (let x = 40; x <= 390; x += 20) {
-      for (let y = 60; y <= 660; y += 20) {
-        ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    for (let gx = 40; gx <= 400; gx += 20) {
+      for (let gy = 40; gy <= 700; gy += 20) {
+        ctx.fillRect(gx - 0.8, gy - 0.8, 1.6, 1.6);
       }
     }
 
-    // Wall segment draggable endpoint handles
+    // Wall handles
     for (let i = 0; i < (g.wallSegments || []).length; i++) {
       const w = g.wallSegments[i];
       const isSel = selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd') && selected.index === i;
@@ -647,7 +631,7 @@ export function createTableEditor({
       }
     }
 
-    // Slingshot triangle draggable corner handles
+    // Slingshot handles
     for (let i = 0; i < (g.slingshots || []).length; i++) {
       const sl = g.slingshots[i];
       const isSel = selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner') && selected.index === i;
@@ -672,21 +656,20 @@ export function createTableEditor({
       }
     }
 
-    // Highlight ring on selected circular/point element
-    const selObj = getSelectedObject();
-    if (selObj && typeof selObj.x === 'number' && typeof selObj.y === 'number') {
-      const hr = (selObj.r || 12) + 6;
+    // Selection ring around circular parts
+    const selItem = getSelectedItem();
+    if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind)) {
+      const sr = (selItem.r || 14) + 6;
       ctx.strokeStyle = '#38e8ff';
       ctx.lineWidth = 2.6;
-      ctx.setLineDash([4, 3]);
+      ctx.setLineDash([5, 3]);
       ctx.beginPath();
-      ctx.arc(selObj.x, selObj.y, hr, 0, Math.PI * 2);
+      ctx.arc(selItem.x, selItem.y, sr, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Wall drawing preview line
-    if (activeTool === 'addWall' && wallStart && pointerPt.x > 0) {
+    if (wallStart && activeTool === 'addWall') {
       ctx.strokeStyle = '#38e8ff';
       ctx.lineWidth = 3;
       ctx.setLineDash([6, 4]);
@@ -697,33 +680,43 @@ export function createTableEditor({
       ctx.setLineDash([]);
     }
 
-    // Top editor status pill
-    ctx.fillStyle = 'rgba(10, 22, 32, 0.9)';
-    ctx.strokeStyle = '#38e8ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(44, 8, 340, 24, 6);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#8ef5ff';
-    ctx.font = 'bold 10.5px Oswald, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`🛠️ TABLE EDITOR (${activeTool.toUpperCase()}) — CHANGES SAVE TO SQLITE`, 214, 20);
-
     ctx.restore();
   }
 
+  async function loadSavedTables(tableList = tables) {
+    try {
+      const resp = await fetch('/api/tables');
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const rows = Array.isArray(data.tables) ? data.tables : [];
+      const targetList = Array.isArray(tableList) ? tableList : [];
+
+      for (const row of rows) {
+        if (!row || !row.id || !row.config) continue;
+        const idx = targetList.findIndex(t => t.id === row.id);
+        if (idx >= 0) {
+          targetList[idx] = { ...targetList[idx], ...row.config, _hasSavedMod: true };
+        } else {
+          targetList.push({ ...row.config, _isCustom: true, _hasSavedMod: true });
+        }
+      }
+      if (onTablesChanged) onTablesChanged();
+      return rows;
+    } catch (_) {
+      return [];
+    }
+  }
+
   async function saveToServer(targetId, targetName, isCustom = false) {
-    const t = getActiveTable();
+    const t = resolveTable();
     if (!t) return;
     const payload = JSON.parse(JSON.stringify(t));
     payload.id = targetId;
     payload.name = targetName;
-    if (isCustom) payload.manufacturer = 'CUSTOM WORKBENCH';
+    payload._isCustom = isCustom;
 
     try {
-      const res = await fetch('/api/tables', {
+      const resp = await fetch('/api/tables', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -734,102 +727,75 @@ export function createTableEditor({
           config: payload
         })
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       audio.playWinChime();
-      backglass.setStatus(`💾 SAVED "${targetName}" TO SQLITE DATABASE!`);
+      backglass.setStatus(`💾 SAVED "${targetName}" TO PERSISTENT SQLITE!`);
       if (onTablesChanged) await onTablesChanged(targetId);
     } catch (err) {
-      console.error('Save table failed:', err);
-      backglass.setStatus('ERROR SAVING TO SQLITE — CHECK CONTAINER /data VOLUME.');
+      backglass.setStatus(`SAVE ERROR: ${err.message}`);
     }
   }
 
   async function resetCurrentTable() {
-    const t = getActiveTable();
+    const t = resolveTable();
     if (!t) return;
     try {
-      const res = await fetch(`/api/tables/${encodeURIComponent(t.id)}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      audio.playRelayClick(0.85);
-      backglass.setStatus(`↺ RESET "${t.name}" TO FACTORY DEFAULT!`);
-      if (onTablesChanged) await onTablesChanged(t.id, true);
+      await fetch(`/api/tables/${encodeURIComponent(t.id)}`, { method: 'DELETE' });
+      backglass.setStatus('RESET TO FACTORY DEFAULT — RELOADING...');
+      setTimeout(() => window.location.reload(), 350);
     } catch (err) {
-      console.error('Reset table failed:', err);
-      backglass.setStatus('COULD NOT RESET TABLE IN SQLITE.');
-    }
-  }
-
-  async function loadSavedTables(targetTables = tables) {
-    try {
-      const res = await fetch('/api/tables', { cache: 'no-store' });
-      if (!res.ok) return [];
-      const data = await res.json();
-      const rows = Array.isArray(data) ? data : (Array.isArray(data.tables) ? data.tables : []);
-      const loadedConfigs = [];
-
-      for (const row of rows) {
-        let cfg = row.config;
-        if (typeof cfg === 'string') {
-          try { cfg = JSON.parse(cfg); } catch (_) { continue; }
-        }
-        if (!cfg || !cfg.id) continue;
-        cfg._isCustom = Boolean(row.is_custom);
-        loadedConfigs.push(cfg);
-
-        if (Array.isArray(targetTables)) {
-          const idx = targetTables.findIndex(item => item.id === cfg.id);
-          if (idx >= 0) targetTables[idx] = cfg;
-          else targetTables.push(cfg);
-        }
-      }
-      return loadedConfigs;
-    } catch (err) {
-      console.warn('Could not load saved tables from SQLite:', err);
-      return [];
+      backglass.setStatus(`RESET ERROR: ${err.message}`);
     }
   }
 
   // Bind toolbar & inspector buttons
   if (toggleBtn) toggleBtn.addEventListener('click', () => toggle());
-  document.querySelectorAll('.ed-tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => setTool(btn.dataset.edtool));
+  (barEl || document).querySelectorAll('.ed-tool-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      audio.playRelayClick(1.1);
+      setTool(btn.dataset.edtool);
+    });
   });
 
   if (dupBtn) dupBtn.addEventListener('click', duplicateSelected);
-  if (shrinkBtn) shrinkBtn.addEventListener('click', () => resizeSelected(-1));
-  if (growBtn) growBtn.addEventListener('click', () => resizeSelected(1));
+  if (shrinkBtn) shrinkBtn.addEventListener('click', () => resizeSelected(0.85));
+  if (growBtn) growBtn.addEventListener('click', () => resizeSelected(1.18));
 
   if (hitPtsInput) {
-    hitPtsInput.addEventListener('input', () => {
-      const obj = getSelectedObject();
-      if (!obj) return;
-      obj.points = Math.max(0, parseInt(hitPtsInput.value, 10) || 0);
+    hitPtsInput.addEventListener('change', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      item.points = Math.max(0, parseInt(hitPtsInput.value, 10) || 0);
       syncLiveTable();
+      backglass.setStatus(`SET HIT VALUE TO ${item.points} PTS.`);
     });
   }
+
   if (litPtsInput) {
-    litPtsInput.addEventListener('input', () => {
-      const obj = getSelectedObject();
-      if (!obj) return;
-      obj.litPoints = Math.max(0, parseInt(litPtsInput.value, 10) || 0);
+    litPtsInput.addEventListener('change', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      item.litPoints = Math.max(0, parseInt(litPtsInput.value, 10) || 0);
       syncLiveTable();
+      backglass.setStatus(`SET LIT VALUE TO ${item.litPoints} PTS.`);
     });
   }
+
   if (toggleLitBtn) {
     toggleLitBtn.addEventListener('click', () => {
-      const obj = getSelectedObject();
-      if (!obj) return;
-      obj.lit = !obj.lit;
-      if (obj.lit && (!obj.litPoints || obj.litPoints <= (obj.points || 0))) {
-        obj.litPoints = Math.max(100, (obj.points || 100) * 5);
-      }
-      audio.playRelayClick(obj.lit ? 1.25 : 0.9);
+      const item = getSelectedItem();
+      if (!item) return;
+      item.lit = !item.lit;
+      audio.playRelayClick(item.lit ? 1.25 : 0.9);
       syncLiveTable();
+      backglass.setStatus(item.lit ? 'ELEMENT LIT! WILL SCORE ITS LIT VALUE.' : 'ELEMENT UNLIT.');
     });
   }
+
   if (toggleBgArtBtn) {
     toggleBgArtBtn.addEventListener('click', () => {
-      const t = getActiveTable();
+      const t = resolveTable();
       if (!t) return;
       t.hideBgArt = !t.hideBgArt;
       audio.playRelayClick(1.1);
@@ -841,7 +807,7 @@ export function createTableEditor({
   const saveBtn = document.getElementById('edSaveBtn');
   if (saveBtn) {
     saveBtn.addEventListener('click', () => {
-      const t = getActiveTable();
+      const t = resolveTable();
       if (t) saveToServer(t.id, t.name, Boolean(t._isCustom));
     });
   }
@@ -849,7 +815,7 @@ export function createTableEditor({
   const saveAsBtn = document.getElementById('edSaveAsBtn');
   if (saveAsBtn && saveModal) {
     saveAsBtn.addEventListener('click', () => {
-      const t = getActiveTable();
+      const t = resolveTable();
       if (saveNameInput) saveNameInput.value = `${t ? t.name : 'CUSTOM'} MOD`;
       saveModal.classList.remove('hidden');
       saveModal.classList.add('flex');
@@ -867,18 +833,19 @@ export function createTableEditor({
   document.getElementById('confirmSaveTableBtn')?.addEventListener('click', () => {
     const rawName = (saveNameInput?.value || '').trim();
     if (!rawName) return;
-    const slug = 'custom-' + rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36).slice(-4);
+    const slug = 'custom-' + rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(Date.now()).slice(-4);
     closeSaveModal();
     saveToServer(slug, rawName.toUpperCase(), true);
   });
 
   document.getElementById('edResetBtn')?.addEventListener('click', resetCurrentTable);
+  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
   return {
     isActive: () => active,
     toggle,
+    setTool,
     loadSavedTables,
-    refreshInspector: updateInspectorUI,
     onPointerDown,
     onPointerMove,
     onPointerUp,
