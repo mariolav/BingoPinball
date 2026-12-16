@@ -256,6 +256,8 @@ export function bindInputs({
   });
 
   window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (state.editMode || isTableEditorOpen() || tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.code === 'Space' && !e.repeat && physics.ball.active && physics.ball.inLane) {
       e.preventDefault();
       audio.ensureContext();
@@ -275,6 +277,8 @@ export function bindInputs({
     }
   });
   window.addEventListener('keyup', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (state.editMode || isTableEditorOpen() || tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.code === 'Space' && physics.isPullingPlunger()) {
       e.preventDefault();
       physics.releasePlunger();

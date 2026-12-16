@@ -2319,6 +2319,194 @@ export function createTableEditor({
   document.getElementById('edResetBtn')?.addEventListener('click', resetCurrentTable);
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
+  // Precision Keyboard Controls in 🛠️ EDIT mode:
+  //   - Arrow Keys: move selected item/corner/endpoint millimetrically (1px)
+  //   - Shift + Arrow Keys: resize selected item in fine steps
+  //   - Space: blocked from feeding/launching a ball
+  //   - Escape: deselect or cancel Align / Same-Size mode
+  function nudgeSelectedByKey(dx, dy) {
+    const g = getGeom();
+    const item = getSelectedItem();
+    if (!g || !item || !selected) return false;
+
+    if (selected.kind === 'coverPt') {
+      const bc = ensureBottomCover();
+      const ptObj = bc?.pts?.[selected.index];
+      if (!ptObj) return false;
+      ptObj.y = Math.round(Math.max(540, Math.min(752, ptObj.y + dy)));
+      if (selected.index === 0) ptObj.x = 22;
+      else if (selected.index === 5) ptObj.x = 406;
+      else ptObj.x = Math.round(Math.max(30, Math.min(398, ptObj.x + dx)));
+    } else if (selected.kind === 'bgBottom') {
+      const bc = ensureBottomCover();
+      if (!bc || !Array.isArray(bc.pts)) return false;
+      const minY = Math.min(...bc.pts.map(p => p.y));
+      const maxY = Math.max(...bc.pts.map(p => p.y));
+      const cdy = Math.max(540 - minY, Math.min(754 - maxY, dy));
+      bc.enabled = true;
+      bc.pts = bc.pts.map(p => ({ x: p.x, y: p.y + cdy }));
+    } else if (selected.kind === 'helpCard') {
+      item.x = Math.round(Math.max(22, Math.min(406 - item.w, item.x + dx)));
+      item.y = Math.round(Math.max(40, Math.min(758 - item.h, item.y + dy)));
+    } else if (selected.kind === 'wallEnd') {
+      if (selected.end === 1) {
+        item.x1 = Math.round(Math.max(24, Math.min(404, item.x1 + dx)));
+        item.y1 = Math.round(Math.max(26, Math.min(710, item.y1 + dy)));
+      } else {
+        item.x2 = Math.round(Math.max(24, Math.min(404, item.x2 + dx)));
+        item.y2 = Math.round(Math.max(26, Math.min(710, item.y2 + dy)));
+      }
+    } else if (selected.kind === 'wallLine') {
+      item.x1 = Math.round(item.x1 + dx);
+      item.y1 = Math.round(item.y1 + dy);
+      item.x2 = Math.round(item.x2 + dx);
+      item.y2 = Math.round(item.y2 + dy);
+    } else if (selected.kind === 'slingCorner') {
+      const xKey = `${selected.corner}x`;
+      const yKey = `${selected.corner}y`;
+      const oldX = item[xKey];
+      const oldY = item[yKey];
+      const nx = Math.round(Math.max(24, Math.min(404, oldX + dx)));
+      const ny = Math.round(Math.max(26, Math.min(710, oldY + dy)));
+      item[xKey] = nx;
+      item[yKey] = ny;
+      moveAttachedWalls(g, oldX, oldY, nx, ny);
+    } else if (selected.kind === 'slingBody') {
+      const oldA = [item.ax, item.ay];
+      const oldB = [item.bx, item.by];
+      const oldC = [item.cx, item.cy];
+      item.ax += dx; item.ay += dy;
+      item.bx += dx; item.by += dy;
+      item.cx += dx; item.cy += dy;
+      moveAttachedWalls(g, oldA[0], oldA[1], item.ax, item.ay);
+      moveAttachedWalls(g, oldB[0], oldB[1], item.bx, item.by);
+      moveAttachedWalls(g, oldC[0], oldC[1], item.cx, item.cy);
+    } else if (typeof item.x === 'number' && typeof item.y === 'number') {
+      item.x = Math.round(Math.max(24, Math.min(404, item.x + dx)));
+      item.y = Math.round(Math.max(26, Math.min(710, item.y + dy)));
+    } else {
+      return false;
+    }
+
+    syncLiveTable();
+    const posStr = (typeof item.x === 'number' && typeof item.y === 'number')
+      ? `(${item.x}, ${item.y})`
+      : '';
+    backglass.setStatus(`🛠️ NUDGED 1PX ${posStr} — ARROWS: MOVE 1PX | SHIFT+ARROWS: RESIZE`);
+    return true;
+  }
+
+  function resizeSelectedByKey(key) {
+    const g = getGeom();
+    const item = getSelectedItem();
+    if (!g || !item || !selected) return false;
+
+    const grow = key === 'ArrowRight' || key === 'ArrowUp';
+    const delta = grow ? 1 : -1;
+
+    if (selected.kind === 'helpCard') {
+      // Shift+Left/Right adjusts width; Shift+Up/Down adjusts height
+      const oldW = item.w || 122;
+      const oldH = item.h || 58;
+      if (key === 'ArrowRight' || key === 'ArrowLeft') {
+        const dw = key === 'ArrowRight' ? 2 : -2;
+        const cx = item.x + oldW / 2;
+        item.w = Math.round(Math.max(76, Math.min(196, oldW + dw)));
+        item.x = Math.round(Math.max(22, Math.min(406 - item.w, cx - item.w / 2)));
+      } else {
+        const dh = key === 'ArrowDown' ? 2 : -2;
+        const cy = item.y + oldH / 2;
+        item.h = Math.round(Math.max(42, Math.min(116, oldH + dh)));
+        item.y = Math.round(Math.max(40, Math.min(758 - item.h, cy - item.h / 2)));
+      }
+      syncLiveTable();
+      backglass.setStatus(`🛠️ HELP CARD SIZE: ${item.w}×${item.h}px (SHIFT+←/→ WIDTH, SHIFT+↑/↓ HEIGHT)`);
+      return true;
+    }
+
+    if (selected.kind === 'flipper') {
+      item.length = Math.round(Math.max(36, Math.min(100, (item.length || 66) + delta * 2)));
+      syncLiveTable();
+      backglass.setStatus(`🛠️ FLIPPER LENGTH: ${item.length}px`);
+      return true;
+    }
+
+    if (selected.kind === 'textItem') {
+      item.size = Math.round(Math.max(8, Math.min(28, (item.size || 13) + delta)));
+      syncLiveTable();
+      backglass.setStatus(`🛠️ TEXT SIZE: ${item.size}px`);
+      return true;
+    }
+
+    if (selected.kind === 'wallLine' || selected.kind === 'wallEnd') {
+      const curLen = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+      if (curLen >= 4) {
+        const nextLen = Math.max(8, curLen + delta * 2);
+        setItemSizeMetric(selected, nextLen);
+        syncLiveTable();
+        backglass.setStatus(`🛠️ LINE LENGTH: ${Math.round(nextLen)}px`);
+      }
+      return true;
+    }
+
+    if (selected.kind === 'slingBody' || selected.kind === 'slingCorner') {
+      resizeSelected(grow ? 1.03 : 0.97);
+      backglass.setStatus(`🛠️ RESIZED SLINGSHOT (${grow ? '+3%' : '-3%'})`);
+      return true;
+    }
+
+    if (['post', 'popBumper', 'dropTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(selected.kind)) {
+      const stepR = 0.5 * delta;
+      item.r = Math.round(Math.max(3.5, Math.min(34, (item.r || 10) + stepR)) * 10) / 10;
+      syncLiveTable();
+      backglass.setStatus(`🛠️ RADIUS: ${item.r}px`);
+      return true;
+    }
+
+    return false;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!active) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      if (e.key === 'Escape') document.activeElement.blur();
+      return;
+    }
+
+    // Block Spacebar completely in Edit Mode so it never feeds a ball or scrolls
+    if (e.code === 'Space') {
+      e.preventDefault();
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (alignMode) exitAlignMode('ALIGN CANCELLED.');
+      else if (sizeMode) exitSizeMode('SAME-SIZE CANCELLED.');
+      else {
+        selected = null;
+        updateInspectorUI();
+      }
+      return;
+    }
+
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      if (!selected) {
+        backglass.setStatus('🛠️ CLICK AN ITEM FIRST — THEN USE ARROWS TO MOVE 1PX OR SHIFT+ARROWS TO RESIZE.');
+        return;
+      }
+      if (e.shiftKey) {
+        resizeSelectedByKey(e.key);
+      } else {
+        const dx = e.key === 'ArrowLeft' ? -1 : (e.key === 'ArrowRight' ? 1 : 0);
+        const dy = e.key === 'ArrowUp' ? -1 : (e.key === 'ArrowDown' ? 1 : 0);
+        nudgeSelectedByKey(dx, dy);
+      }
+    }
+  });
+
   return {
     isActive: () => active,
     toggle,

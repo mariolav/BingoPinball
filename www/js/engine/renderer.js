@@ -1083,21 +1083,46 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.strokeStyle = card.hover ? '#f0b835' : card.accent;
       ctx.stroke();
 
+      // Clip text neatly inside the card & scale spacing proportionally so lines never overlap
+      ctx.beginPath();
+      ctx.roundRect(card.x + 2, card.y + 1, card.w - 4, card.h - 2, 5);
+      ctx.clip();
+
+      const hScale = Math.max(0.68, Math.min(1.15, card.h / 74));
+      const wScale = Math.max(0.72, Math.min(1.15, card.w / 122));
+      const tScale = Math.min(hScale, wScale);
+      const titlePx = Math.max(6.8, Math.min(10.0, 9.2 * tScale));
+      const bodyPx = Math.max(5.4, Math.min(7.8, 7.2 * tScale));
+      const ctaPx = Math.max(5.6, Math.min(7.8, 7.2 * tScale));
+
+      const cx = card.x + card.w / 2;
+      const titleY = card.y + titlePx * 0.72 + 2.5;
+      const ctaY = card.y + card.h - ctaPx * 0.65 - 2.5;
+
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = card.accent;
-      ctx.font = 'bold 9.2px Oswald, sans-serif';
-      ctx.fillText(card.title, card.x + card.w / 2, card.y + 14);
+      ctx.font = `bold ${titlePx.toFixed(1)}px Oswald, sans-serif`;
+      ctx.fillText(card.title || '', cx, titleY, card.w - 8);
 
-      ctx.fillStyle = '#332417';
-      ctx.font = '600 7.4px Inter, sans-serif';
-      card.lines.forEach((line, idx) => {
-        ctx.fillText(line, card.x + card.w / 2, card.y + 26 + idx * 9.8);
-      });
+      const lines = Array.isArray(card.lines) ? card.lines : [];
+      if (lines.length > 0) {
+        const bodyTop = titleY + titlePx * 0.6 + 2;
+        const bodyBot = ctaY - ctaPx * 0.6 - 2;
+        const availH = Math.max(8, bodyBot - bodyTop);
+        const slotH = availH / lines.length;
+        const fittedBodyPx = Math.min(bodyPx, Math.max(5.0, slotH * 0.84));
+        ctx.fillStyle = '#332417';
+        ctx.font = `600 ${fittedBodyPx.toFixed(1)}px Inter, sans-serif`;
+        lines.forEach((line, idx) => {
+          const ly = bodyTop + slotH * (idx + 0.5);
+          ctx.fillText(line, cx, ly, card.w - 8);
+        });
+      }
 
       ctx.fillStyle = card.accent;
-      ctx.font = 'bold 7.2px Oswald, sans-serif';
-      ctx.fillText(card.cta, card.x + card.w / 2, card.y + card.h - 5);
+      ctx.font = `bold ${ctaPx.toFixed(1)}px Oswald, sans-serif`;
+      ctx.fillText(card.cta || '', cx, ctaY, card.w - 8);
       ctx.restore();
     }
 
