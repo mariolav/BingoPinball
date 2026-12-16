@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/cabinet.css" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.2.0" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -98,7 +98,11 @@
       <!-- 2. CENTERED MIDDLE GROUP: Credits + 5x5 Card + Features + Extra Balls -->
       <div class="relative z-10 w-full flex flex-col items-center shrink-0">
         <div class="bingo-card-sizer flex flex-col">
-          <div class="flex justify-end mb-1 pr-0.5">
+          <div class="flex items-end justify-between mb-1 px-0.5">
+            <span id="appVersionBadge" title="App Version"
+              class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
+              v1.2.0
+            </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
                 <div class="credit-wheel"><div class="credit-strip" id="creditWheel0"></div></div>
@@ -398,6 +402,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=1.2.0"></script>
 </body>
 </html>

@@ -61,31 +61,31 @@ export function evaluateWins(state, table) {
   lines.push([[0,0],[1,1],[2,2],[3,3],[4,4]]);
   lines.push([[0,4],[1,3],[2,2],[3,1],[4,0]]);
 
-  let bestRun = 0;
+  let totalWin = 0;
   const mult = table.oddsSteps[state.oddsIndex];
 
   for (const line of lines) {
     let run = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < line.length; i++) {
       const [r, c] = line[i];
       const num = getCellNumber(state, r, c);
       if (state.litNumbers.has(num)) {
         run.push(`${r},${c}`);
       } else {
         if (run.length >= 3) {
-          bestRun = Math.max(bestRun, run.length);
+          totalWin += table.payouts[run.length] * mult;
           run.forEach(k => state.winCells.add(k));
         }
         run = [];
       }
     }
     if (run.length >= 3) {
-      bestRun = Math.max(bestRun, run.length);
+      totalWin += table.payouts[run.length] * mult;
       run.forEach(k => state.winCells.add(k));
     }
   }
 
-  state.currentWin = bestRun >= 3 ? table.payouts[bestRun] * mult : 0;
+  state.currentWin = totalWin;
 }
 
 export function areKnobsUnlocked(state, table) {
