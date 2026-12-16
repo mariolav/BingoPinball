@@ -43,7 +43,8 @@ INDEX_HTML = r"""
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.2" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.3" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -140,7 +141,7 @@ INDEX_HTML = r"""
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.3.2
+              v1.3.3
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -458,7 +459,7 @@ INDEX_HTML = r"""
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.3.2"></script>
+  <script type="module" src="./js/main.js?v=1.3.3"></script>
 </body>
 </html>
 """
@@ -1550,6 +1551,64 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ctx.fillStyle = st.id === 'spot25' ? 'rgba(255, 190, 59, 0.38)' : 'rgba(255, 77, 59, 0.38)';
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r + 7 + st.flash * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawStarOn(ctx, st.x, st.y, 5, st.r, st.r * 0.48);
+      ctx.fillStyle = isLit ? (st.id === 'spot25' ? '#fff099' : '#ff9a8a') : '#e3c766';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#8f241e';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 248, 210, 0.92)';
+      ctx.font = 'bold 9.5px Oswald, sans-serif';
+      ctx.strokeText('HIT WHEN LIT', st.x, st.y - 36);
+      ctx.fillStyle = '#24140a';
+      ctx.fillText('HIT WHEN LIT', st.x, st.y - 36);
+      ctx.font = 'bold 11px Oswald, sans-serif';
+      ctx.strokeText(st.label, st.x, st.y - 24);
+      ctx.fillStyle = '#b81d18';
+      ctx.fillText(st.label, st.x, st.y - 24);
+      ctx.restore();
+    }
+
+    for (const sb of physics.settledBalls) {
+      if (!state.tilted && state.lastLitNumber === sb.num) {
+        const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
+        ctx.save();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(sb.x, sb.y, g.HOLE_R + 3.5 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff251a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(sb.x, sb.y, g.HOLE_R + 6 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
+    }
+
+    // Highlight hovered hole when Glass-Off Test Mode is active
+    if (state.testMode && hoveredHoleNum !== null) {
+      const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
+      if (hh) {
+        ctx.save();
+        ctx.strokeStyle = hh.occupied ? '#ffcf54' : '#42e87a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(hh.x, hh.y, hh.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
     // Calibrated brass skill-shot gauge ticks along the shooter lane (0% to 100%)
@@ -2644,7 +2703,7 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v1.3.2 (90% Default Rubber Stopper + Calibrated Skill-Shot Plunger)...")
+    print("Applying v1.3.3 (Fix renderer.js syntax + favicon + calibrated plunger)...")
     write_file("index.html", INDEX_HTML)
     write_file("js/engine/bingoRules.js", BINGO_RULES_JS)
     write_file("js/engine/physics.js", PHYSICS_JS)
@@ -2653,8 +2712,8 @@ def main() -> None:
     write_file("js/ui/backglass.js", BACKGLASS_JS)
     write_file("js/main.js", MAIN_JS)
 
-    print("\n✅ Updated to v1.3.2! Now run:")
-    print('  ./Deploy.sh push "v1.3.2: 90% rubber default and calibrated skill-shot plunger"')
+    print("\n✅ Updated to v1.3.3! Now run:")
+    print('  ./Deploy.sh push "v1.3.3: Fix renderer.js syntax error and add favicon"')
 
 
 if __name__ == "__main__":

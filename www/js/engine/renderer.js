@@ -531,6 +531,64 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ctx.fillStyle = st.id === 'spot25' ? 'rgba(255, 190, 59, 0.38)' : 'rgba(255, 77, 59, 0.38)';
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r + 7 + st.flash * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawStarOn(ctx, st.x, st.y, 5, st.r, st.r * 0.48);
+      ctx.fillStyle = isLit ? (st.id === 'spot25' ? '#fff099' : '#ff9a8a') : '#e3c766';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#8f241e';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 248, 210, 0.92)';
+      ctx.font = 'bold 9.5px Oswald, sans-serif';
+      ctx.strokeText('HIT WHEN LIT', st.x, st.y - 36);
+      ctx.fillStyle = '#24140a';
+      ctx.fillText('HIT WHEN LIT', st.x, st.y - 36);
+      ctx.font = 'bold 11px Oswald, sans-serif';
+      ctx.strokeText(st.label, st.x, st.y - 24);
+      ctx.fillStyle = '#b81d18';
+      ctx.fillText(st.label, st.x, st.y - 24);
+      ctx.restore();
+    }
+
+    for (const sb of physics.settledBalls) {
+      if (!state.tilted && state.lastLitNumber === sb.num) {
+        const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
+        ctx.save();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(sb.x, sb.y, g.HOLE_R + 3.5 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff251a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(sb.x, sb.y, g.HOLE_R + 6 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
+    }
+
+    // Highlight hovered hole when Glass-Off Test Mode is active
+    if (state.testMode && hoveredHoleNum !== null) {
+      const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
+      if (hh) {
+        ctx.save();
+        ctx.strokeStyle = hh.occupied ? '#ffcf54' : '#42e87a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(hh.x, hh.y, hh.r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
     // Calibrated brass skill-shot gauge ticks along the shooter lane (0% to 100%)
