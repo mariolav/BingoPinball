@@ -203,6 +203,10 @@ export function createPhysicsEngine({
     for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
     saucer = g.saucer ? { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 } : null;
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
+    flippers.length = 0;
+    for (const fl of (g.flippers || [])) {
+      flippers.push({ ...fl, angle: fl.restAngle, pressed: false, omega: 0 });
+    }
   }
 
   function resetBalls() {

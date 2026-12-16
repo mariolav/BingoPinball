@@ -142,6 +142,11 @@ export function createTableEditor({
   let dragging = null;
   let holdingTestBall = false;
   let wallStart = null;
+  let snapKeyHeld = false;
+  let preDragSnapshot = null;
+  let lastKeyUndoTs = 0;
+  const undoStack = [];
+  const MAX_UNDO = 40;
   let pointerPt = { x: -999, y: -999 };
   let themePresetIdx = 0;
 
@@ -162,7 +167,10 @@ export function createTableEditor({
   const sizeBtn = document.getElementById('edSizeBtn');
   const sizeCountEl = document.getElementById('edSizeCount');
   const toggleBtn = document.getElementById('btnEditMode');
+  const undoBtn = document.getElementById('edUndoBtn');
   const saveModal = document.getElementById('saveTableModal');
+  const resetModal = document.getElementById('resetConfirmModal');
+  const resetConfirmMsg = document.getElementById('resetConfirmMsg');
   const saveNameInput = document.getElementById('saveTableNameInput');
 
   const previewCanvas = document.getElementById('edPreviewCanvas');
@@ -224,6 +232,67 @@ export function createTableEditor({
       { x: 306, y: 670 },
       { x: 406, y: 604 }
     ];
+  }
+
+
+  function captureTableSnapshot() {
+    const t = resolveTable();
+    if (!t || !t.geometry) return null;
+    return JSON.stringify({
+      geometry: t.geometry,
+      hideBgArt: Boolean(t.hideBgArt),
+      customTheme: t.customTheme || null
+    });
+  }
+
+  function updateUndoButton() {
+    if (!undoBtn) return;
+    undoBtn.disabled = undoStack.length === 0;
+    undoBtn.textContent = undoStack.length > 0 ? `↩ UNDO (${undoStack.length})` : '↩ UNDO';
+  }
+
+  function pushUndo(explicitSnap = null) {
+    const snap = explicitSnap || captureTableSnapshot();
+    if (!snap) return;
+    if (undoStack.length > 0 && undoStack[undoStack.length - 1] === snap) return;
+    undoStack.push(snap);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    updateUndoButton();
+  }
+
+  function performUndo() {
+    const t = resolveTable();
+    if (!t || undoStack.length === 0) {
+      backglass.setStatus('↩ NOTHING TO UNDO.');
+      return;
+    }
+    try {
+      const snap = JSON.parse(undoStack.pop());
+      t.geometry = snap.geometry;
+      t.hideBgArt = Boolean(snap.hideBgArt);
+      t.customTheme = snap.customTheme || null;
+      selected = null;
+      dragging = null;
+      wallStart = null;
+      syncLiveTable();
+      updateUndoButton();
+      backglass.setStatus(`↩ UNDONE! (${undoStack.length} STEP${undoStack.length === 1 ? '' : 'S'} LEFT IN HISTORY)`);
+    } catch (err) {
+      backglass.setStatus(`UNDO ERROR: ${err.message}`);
+    }
+  }
+
+  function snapPointTo15Deg(anchorX, anchorY, targetX, targetY) {
+    const dx = targetX - anchorX;
+    const dy = targetY - anchorY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 2) return clampPlayfield(targetX, targetY);
+    const step = Math.PI / 12; // 15 degrees
+    const snappedAngle = Math.round(Math.atan2(dy, dx) / step) * step;
+    return clampPlayfield(
+      anchorX + Math.cos(snappedAngle) * dist,
+      anchorY + Math.sin(snappedAngle) * dist
+    );
   }
 
   function ensureBottomCover() {
@@ -671,13 +740,39 @@ export function createTableEditor({
     const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
     const avgY = ys.reduce((a, b) => a + b, 0) / ys.length;
 
-    for (const { ref, c } of pts) {
-      if (alignDir === 'top') moveItemByDelta(ref, 0, minY - c.y);
-      else if (alignDir === 'bottom') moveItemByDelta(ref, 0, maxY - c.y);
-      else if (alignDir === 'left') moveItemByDelta(ref, minX - c.x, 0);
-      else if (alignDir === 'right') moveItemByDelta(ref, maxX - c.x, 0);
-      else if (alignDir === 'centerX') moveItemByDelta(ref, avgX - c.x, 0);
-      else if (alignDir === 'centerY') moveItemByDelta(ref, 0, avgY - c.y);
+    if (alignDir === 'distH' || alignDir === 'distV') {
+      if (pts.length < 3) {
+        backglass.setStatus('EQUAL SPACING: SELECT AT LEAST 3 ITEMS ON THE PLAYFIELD FIRST!');
+        return;
+      }
+      pushUndo();
+      if (alignDir === 'distH') {
+        const sorted = [...pts].sort((a, b) => a.c.x - b.c.x);
+        const firstX = sorted[0].c.x;
+        const lastX = sorted[sorted.length - 1].c.x;
+        const stepX = (lastX - firstX) / (sorted.length - 1);
+        for (let i = 1; i < sorted.length - 1; i++) {
+          moveItemByDelta(sorted[i].ref, (firstX + stepX * i) - sorted[i].c.x, 0);
+        }
+      } else {
+        const sorted = [...pts].sort((a, b) => a.c.y - b.c.y);
+        const firstY = sorted[0].c.y;
+        const lastY = sorted[sorted.length - 1].c.y;
+        const stepY = (lastY - firstY) / (sorted.length - 1);
+        for (let i = 1; i < sorted.length - 1; i++) {
+          moveItemByDelta(sorted[i].ref, 0, (firstY + stepY * i) - sorted[i].c.y);
+        }
+      }
+    } else {
+      pushUndo();
+      for (const { ref, c } of pts) {
+        if (alignDir === 'top') moveItemByDelta(ref, 0, minY - c.y);
+        else if (alignDir === 'bottom') moveItemByDelta(ref, 0, maxY - c.y);
+        else if (alignDir === 'left') moveItemByDelta(ref, minX - c.x, 0);
+        else if (alignDir === 'right') moveItemByDelta(ref, maxX - c.x, 0);
+        else if (alignDir === 'centerX') moveItemByDelta(ref, avgX - c.x, 0);
+        else if (alignDir === 'centerY') moveItemByDelta(ref, 0, avgY - c.y);
+      }
     }
 
     audio.playWinChime();
@@ -802,6 +897,7 @@ export function createTableEditor({
     else if (sizeRule === 'min') target = Math.min(...entries.map(e => e.val));
     else if (sizeRule === 'max') target = Math.max(...entries.map(e => e.val));
 
+    pushUndo();
     for (const { ref } of entries) {
       setItemSizeMetric(ref, target);
     }
@@ -1179,6 +1275,7 @@ export function createTableEditor({
     const item = getSelectedItem();
     if (!g || !item || !selected) return;
 
+    pushUndo();
     const copy = JSON.parse(JSON.stringify(item));
     const offset = 22;
 
@@ -1250,6 +1347,7 @@ export function createTableEditor({
     const item = getSelectedItem();
     if (!g || !item || !selected) return;
 
+    pushUndo();
     if (selected.kind === 'post') {
       item.r = Math.round(Math.max(3.5, Math.min(18, (item.r || 6) * factor)) * 10) / 10;
     } else if (selected.kind === 'popBumper') {
@@ -1299,9 +1397,10 @@ export function createTableEditor({
     syncLiveTable();
   }
 
-  function onPointerDown(pt) {
+  function onPointerDown(pt, e = null) {
     if (!active) return false;
     pointerPt = pt;
+    if (e) snapKeyHeld = Boolean(e.shiftKey || e.ctrlKey);
     const g = getGeom();
     if (!g) return false;
 
@@ -1362,6 +1461,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addRedPin' || activeTool === 'addYellowPin') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.posts) g.posts = [];
       g.posts.push({
@@ -1378,6 +1478,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addPop') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.popBumpers) g.popBumpers = [];
       g.popBumpers.push({
@@ -1394,6 +1495,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addDropTarget') {
+      pushUndo();
       if (!g.dropTargets) g.dropTargets = [];
       if (g.dropTargets.length >= MAX_DROP_TARGETS) {
         audio.playRelayClick(0.7);
@@ -1416,6 +1518,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addStar') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.rolloverStars) g.rolloverStars = [];
       g.rolloverStars.push({
@@ -1431,6 +1534,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addText') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.textItems) g.textItems = [];
       g.textItems.push({
@@ -1449,6 +1553,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addSaucer') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       g.saucer = {
         x: c.x, y: c.y, r: 15.0,
@@ -1465,6 +1570,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addFlipper') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.flippers) g.flippers = [];
       const isRight = c.x >= 214;
@@ -1489,6 +1595,7 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addSling') {
+      pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.slingshots) g.slingshots = [];
       if (!g.wallSegments) g.wallSegments = [];
@@ -1509,19 +1616,23 @@ export function createTableEditor({
     }
 
     if (activeTool === 'addWall') {
-      const c = clampPlayfield(pt.x, pt.y);
+      const useSnap = Boolean((e && (e.shiftKey || e.ctrlKey)) || snapKeyHeld);
+      const c = (wallStart && useSnap)
+        ? snapPointTo15Deg(wallStart.x, wallStart.y, pt.x, pt.y)
+        : clampPlayfield(pt.x, pt.y);
       if (!wallStart) {
         wallStart = c;
         audio.playRelayClick(1.1);
-        backglass.setStatus(`WALL START (${c.x}, ${c.y}) — CLICK END POINT.`);
+        backglass.setStatus(`WALL START (${c.x}, ${c.y}) — CLICK END POINT (HOLD SHIFT OR CTRL FOR 15° SNAP).`);
       } else {
+        pushUndo();
         if (!g.wallSegments) g.wallSegments = [];
         g.wallSegments.push({ x1: wallStart.x, y1: wallStart.y, x2: c.x, y2: c.y, label: '' });
         selected = { kind: 'wallLine', index: g.wallSegments.length - 1 };
         wallStart = null;
         audio.playRelayClick(1.35);
         syncLiveTable();
-        backglass.setStatus('ADDED CHROME GUIDE LINE.');
+        backglass.setStatus(useSnap ? 'ADDED 15°-LOCKED CHROME GUIDE LINE.' : 'ADDED CHROME GUIDE LINE.');
       }
       return true;
     }
@@ -1530,6 +1641,7 @@ export function createTableEditor({
 
     if (activeTool === 'delete') {
       if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
+      pushUndo();
       if (hit.kind === 'post') g.posts.splice(hit.index, 1);
       else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
       else if (hit.kind === 'dropTarget') {
@@ -1559,6 +1671,7 @@ export function createTableEditor({
     if (!hit) return true;
 
     window.__tableEditorDraggingItem = getSelectedItem();
+    preDragSnapshot = captureTableSnapshot();
 
     if (hit.kind === 'bgBottom') {
       const bc = ensureBottomCover();
@@ -1585,8 +1698,9 @@ export function createTableEditor({
     return true;
   }
 
-  function onPointerMove(pt) {
+  function onPointerMove(pt, e = null) {
     pointerPt = pt;
+    if (e) snapKeyHeld = Boolean(e.shiftKey || e.ctrlKey);
     if (!active) return false;
 
     if (holdingTestBall && activeTool === 'dropBall') {
@@ -1698,8 +1812,14 @@ export function createTableEditor({
       g.spinner.y = c.y;
     } else if (dragging.kind === 'wallEnd') {
       const w = g.wallSegments[dragging.index];
-      if (dragging.end === 1) { w.x1 = c.x; w.y1 = c.y; }
-      else { w.x2 = c.x; w.y2 = c.y; }
+      const useSnap = Boolean((e && (e.shiftKey || e.ctrlKey)) || snapKeyHeld);
+      if (dragging.end === 1) {
+        const p1 = useSnap ? snapPointTo15Deg(w.x2, w.y2, pt.x, pt.y) : c;
+        w.x1 = p1.x; w.y1 = p1.y;
+      } else {
+        const p2 = useSnap ? snapPointTo15Deg(w.x1, w.y1, pt.x, pt.y) : c;
+        w.x2 = p2.x; w.y2 = p2.y;
+      }
     } else if (dragging.kind === 'wallLine') {
       const w = g.wallSegments[dragging.index];
       const dx = Math.round(pt.x - dragging.startX);
@@ -1725,6 +1845,10 @@ export function createTableEditor({
     if (!dragging) return false;
     dragging = null;
     window.__tableEditorDraggingItem = null;
+    if (preDragSnapshot && preDragSnapshot !== captureTableSnapshot()) {
+      pushUndo(preDragSnapshot);
+    }
+    preDragSnapshot = null;
     syncLiveTable();
     return true;
   }
@@ -1931,14 +2055,34 @@ export function createTableEditor({
     }
 
     if (wallStart && activeTool === 'addWall') {
-      ctx.strokeStyle = '#38e8ff';
+      const endPt = snapKeyHeld
+        ? snapPointTo15Deg(wallStart.x, wallStart.y, pointerPt.x, pointerPt.y)
+        : clampPlayfield(pointerPt.x, pointerPt.y);
+      ctx.strokeStyle = snapKeyHeld ? '#42e87a' : '#38e8ff';
       ctx.lineWidth = 3;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(wallStart.x, wallStart.y);
-      ctx.lineTo(pointerPt.x, pointerPt.y);
+      ctx.lineTo(endPt.x, endPt.y);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      const deg = Math.round(((Math.atan2(endPt.y - wallStart.y, endPt.x - wallStart.x) * 180 / Math.PI) + 360) % 180);
+      const lenPx = Math.round(Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y));
+      const mx = (wallStart.x + endPt.x) / 2;
+      const my = (wallStart.y + endPt.y) / 2 - 12;
+      ctx.fillStyle = 'rgba(12, 18, 28, 0.9)';
+      ctx.strokeStyle = snapKeyHeld ? '#42e87a' : '#38e8ff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(mx - 36, my - 8, 72, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = snapKeyHeld ? '#8affb0' : '#7ef4ff';
+      ctx.font = 'bold 8.5px Share Tech Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${deg}°${snapKeyHeld ? '🔒' : ''} ${lenPx}px`, mx, my);
     }
 
     // High Crown Info Banner (y = -30..0, stays clear of working playfield)
@@ -2130,8 +2274,8 @@ export function createTableEditor({
 
   // Register global input & overlay hooks expected by input.js and renderer.js
   window.__tableEditorInput = {
-    onDown: (pt) => onPointerDown(pt),
-    onMove: (pt) => onPointerMove(pt),
+    onDown: (pt, e) => onPointerDown(pt, e),
+    onMove: (pt, e) => onPointerMove(pt, e),
     onUp: () => onPointerUp()
   };
   window.__tableEditorOverlay = (ctx) => drawOverlay(ctx);
@@ -2247,6 +2391,7 @@ export function createTableEditor({
     toggleCoverBtn.addEventListener('click', () => {
       const bc = ensureBottomCover();
       if (!bc) return;
+      pushUndo();
       bc.enabled = bc.enabled === false ? true : false;
       audio.playRelayClick(bc.enabled ? 1.2 : 0.9);
       syncLiveTable();
@@ -2261,6 +2406,7 @@ export function createTableEditor({
       bc.enabled = true;
       const cur = bc.style || 'classic';
       const next = APRON_STYLES[(APRON_STYLES.indexOf(cur) + 1) % APRON_STYLES.length];
+      pushUndo();
       bc.style = next;
       audio.playRelayClick(1.22);
       syncLiveTable();
@@ -2273,6 +2419,7 @@ export function createTableEditor({
       const t = resolveTable();
       if (!t) return;
       t.hideBgArt = false;
+      pushUndo();
       t.customTheme = generateProceduralTheme();
       audio.playWinChime();
       syncLiveTable();
@@ -2328,7 +2475,31 @@ export function createTableEditor({
     saveToServer(slug, rawName.toUpperCase(), true);
   });
 
-  document.getElementById('edResetBtn')?.addEventListener('click', resetCurrentTable);
+  if (undoBtn) undoBtn.addEventListener('click', performUndo);
+
+  const openResetConfirm = () => {
+    const t = resolveTable();
+    if (!t || !resetModal) return;
+    if (resetConfirmMsg) {
+      resetConfirmMsg.textContent = t._isCustom
+        ? `Are you sure you want to permanently DELETE your custom table "${t.name}" from SQLite?`
+        : `Are you sure you want to reset "${t.name}" back to its factory default layout? Any unsaved/saved edits to this table will be removed.`;
+    }
+    resetModal.classList.remove('hidden');
+    resetModal.classList.add('flex');
+  };
+  const closeResetConfirm = () => {
+    if (!resetModal) return;
+    resetModal.classList.add('hidden');
+    resetModal.classList.remove('flex');
+  };
+  document.getElementById('edResetBtn')?.addEventListener('click', openResetConfirm);
+  document.getElementById('closeResetModalBtn')?.addEventListener('click', closeResetConfirm);
+  document.getElementById('cancelResetModalBtn')?.addEventListener('click', closeResetConfirm);
+  document.getElementById('confirmResetModalBtn')?.addEventListener('click', () => {
+    closeResetConfirm();
+    resetCurrentTable();
+  });
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
   // Precision Keyboard Controls in 🛠️ EDIT mode:
@@ -2340,6 +2511,8 @@ export function createTableEditor({
     const g = getGeom();
     const item = getSelectedItem();
     if (!g || !item || !selected) return false;
+    if (Date.now() - lastKeyUndoTs > 700) { pushUndo(); }
+    lastKeyUndoTs = Date.now();
 
     if (selected.kind === 'coverPt') {
       const bc = ensureBottomCover();
@@ -2412,6 +2585,8 @@ export function createTableEditor({
     const g = getGeom();
     const item = getSelectedItem();
     if (!g || !item || !selected) return false;
+    if (Date.now() - lastKeyUndoTs > 700) { pushUndo(); }
+    lastKeyUndoTs = Date.now();
 
     const grow = key === 'ArrowRight' || key === 'ArrowUp';
     const delta = grow ? 1 : -1;
@@ -2486,6 +2661,16 @@ export function createTableEditor({
       return;
     }
 
+    if (e.key === 'Shift' || e.key === 'Control') {
+      snapKeyHeld = true;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+
     // Block Spacebar completely in Edit Mode so it never feeds a ball or scrolls
     if (e.code === 'Space') {
       e.preventDefault();
@@ -2516,6 +2701,13 @@ export function createTableEditor({
         const dy = e.key === 'ArrowUp' ? -1 : (e.key === 'ArrowDown' ? 1 : 0);
         nudgeSelectedByKey(dx, dy);
       }
+    }
+  });
+
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift' || e.key === 'Control') {
+      snapKeyHeld = Boolean(e.shiftKey || e.ctrlKey);
     }
   });
 
