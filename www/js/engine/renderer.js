@@ -24,8 +24,101 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     targetCtx.closePath();
   }
 
+  function drawArcadeArtwork(g) {
+    // 1961 Flipper Bingo: Deep Emerald & Golden Sunburst Arcade Artwork
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 200);
+    skyGrad.addColorStop(0, '#09332a');
+    skyGrad.addColorStop(0.55, '#13614e');
+    skyGrad.addColorStop(1, '#e69b32');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, 205);
+
+    sctx.save();
+    sctx.translate(214, 155);
+    for (let i = 0; i < 18; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 232, 148, 0.16)' : 'rgba(6, 36, 28, 0.18)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 260, (i * Math.PI) / 9, ((i + 1) * Math.PI) / 9);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Retro Neon-Style Racing Chevrons at Top
+    sctx.save();
+    sctx.strokeStyle = 'rgba(255, 224, 128, 0.45)';
+    sctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      const y = 62 + i * 24;
+      sctx.beginPath();
+      sctx.moveTo(94, y + 18);
+      sctx.lineTo(214, y);
+      sctx.lineTo(334, y + 18);
+      sctx.stroke();
+    }
+    sctx.restore();
+
+    // Main Playfield Body Gradient (Emerald -> Teal -> Warm Gold Flipper Deck)
+    const bodyGrad = sctx.createLinearGradient(0, 185, 0, 690);
+    bodyGrad.addColorStop(0, '#c7521e');
+    bodyGrad.addColorStop(0.08, '#176652');
+    bodyGrad.addColorStop(0.56, '#125444');
+    bodyGrad.addColorStop(0.65, '#e8a838');
+    bodyGrad.addColorStop(1, '#f2d479');
+    sctx.fillStyle = bodyGrad;
+    sctx.fillRect(0, 185, g.PF_W, 520);
+
+    // Lower Flipper Arena Spotlight Rays
+    sctx.save();
+    sctx.translate(214, 665);
+    for (let i = 0; i < 16; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 252, 224, 0.24)' : 'rgba(166, 84, 16, 0.10)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 240, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Bold Crimson & Gold Center Ribbon
+    sctx.save();
+    sctx.fillStyle = '#9e1c1c';
+    sctx.beginPath();
+    sctx.moveTo(20, 384);
+    sctx.quadraticCurveTo(214, 412, 408, 384);
+    sctx.lineTo(408, 404);
+    sctx.quadraticCurveTo(214, 432, 20, 404);
+    sctx.closePath();
+    sctx.fill();
+    sctx.strokeStyle = '#ffdf78';
+    sctx.lineWidth = 1.5;
+    sctx.stroke();
+
+    sctx.fillStyle = '#fff3b0';
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9;
+      const sx = 28 + t * 372;
+      const sy = 394 + Math.sin(t * Math.PI) * 14;
+      drawStarOn(sctx, sx, sy, 5, 5.0, 2.2);
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Flipper Aiming Arrows painted on the lower deck
+    sctx.save();
+    sctx.fillStyle = 'rgba(158, 28, 28, 0.28)';
+    sctx.beginPath();
+    sctx.moveTo(214, 558);
+    sctx.lineTo(198, 588);
+    sctx.lineTo(230, 588);
+    sctx.closePath();
+    sctx.fill();
+    sctx.restore();
+  }
+
   function drawStarlightArtwork(g) {
-    // Upper Midnight Sky Gradient
     const skyGrad = sctx.createLinearGradient(0, 0, 0, 200);
     skyGrad.addColorStop(0, '#0f1c47');
     skyGrad.addColorStop(0.55, '#253b80');
@@ -33,7 +126,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillStyle = skyGrad;
     sctx.fillRect(0, 0, g.PF_W, 205);
 
-    // Golden Art-Deco Sunburst Rays
     sctx.save();
     sctx.translate(214, 150);
     for (let i = 0; i < 20; i++) {
@@ -46,7 +138,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Crescent Moon & Twinkling Retro Stars
     sctx.save();
     sctx.fillStyle = '#ffe588';
     sctx.beginPath();
@@ -68,7 +159,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Crimson & Gold Showtime Arch Silhouette
     sctx.fillStyle = '#8f1636';
     sctx.beginPath();
     sctx.moveTo(22, 194);
@@ -82,7 +172,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.lineWidth = 2.2;
     sctx.stroke();
 
-    // Main Playfield Body Gradient (Royal Indigo -> Warm Coral -> Cream Gold)
     const bodyGrad = sctx.createLinearGradient(0, 188, 0, 680);
     bodyGrad.addColorStop(0, '#c2364d');
     bodyGrad.addColorStop(0.10, '#2a468c');
@@ -92,7 +181,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillStyle = bodyGrad;
     sctx.fillRect(0, 188, g.PF_W, 500);
 
-    // Subtle Art-Deco Diamond Lattice in Upper-Mid Section
     sctx.save();
     sctx.strokeStyle = 'rgba(255, 232, 168, 0.14)';
     sctx.lineWidth = 1.4;
@@ -109,7 +197,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Lower Sunset Sunburst Rays
     sctx.save();
     sctx.translate(214, 650);
     for (let i = 0; i < 16; i++) {
@@ -122,7 +209,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Curved Crimson Diamond Ribbon across Mid-Lower Playfield
     sctx.save();
     sctx.fillStyle = '#8f1636';
     sctx.beginPath();
@@ -273,18 +359,32 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     sctx.save();
     sctx.beginPath();
-    sctx.moveTo(24, 520);
-    sctx.lineTo(24, 212);
-    sctx.arc(234, 212, 212, Math.PI, 0, false);
-    sctx.lineTo(404, 212);
-    sctx.lineTo(404, 520);
-    sctx.lineTo(234, 674);
-    sctx.lineTo(194, 674);
+    if (table.features?.flippers) {
+      sctx.moveTo(24, 540);
+      sctx.lineTo(24, 212);
+      sctx.arc(234, 212, 212, Math.PI, 0, false);
+      sctx.lineTo(404, 212);
+      sctx.lineTo(404, 540);
+      sctx.lineTo(306, 618);
+      sctx.lineTo(240, 704);
+      sctx.lineTo(188, 704);
+      sctx.lineTo(122, 618);
+    } else {
+      sctx.moveTo(24, 520);
+      sctx.lineTo(24, 212);
+      sctx.arc(234, 212, 212, Math.PI, 0, false);
+      sctx.lineTo(404, 212);
+      sctx.lineTo(404, 520);
+      sctx.lineTo(234, 674);
+      sctx.lineTo(194, 674);
+    }
     sctx.closePath();
     sctx.clip();
 
     if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
-      sctx.drawImage(customPlayfieldImg, 22, 0, 384, 676);
+      sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
+    } else if (table.artStyle === 'arcade') {
+      drawArcadeArtwork(g);
     } else if (table.artStyle === 'starlight') {
       drawStarlightArtwork(g);
     } else {
@@ -368,12 +468,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       sctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
       sctx.fill();
 
-      if (h.isReturn) {
-        sctx.fillStyle = '#a81814';
-        sctx.font = 'bold 11.5px Oswald, sans-serif';
+      if (h.isReturn || h.isOuthole) {
+        sctx.fillStyle = h.isOuthole ? '#781010' : '#a81814';
+        sctx.font = 'bold 11px Oswald, sans-serif';
         sctx.textAlign = 'center';
         sctx.textBaseline = 'alphabetic';
-        sctx.fillText('BALL RETURN', h.x, h.y - 20);
+        sctx.fillText(h.isOuthole ? 'OUTHOLE' : 'BALL RETURN', h.x, h.y - 20);
       } else {
         const by = h.y + h.r + 8.5;
         sctx.fillStyle = h.badgeColor === 'red' ? '#cf231e' : '#e6a022';
@@ -468,6 +568,57 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFlipper(fl) {
+    ctx.save();
+    ctx.translate(fl.x, fl.y);
+    ctx.rotate(fl.angle);
+
+    const len = fl.length;
+    const r0 = 8.4;
+    const r1 = 4.6;
+
+    // Drop shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.beginPath();
+    ctx.arc(2, 3, r0, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.lineTo(len + 2, -r1 + 3);
+    ctx.arc(len + 2, 3, r1, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Classic vintage red rubber ring around the flipper bat
+    ctx.fillStyle = '#cf241d';
+    ctx.beginPath();
+    ctx.arc(0, 0, r0, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.lineTo(len, -r1);
+    ctx.arc(len, 0, r1, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#5e0e0a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Inner cream-ivory Bakelite flipper core
+    ctx.fillStyle = '#faf0d2';
+    ctx.beginPath();
+    ctx.arc(0, 0, r0 - 2.3, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.lineTo(len - 1, -(r1 - 1.8));
+    ctx.arc(len - 1, 0, Math.max(1.8, r1 - 1.8), -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Chrome pivot post
+    ctx.fillStyle = '#cfd8e0';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3b444d';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
     ctx.restore();
   }
 
@@ -592,6 +743,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.restore();
     ctx.restore();
 
+    // Apron Rule Cards
     for (const card of physics.apronCards) {
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -626,6 +778,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
+    // One-Way Spring Gate
     ctx.save();
     ctx.translate(g.LANE_X, g.GATE_PIVOT_Y);
     ctx.fillStyle = '#d4a64a';
@@ -651,6 +804,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.restore();
 
+    // Star Rollover Targets
     for (const st of physics.starTargets) {
       const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
       ctx.save();
@@ -673,16 +827,22 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(255, 248, 210, 0.92)';
       ctx.font = 'bold 9.5px Oswald, sans-serif';
-      ctx.strokeText('HIT WHEN LIT', st.x, st.y - 36);
+      ctx.strokeText('HIT WHEN LIT', st.x, st.y - 34);
       ctx.fillStyle = '#24140a';
-      ctx.fillText('HIT WHEN LIT', st.x, st.y - 36);
+      ctx.fillText('HIT WHEN LIT', st.x, st.y - 34);
       ctx.font = 'bold 11px Oswald, sans-serif';
-      ctx.strokeText(st.label, st.x, st.y - 24);
+      ctx.strokeText(st.label, st.x, st.y - 22);
       ctx.fillStyle = '#b81d18';
-      ctx.fillText(st.label, st.x, st.y - 24);
+      ctx.fillText(st.label, st.x, st.y - 22);
       ctx.restore();
     }
 
+    // Mechanical Flippers (drawn when table has flippers)
+    for (const fl of physics.flippers) {
+      drawFlipper(fl);
+    }
+
+    // Settled Balls
     for (const sb of physics.settledBalls) {
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
@@ -703,7 +863,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     if (state.testMode && hoveredHoleNum !== null) {
-      const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
+      const hh = physics.holes.find(h => !h.isReturn && !h.isOuthole && h.num === hoveredHoleNum);
       if (hh) {
         ctx.save();
         ctx.strokeStyle = hh.occupied ? '#ffcf54' : '#42e87a';
@@ -715,6 +875,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
     }
 
+    // Calibrated Skill-Shot Plunger
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
     const gaugeTop = g.PF_H - 84;

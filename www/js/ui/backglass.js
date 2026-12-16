@@ -120,10 +120,12 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
 
     const isSq = Boolean(table.features?.magicSquares);
+    const hasFlippers = Boolean(table.features?.flippers);
     const linesHdr = document.getElementById('magicLinesHeader');
     const sqHdr = document.getElementById('magicSquaresHeader');
     const linesTray = document.getElementById('magicKnobsTray');
     const sqTray = document.getElementById('magicSquaresTray');
+    const flipperBar = document.getElementById('flipperBar');
 
     if (linesHdr) linesHdr.classList.toggle('hidden', isSq);
     if (sqHdr) sqHdr.classList.toggle('hidden', !isSq);
@@ -134,6 +136,10 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     if (sqTray) {
       sqTray.classList.toggle('hidden', !isSq);
       sqTray.classList.toggle('flex', isSq);
+    }
+    if (flipperBar) {
+      flipperBar.classList.toggle('hidden', !hasFlippers);
+      flipperBar.classList.toggle('grid', hasFlippers);
     }
   }
 
@@ -209,7 +215,6 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         if (!state.tilted && state.lastLitNumber === num) cell.classList.add('last-drop');
         cell.textContent = num;
 
-        // Add subtle A/B/C/D corner tag on the outer corner of each 2x2 Magic Square
         if (isSq) {
           if (r === 0 && c === 0) cell.insertAdjacentHTML('beforeend', '<span class="sq-tag text-amber-300">A</span>');
           if (r === 0 && c === 4) cell.insertAdjacentHTML('beforeend', '<span class="sq-tag text-sky-300">B</span>');

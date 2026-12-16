@@ -12,6 +12,7 @@ export function bindInputs({
 }) {
   let isDraggingPlunger = false;
   let dragStartY = 0;
+  let canvasFlipSide = null;
 
   function getLogicalPointer(e) {
     const rect = canvas.getBoundingClientRect();
@@ -27,7 +28,7 @@ export function bindInputs({
 
   function findHoleAt(pt) {
     for (const h of physics.holes) {
-      if (h.isReturn) continue;
+      if (h.isReturn || h.isOuthole) continue;
       if (Math.hypot(pt.x - h.x, pt.y - h.y) <= h.r + 7) {
         return h;
       }
@@ -73,11 +74,19 @@ export function bindInputs({
       }
     }
 
-    const g = physics.getTable().geometry;
+    const table = physics.getTable();
+    const g = table.geometry;
     if (physics.ball.active && physics.ball.inLane && pt.x >= g.LANE_X - 8 && pt.y >= 460) {
       isDraggingPlunger = true;
       dragStartY = pt.y;
       canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    // On Flipper tables, tapping the left or right half of the playfield triggers that flipper
+    if (table.features?.flippers && !state.testMode && pt.x < g.LANE_X) {
+      canvasFlipSide = pt.x < 214 ? 'left' : 'right';
+      physics.setFlipper(canvasFlipSide, true);
     }
   });
 
@@ -116,9 +125,33 @@ export function bindInputs({
       isDraggingPlunger = false;
       physics.releasePlunger();
     }
+    if (canvasFlipSide) {
+      physics.setFlipper(canvasFlipSide, false);
+      canvasFlipSide = null;
+    }
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
+
+  // Dedicated On-Screen Flipper Buttons (Multi-touch safe)
+  const bindFlipperBtn = (id, side) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensureContext();
+      physics.setFlipper(side, true);
+    });
+    const release = (e) => {
+      e.preventDefault();
+      physics.setFlipper(side, false);
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointerleave', release);
+    el.addEventListener('pointercancel', release);
+  };
+  bindFlipperBtn('btnFlipLeft', 'left');
+  bindFlipperBtn('btnFlipRight', 'right');
 
   document.getElementById('btnBet').addEventListener('click', () => backglass.handleBetAdvance());
   document.getElementById('btnExtraBall').addEventListener('click', () => backglass.handleExtraBall());
@@ -201,6 +234,12 @@ export function bindInputs({
       e.preventDefault();
       audio.ensureContext();
       physics.setPullingPlunger(true);
+    } else if ((e.code === 'KeyZ' || e.code === 'ShiftLeft') && !e.repeat) {
+      audio.ensureContext();
+      physics.setFlipper('left', true);
+    } else if ((e.code === 'Slash' || e.code === 'ShiftRight') && !e.repeat) {
+      audio.ensureContext();
+      physics.setFlipper('right', true);
     } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
       physics.applyNudge(-1, -0.25);
     } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
@@ -213,6 +252,10 @@ export function bindInputs({
     if (e.code === 'Space' && physics.isPullingPlunger()) {
       e.preventDefault();
       physics.releasePlunger();
+    } else if (e.code === 'KeyZ' || e.code === 'ShiftLeft') {
+      physics.setFlipper('left', false);
+    } else if (e.code === 'Slash' || e.code === 'ShiftRight') {
+      physics.setFlipper('right', false);
     }
   });
 

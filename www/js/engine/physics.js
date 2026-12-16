@@ -14,6 +14,7 @@ export function createPhysicsEngine({
   const wallSegments = [];
   const settledBalls = [];
   const apronCards = [];
+  const flippers = [];
 
   const ball = {
     active: false,
@@ -43,6 +44,7 @@ export function createPhysicsEngine({
     wallSegments.length = 0;
     settledBalls.length = 0;
     apronCards.length = 0;
+    flippers.length = 0;
 
     for (const row of g.holeRows) {
       row.xs.forEach((x, idx) => {
@@ -51,14 +53,21 @@ export function createPhysicsEngine({
           num: row.nums[idx],
           badgeColor: row.colors[idx],
           occupied: false,
-          isReturn: false
+          isReturn: false,
+          isOuthole: false
         });
       });
     }
 
     holes.push({
-      x: g.returnHole.x, y: g.returnHole.y, r: g.returnHole.r,
-      num: 0, badgeColor: 'return', occupied: false, isReturn: true
+      x: g.returnHole.x,
+      y: g.returnHole.y,
+      r: g.returnHole.r,
+      num: 0,
+      badgeColor: 'return',
+      occupied: false,
+      isReturn: !g.returnHole.isOuthole,
+      isOuthole: Boolean(g.returnHole.isOuthole)
     });
 
     for (const st of g.starTargets) {
@@ -73,23 +82,47 @@ export function createPhysicsEngine({
     for (const card of g.apronCards) {
       apronCards.push({ ...card, hover: false });
     }
+    if (g.flippers && g.flippers.length) {
+      for (const fl of g.flippers) {
+        flippers.push({
+          ...fl,
+          angle: fl.restAngle,
+          pressed: false,
+          omega: 0
+        });
+      }
+    }
+  }
+
+  function setFlipper(side, pressed) {
+    if (!table?.features?.flippers || state.tilted) return;
+    for (const fl of flippers) {
+      if (fl.side === side && fl.pressed !== pressed) {
+        fl.pressed = pressed;
+        if (audio.playFlipperSnap) audio.playFlipperSnap(pressed);
+      }
+    }
   }
 
   function resetBalls() {
     settledBalls.length = 0;
     holes.forEach(h => { h.occupied = false; });
+    flippers.forEach(fl => {
+      fl.pressed = false;
+      fl.angle = fl.restAngle;
+      fl.omega = 0;
+    });
   }
 
-  // Operator Glass-Off Test helpers: place or remove a ball directly in a hole
   function placeTestBallInHole(hole) {
-    if (!hole || hole.isReturn || hole.occupied) return false;
+    if (!hole || hole.isReturn || hole.isOuthole || hole.occupied) return false;
     hole.occupied = true;
     settledBalls.push({ x: hole.x, y: hole.y, num: hole.num });
     return true;
   }
 
   function removeTestBallFromHole(hole) {
-    if (!hole || hole.isReturn || !hole.occupied) return false;
+    if (!hole || hole.isReturn || hole.isOuthole || !hole.occupied) return false;
     hole.occupied = false;
     const idx = settledBalls.findIndex(sb => sb.num === hole.num);
     if (idx !== -1) settledBalls.splice(idx, 1);
@@ -112,9 +145,7 @@ export function createPhysicsEngine({
   function releasePlunger() {
     if (!ball.active || !ball.inLane) return;
     if (onBeforeLaunch) onBeforeLaunch();
-    // Quick click defaults to ~28% (middle); intentional pull/drag gives full 15%-100% skill control
     const p = plungerPull < 0.12 ? 0.28 : Math.max(0.15, Math.min(1, plungerPull));
-    // Minimal mechanical variance so players can learn and repeat exact skill shots
     ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.08);
     ball.vx = (Math.random() - 0.5) * 0.05;
     plungerPull = 0;
@@ -138,6 +169,7 @@ export function createPhysicsEngine({
     if (state.tiltMeter >= 100) {
       state.tilted = true;
       state.currentWin = 0;
+      flippers.forEach(fl => { fl.pressed = false; });
       audio.playTiltBuzz();
       onStatus('TILT! GAME VOIDED — WAIT FOR BALL TO SETTLE.');
     } else if (state.tiltMeter >= 55) {
@@ -151,7 +183,6 @@ export function createPhysicsEngine({
     const g = table.geometry;
 
     if (isPullingPlunger && ball.active && ball.inLane) {
-      // Smooth ~1.5s sweep from 0% to 100% so you can easily stop on any skill-shot mark
       plungerPull = Math.min(1, plungerPull + dt * 0.65);
       const btnLaunch = document.getElementById('btnLaunch');
       if (btnLaunch) btnLaunch.textContent = `PULL: ${Math.round(plungerPull * 100)}%`;
@@ -176,17 +207,43 @@ export function createPhysicsEngine({
       st.cooldown = Math.max(0, st.cooldown - dt);
     }
 
-    if (!ball.active) return;
+    const SUBSTEPS = flippers.length > 0 ? 6 : 4;
+    const subDt = dt / SUBSTEPS;
 
-    const SUBSTEPS = 4;
+    // Even if ball is not active, smoothly animate flippers for responsive dry-testing
+    if (!ball.active) {
+      for (const fl of flippers) {
+        const target = fl.pressed && !state.tilted ? fl.activeAngle : fl.restAngle;
+        const diff = target - fl.angle;
+        const maxStep = (fl.pressed ? 22 : 14) * dt;
+        if (Math.abs(diff) <= maxStep) fl.angle = target;
+        else fl.angle += Math.sign(diff) * maxStep;
+      }
+      return;
+    }
+
     const rad = (state.inclinationDeg * Math.PI) / 180;
-    const gravity = 0.048 + Math.sin(rad) * 1.65;
+    // Flipper table uses slightly livelier baseline slope so ball returns smoothly to flippers
+    const baseG = flippers.length > 0 ? 0.085 : 0.048;
+    const gravity = baseG + Math.sin(rad) * 1.65;
     const subGravity = gravity / SUBSTEPS;
     const subDamp = Math.pow(0.9965, 1 / SUBSTEPS);
     const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.90));
 
     for (let step = 0; step < SUBSTEPS; step++) {
       if (!ball.active) return;
+
+      // Update flipper angles per substep for rock-solid zero-tunneling collisions
+      for (const fl of flippers) {
+        const prevAngle = fl.angle;
+        const target = fl.pressed && !state.tilted ? fl.activeAngle : fl.restAngle;
+        const diff = target - fl.angle;
+        const speed = fl.pressed ? 24.0 : 14.0;
+        const maxStep = speed * subDt;
+        if (Math.abs(diff) <= maxStep) fl.angle = target;
+        else fl.angle += Math.sign(diff) * maxStep;
+        fl.omega = (fl.angle - prevAngle) / subDt; // rad/sec
+      }
 
       ball.vy += subGravity;
       ball.vx *= subDamp;
@@ -195,7 +252,7 @@ export function createPhysicsEngine({
       ball.x += ball.vx / SUBSTEPS;
       ball.y += ball.vy / SUBSTEPS;
 
-      // 1. Curved Top Arch with Adjustable Upper-Left Rubber Pad (eliminates rightward bias)
+      // 1. Curved Top Arch
       const archCx = 234;
       const archCy = 212;
       const archR = 212;
@@ -210,7 +267,6 @@ export function createPhysicsEngine({
           ball.y = archCy + ny * (archR - g.BALL_R);
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot > 0) {
-            // Clean billiard reflection on top arch (no sticky damping)
             const onLeftArch = !ball.inLane && ball.x < 120 && ball.y < 212;
             const archRestitution = ball.inLane
               ? 0.06
@@ -268,6 +324,7 @@ export function createPhysicsEngine({
       }
 
       if (!ball.inLane) {
+        // Side wall guides
         for (const seg of wallSegments) {
           const vx = seg.x2 - seg.x1;
           const vy = seg.y2 - seg.y1;
@@ -287,12 +344,72 @@ export function createPhysicsEngine({
             ball.y = py + ny * minDist;
             const dot = ball.vx * nx + ball.vy * ny;
             if (dot < 0) {
-              ball.vx -= 1.65 * dot * nx;
-              ball.vy -= 1.65 * dot * ny;
+              ball.vx -= 1.58 * dot * nx;
+              ball.vy -= 1.58 * dot * ny;
             }
           }
         }
 
+        // Mechanical Flippers collision (tapered capsule + angular velocity transfer)
+        for (const fl of flippers) {
+          const tx = fl.x + Math.cos(fl.angle) * fl.length;
+          const ty = fl.y + Math.sin(fl.angle) * fl.length;
+          const vx = tx - fl.x;
+          const vy = ty - fl.y;
+          const lenSq = vx * vx + vy * vy;
+          let t = ((ball.x - fl.x) * vx + (ball.y - fl.y) * vy) / lenSq;
+          t = Math.max(0, Math.min(1, t));
+          const cx = fl.x + t * vx;
+          const cy = fl.y + t * vy;
+          const dx = ball.x - cx;
+          const dy = ball.y - cy;
+          const dist = Math.hypot(dx, dy);
+          const flipR = 8.2 - t * 3.4;
+          const minDist = g.BALL_R + flipR;
+
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = cx + nx * minDist;
+            ball.y = cy + ny * minDist;
+
+            // Surface velocity of rotating flipper blade in px/frame (at 60Hz)
+            const rx = cx - fl.x;
+            const ry = cy - fl.y;
+            const vxSurf = (-fl.omega * ry) / 60;
+            const vySurf = (fl.omega * rx) / 60;
+
+            const rvx = ball.vx - vxSurf;
+            const rvy = ball.vy - vySurf;
+            const vn = rvx * nx + rvy * ny;
+
+            if (vn < 0) {
+              const swingingUp = (fl.side === 'left' && fl.omega < -1.0) || (fl.side === 'right' && fl.omega > 1.0);
+              const restitution = swingingUp ? 0.88 : 0.42;
+              ball.vx -= (1 + restitution) * vn * nx;
+              ball.vy -= (1 + restitution) * vn * ny;
+
+              // Extra crisp solenoid kick when flipping upward on the blade
+              if (swingingUp) {
+                const leverage = 0.55 + t * 0.75;
+                ball.vx += nx * 2.2 * leverage;
+                ball.vy += ny * 3.4 * leverage;
+                audio.playPostThud(0.85);
+              } else if (Math.abs(vn) > 1.2) {
+                audio.playPostThud(Math.abs(vn) / 8);
+              }
+
+              // Cap max ball speed so physics stay crisp and controllable
+              const spd = Math.hypot(ball.vx, ball.vy);
+              if (spd > 21.5) {
+                ball.vx = (ball.vx / spd) * 21.5;
+                ball.vy = (ball.vy / spd) * 21.5;
+              }
+            }
+          }
+        }
+
+        // Rubber Bumpers & Deflection Posts
         for (const p of posts) {
           const isUpperLeftCushion = p.x < 50 && p.y < 200;
           const postR = isUpperLeftCushion ? 12.2 : p.r;
@@ -307,8 +424,6 @@ export function createPhysicsEngine({
             ball.y = p.y + ny * minDist;
             const dot = ball.vx * nx + ball.vy * ny;
             if (dot < 0) {
-              // Upper-left cylindrical rubber stopper: true billiard rebound
-              // 0% tight = lively 0.96 bounce, 90-100% loose = soft 0.42-0.48 bounce (never sticks)
               let bounce = p.color === 'red' ? 1.85 : 1.72;
               if (isUpperLeftCushion) {
                 const restitution = 0.96 - rubberHold * 0.54;
@@ -318,21 +433,21 @@ export function createPhysicsEngine({
               ball.vx -= bounce * dot * nx;
               ball.vy -= bounce * dot * ny;
               if (isUpperLeftCushion) {
-                // Guarantee clean separation off the rubber cylinder even on slow taps
                 const kick = 0.22 + (1 - rubberHold) * 0.55;
                 if (Math.abs(dot) < 1.6) {
                   ball.vx += nx * kick;
                   ball.vy += ny * kick;
                 }
               } else if (p.color === 'red' && Math.abs(dot) < 1.8) {
-                ball.vx += nx * 0.55;
-                ball.vy += ny * 0.52;
+                ball.vx += nx * 0.65;
+                ball.vy += ny * 0.58;
               }
               if (Math.abs(dot) > 0.9) audio.playPostThud(Math.abs(dot) / 6);
             }
           }
         }
 
+        // Star Rollover Targets
         for (const st of starTargets) {
           const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
           if (isLit && st.cooldown <= 0) {
@@ -345,20 +460,21 @@ export function createPhysicsEngine({
           }
         }
 
+        // Numbered Holes, BALL RETURN & OUTHOLE
         for (const h of holes) {
           const dx = h.x - ball.x;
           const dy = h.y - ball.y;
           const dist = Math.hypot(dx, dy);
           if (!h.occupied) {
             if (dist < h.r + 3.2 && dist > 0.001) {
-              const pull = h.isReturn ? 0.14 : 0.11;
+              const pull = (h.isReturn || h.isOuthole) ? 0.14 : 0.11;
               ball.vx += (dx / dist) * pull;
               ball.vy += (dy / dist) * pull;
             }
             const speed = Math.hypot(ball.vx, ball.vy);
-            if (dist < h.r * 0.68 && (h.isReturn || speed < 5.6)) {
+            if (dist < h.r * 0.68 && (h.isReturn || h.isOuthole || speed < 5.6)) {
               ball.active = false;
-              if (!h.isReturn) {
+              if (!h.isReturn && !h.isOuthole) {
                 h.occupied = true;
                 settledBalls.push({ x: h.x, y: h.y, num: h.num });
               }
@@ -381,7 +497,8 @@ export function createPhysicsEngine({
           }
         }
 
-        if (ball.y > 688) {
+        // Bottom Safety Guard (drains into BALL RETURN or OUTHOLE)
+        if (ball.y > 708) {
           ball.active = false;
           onBallDrop(holes[holes.length - 1]);
           return;
@@ -391,7 +508,8 @@ export function createPhysicsEngine({
 
     if (!ball.inLane) {
       const speed = Math.hypot(ball.vx, ball.vy);
-      if (speed < 0.22) {
+      const cradling = flippers.some(fl => fl.pressed);
+      if (speed < 0.22 && !cradling) {
         ball.stuckTimer += dt;
         if (ball.stuckTimer > 0.75) {
           ball.vx += (214 - ball.x) * 0.014;
@@ -412,8 +530,10 @@ export function createPhysicsEngine({
     wallSegments,
     settledBalls,
     apronCards,
+    flippers,
     loadTable,
     resetBalls,
+    setFlipper,
     placeTestBallInHole,
     removeTestBallFromHole,
     spawnBallInLane,

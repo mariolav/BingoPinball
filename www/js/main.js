@@ -33,6 +33,7 @@ const physics = createPhysicsEngine({
     }
   },
   onBallDrop: (hole) => {
+    // Classic BALL RETURN (free re-shoot)
     if (hole.isReturn) {
       audio.playStarSpot();
       state.ballsRemaining += 1;
@@ -46,6 +47,32 @@ const physics = createPhysicsEngine({
       return;
     }
 
+    // Flipper Table OUTHOLE (ball drained between flippers without lighting a number)
+    if (hole.isOuthole) {
+      audio.playRelayClick(0.7);
+      if (state.ballsRemaining > 0) {
+        backglass.setStatus(`OUTHOLE DRAIN! ${state.ballsRemaining} BALL${state.ballsRemaining === 1 ? '' : 'S'} LEFT — KEEP FLIPPING!`);
+        backglass.updateUI();
+        setTimeout(() => {
+          physics.spawnBallInLane();
+          backglass.updateUI();
+        }, 500);
+      } else {
+        state.phase = 'EXTRA_OR_COLLECT';
+        if (state.tilted) {
+          backglass.setStatus('GAME OVER (TILT). PRESS NEW GAME (1 CR) TO PLAY AGAIN.');
+        } else if (state.currentWin > 0) {
+          audio.playWinChime();
+          backglass.setStatus(`WINNER! ${state.currentWin} CREDITS! PRESS COLLECT WIN OR TRY EXTRA BALL!`);
+        } else {
+          backglass.setStatus('OUTHOLE — 5 BALLS COMPLETE! TRY EXTRA BALL (1 CR) OR NEW GAME.');
+        }
+        backglass.updateUI();
+      }
+      return;
+    }
+
+    // Regular 1-25 Numbered Hole
     audio.playHoleDrop();
     if (!state.tilted) {
       state.litNumbers.add(hole.num);
@@ -111,8 +138,10 @@ function startNewGame(spendCredit = true) {
   generateBingoCard(state, activeTable);
   physics.spawnBallInLane();
   audio.playRelayClick(0.95);
-  const feat = activeTable.features?.magicSquares ? 'MAGIC SQUARES' : 'MAGIC LINES';
-  backglass.setStatus(`NEW GAME! PRESS BET / ADVANCE (1 CR) FOR ${feat} & ODDS, OR SHOOT!`);
+  const feat = activeTable.features?.flippers
+    ? 'FLIPPER BINGO (Z & / OR FLIP BUTTONS)'
+    : (activeTable.features?.magicSquares ? 'MAGIC SQUARES' : 'MAGIC LINES');
+  backglass.setStatus(`NEW GAME! ${feat} — BET / ADVANCE (1 CR) OR SHOOT!`);
   backglass.updateUI();
 }
 

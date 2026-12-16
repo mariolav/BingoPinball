@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.4.0" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.5.0" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -106,7 +106,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.4.0
+              v1.5.0
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -279,6 +279,18 @@
         <canvas id="playfieldCanvas"></canvas>
       </div>
 
+      <!-- Dedicated Flipper Bar (Auto-shown on Flipper tables like 1961 Flipper Bingo) -->
+      <div id="flipperBar" class="hidden grid-cols-2 gap-2 shrink-0">
+        <button id="btnFlipLeft" title="Left Flipper (Z or Left Shift)"
+          class="retro-btn py-3 text-sm sm:text-base bg-gradient-to-b from-red-500 via-red-600 to-red-800 text-amber-50 border-2 border-amber-300 tracking-wider">
+          ⚡ LEFT FLIP (Z)
+        </button>
+        <button id="btnFlipRight" title="Right Flipper (/ or Right Shift)"
+          class="retro-btn py-3 text-sm sm:text-base bg-gradient-to-b from-red-500 via-red-600 to-red-800 text-amber-50 border-2 border-amber-300 tracking-wider">
+          RIGHT FLIP (/) ⚡
+        </button>
+      </div>
+
       <div class="rounded-xl bg-gradient-to-b from-stone-900 to-stone-950 border border-amber-500/60 p-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-lg shrink-0">
         <div class="flex items-center gap-1">
           <button id="btnNudgeLeft" title="Nudge Left (A / Left Arrow)"
@@ -418,19 +430,19 @@
       <div class="space-y-3 text-sm leading-relaxed">
         <div id="ruleSectionMagic" class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
           <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">1. BET &amp; ADVANCE (BEFORE BALL 1)</h3>
-          <p class="mt-1">Press <strong>BET / ADVANCE (1 CR)</strong> before shooting your first ball to step the internal relay. Each credit can raise your <strong>Odds (1X–5X)</strong>, light <strong>MAGIC LINES / MAGIC SQUARES</strong> (Before 4th or Before 5th Ball), and light the <strong>★ SPOTS 25</strong> / <strong>★ SPOTS 10</strong> stars.</p>
+          <p class="mt-1">Press <strong>BET / ADVANCE (1 CR)</strong> before shooting your first ball to raise <strong>Odds (1X–5X)</strong>, light <strong>MAGIC LINES / MAGIC SQUARES</strong>, and light <strong>★ SPOTS 25</strong> / <strong>★ SPOTS 10</strong>.</p>
         </div>
         <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
-          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">2. MAGIC LINES vs. MAGIC SQUARES</h3>
-          <p class="mt-1">On <strong>Magic Lines (1955)</strong>, slide columns 1–3 up/down. On <strong>Magic Squares (1957)</strong>, the center cross is fixed with <strong>#16</strong> always dead center, and you rotate the four 2×2 corner squares (<strong>A, B, C, D</strong>) clockwise! Every winning horizontal, vertical, and diagonal line adds together.</p>
+          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">2. FLIPPER BINGO (1961)</h3>
+          <p class="mt-1">Use the <strong>LEFT FLIP (Z / Left Shift)</strong> and <strong>RIGHT FLIP (/ / Right Shift)</strong> buttons—or tap the left/right side of the playfield—to bat the ball back up into the 1–25 holes! Hold a flipper up to trap &amp; aim, and keep the ball out of the center <strong>OUTHOLE</strong>.</p>
         </div>
         <div id="ruleSectionStars" class="p-3 rounded-lg bg-red-50 border-2 border-[#b81d18]/40">
           <h3 class="font-oswald font-bold text-base text-[#b81d18] tracking-wide">3. WHAT "★ SPOTS 25" &amp; "★ SPOTS 10" DO</h3>
-          <p class="mt-1">If <strong>★ SPOTS 25</strong> (left star) or <strong>★ SPOTS 10</strong> (right star) is <strong>lit</strong> from betting, rolling a ball over that glowing star immediately lights #25 or #10 on your Bingo Card for free—while the ball keeps rolling into another hole!</p>
+          <p class="mt-1">When lit from betting, rolling a ball over a glowing star immediately lights #25 or #10 on your Bingo Card for free—while the ball keeps rolling into another hole!</p>
         </div>
         <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
           <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">4. OPERATOR TEST MODE (🔧 TEST)</h3>
-          <p class="mt-1">Press <strong>🔧 TEST</strong> in the marquee to take the playfield glass off: click any empty hole to drop a ball, click an occupied hole to pick up and move a ball to another hole, and test payouts or Magic Squares/Lines combinations anytime!</p>
+          <p class="mt-1">Press <strong>🔧 TEST</strong> in the marquee to take the playfield glass off: click any empty hole to drop a ball, click an occupied hole to pick up and move it, and test payouts anytime!</p>
         </div>
       </div>
 
@@ -442,6 +454,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.4.0"></script>
+  <script type="module" src="./js/main.js?v=1.5.0"></script>
 </body>
 </html>
