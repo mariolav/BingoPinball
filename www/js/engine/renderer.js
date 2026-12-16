@@ -1062,6 +1062,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
     }
 
+    if (window.__tableEditorOverlay) {
+      window.__tableEditorOverlay(ctx);
+    }
+
 
     if (state.editMode && typeof window.__tableEditorDraw === 'function') {
       window.__tableEditorDraw(ctx, g, nowMs);

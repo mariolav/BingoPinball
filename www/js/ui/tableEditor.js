@@ -18,13 +18,16 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
 }
 
 export function createTableEditor({
+  state,
+  tables = [],
   getActiveTable,
   getTable,
-  tables = null,
   physics,
   renderer,
   audio,
   backglass,
+  onReloadTable,
+  onSelectTable,
   onTablesChanged
 }) {
   let active = false;
@@ -177,6 +180,13 @@ export function createTableEditor({
 
   function toggle(forceState = null) {
     active = forceState === null ? !active : Boolean(forceState);
+    if (state) {
+      state.editMode = active;
+      if (active && state.testMode) {
+        state.testMode = false;
+        state.heldBall = false;
+      }
+    }
     dragging = null;
     wallStart = null;
     if (!active) selected = null;
@@ -200,6 +210,7 @@ export function createTableEditor({
     } else {
       backglass.setStatus('TABLE EDITOR CLOSED — NORMAL PLAY RESUMED.');
     }
+    backglass.updateUI();
     renderer.resize();
   }
 
@@ -687,6 +698,7 @@ export function createTableEditor({
     ctx.restore();
   }
 
+  // Load saved custom & modified tables from persistent SQLite (/api/tables)
   async function loadSavedTables(tableList = tables) {
     try {
       const resp = await fetch('/api/tables');
@@ -696,12 +708,25 @@ export function createTableEditor({
       const targetList = Array.isArray(tableList) ? tableList : [];
 
       for (const row of rows) {
-        if (!row || !row.id || !row.config) continue;
+        if (!row || !row.id || !row.geometry) continue;
         const idx = targetList.findIndex(t => t.id === row.id);
         if (idx >= 0) {
-          targetList[idx] = { ...targetList[idx], ...row.config, _hasSavedMod: true };
+          targetList[idx].geometry = row.geometry;
+          targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);
+          targetList[idx]._hasSavedMod = true;
         } else {
-          targetList.push({ ...row.config, _isCustom: true, _hasSavedMod: true });
+          const base = targetList.find(t => t.id === row.baseTableId) || targetList[0];
+          if (!base) continue;
+          const clone = JSON.parse(JSON.stringify(base));
+          clone.id = row.id;
+          clone.name = row.name || 'CUSTOM TABLE';
+          clone.manufacturer = 'CUSTOM SQLITE';
+          clone.description = row.description || `Custom mod based on ${base.name}.`;
+          clone.geometry = row.geometry;
+          clone.hideBgArt = Boolean(row.geometry._hideBgArt);
+          clone._isCustom = true;
+          clone._baseTableId = row.baseTableId || base.id;
+          targetList.push(clone);
         }
       }
       if (onTablesChanged) onTablesChanged();
@@ -711,13 +736,14 @@ export function createTableEditor({
     }
   }
 
+  // Save current table geometry (+ hideBgArt flag) to server.py SQLite API
   async function saveToServer(targetId, targetName, isCustom = false) {
     const t = resolveTable();
     if (!t) return;
-    const payload = JSON.parse(JSON.stringify(t));
-    payload.id = targetId;
-    payload.name = targetName;
-    payload._isCustom = isCustom;
+
+    const geomPayload = JSON.parse(JSON.stringify(t.geometry));
+    geomPayload._hideBgArt = Boolean(t.hideBgArt);
+    const baseTableId = t._baseTableId || t.id;
 
     try {
       const resp = await fetch('/api/tables', {
@@ -725,13 +751,35 @@ export function createTableEditor({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: targetId,
+          baseTableId,
           name: targetName,
-          base_id: t.id,
-          is_custom: isCustom,
-          config: payload
+          description: isCustom ? `Custom table based on ${t.name} (SQLite).` : (t.description || ''),
+          geometry: geomPayload
         })
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${resp.status}`);
+      }
+
+      if (isCustom && Array.isArray(tables)) {
+        const existingIdx = tables.findIndex(x => x.id === targetId);
+        const clone = JSON.parse(JSON.stringify(t));
+        clone.id = targetId;
+        clone.name = targetName;
+        clone.manufacturer = 'CUSTOM SQLITE';
+        clone.description = `Custom table based on ${t.name} (SQLite).`;
+        clone.geometry = geomPayload;
+        clone.hideBgArt = Boolean(t.hideBgArt);
+        clone._isCustom = true;
+        clone._baseTableId = baseTableId;
+        if (existingIdx >= 0) tables[existingIdx] = clone;
+        else tables.push(clone);
+        if (typeof onSelectTable === 'function') onSelectTable(targetId);
+      } else if (typeof onReloadTable === 'function') {
+        t._hasSavedMod = true;
+      }
+
       audio.playWinChime();
       backglass.setStatus(`💾 SAVED "${targetName}" TO PERSISTENT SQLITE!`);
       if (onTablesChanged) await onTablesChanged(targetId);
@@ -751,6 +799,14 @@ export function createTableEditor({
       backglass.setStatus(`RESET ERROR: ${err.message}`);
     }
   }
+
+  // Register global input & overlay hooks expected by input.js and renderer.js
+  window.__tableEditorInput = {
+    onDown: (pt) => onPointerDown(pt),
+    onMove: (pt) => onPointerMove(pt),
+    onUp: () => onPointerUp()
+  };
+  window.__tableEditorOverlay = (ctx) => drawOverlay(ctx);
 
   // Bind toolbar & inspector buttons
   if (toggleBtn) toggleBtn.addEventListener('click', () => toggle());
