@@ -383,6 +383,57 @@
         </div>
       </div>
 
+      <!-- Visual Table Editor Toolbar (v3.1.0 Workbench) -->
+      <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-lg shrink-0">
+        <!-- Row 1: Placement & Selection Tools -->
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <div class="flex flex-wrap items-center gap-1">
+            <button data-edtool="move" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-cyan-400 text-stone-950">✋ MOVE</button>
+            <button data-edtool="addRedPin" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-rose-300 border border-rose-500/50">🔴 +PIN</button>
+            <button data-edtool="addYellowPin" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-300 border border-amber-500/50">🟡 +PIN</button>
+            <button data-edtool="addPop" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-orange-300 border border-orange-500/50">💥 +POP</button>
+            <button data-edtool="addSling" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-red-300 border border-red-400/50">📐 +SLING</button>
+            <button data-edtool="addWall" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-sky-300 border border-sky-500/50">📏 +LINE</button>
+            <button data-edtool="delete" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-red-300 border border-red-500/50">🗑️ DEL</button>
+            <button data-edtool="dropBall" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-emerald-300 border border-emerald-500/50">🎱 BALL</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="edToggleBgArt" title="Remove or restore painted background drawings"
+              class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-purple-200 border border-purple-400/60 hover:brightness-110">🎨 BG ART: ON</button>
+            <button id="edSaveBtn" class="px-2.5 py-1 rounded text-[11px] font-oswald font-bold bg-emerald-500 text-stone-950 hover:brightness-110">💾 SAVE</button>
+            <button id="edSaveAsBtn" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-amber-400 text-stone-950 hover:brightness-110">SAVE AS</button>
+            <button id="edResetBtn" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-700 text-amber-100 hover:brightness-110">↺ RESET</button>
+          </div>
+        </div>
+
+        <!-- Row 2: Selected Part Inspector (Duplicate, Shrink/Grow, Hit & Lit Values) -->
+        <div id="edInspectorRow" class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-cyan-500/30 text-[11px] font-oswald">
+          <div class="flex items-center gap-1">
+            <span id="edSelLabel" class="text-cyan-300 tracking-wider px-1">SELECT A PART</span>
+            <button id="edDupBtn" disabled title="Duplicate selected part"
+              class="px-2 py-0.5 rounded bg-stone-800 text-cyan-200 border border-cyan-500/50 disabled:opacity-35 hover:brightness-110">📋 DUP</button>
+            <button id="edShrinkBtn" disabled title="Shrink selected part"
+              class="px-2 py-0.5 rounded bg-stone-800 text-amber-200 border border-amber-500/50 disabled:opacity-35 hover:brightness-110">➖ SHRINK</button>
+            <button id="edGrowBtn" disabled title="Grow selected part"
+              class="px-2 py-0.5 rounded bg-stone-800 text-amber-200 border border-amber-500/50 disabled:opacity-35 hover:brightness-110">➕ GROW</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label class="flex items-center gap-1 text-amber-200">
+              <span>HIT:</span>
+              <input id="edHitPts" type="number" min="0" max="50000" step="10" disabled
+                class="w-16 px-1.5 py-0.5 rounded bg-stone-900 border border-amber-500/50 text-amber-100 font-mono-retro text-xs disabled:opacity-35" />
+            </label>
+            <label class="flex items-center gap-1 text-emerald-200">
+              <span>LIT:</span>
+              <input id="edLitPts" type="number" min="0" max="50000" step="50" disabled
+                class="w-16 px-1.5 py-0.5 rounded bg-stone-900 border border-emerald-500/50 text-emerald-100 font-mono-retro text-xs disabled:opacity-35" />
+            </label>
+            <button id="edToggleLitBtn" disabled title="Toggle Lit lamp state on selected part"
+              class="px-2 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110">💡 LIT: OFF</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Dedicated Flipper Bar (Auto-shown on Flipper tables) -->
       <div id="flipperBar" class="hidden grid-cols-2 gap-2 shrink-0">
         <button id="btnFlipLeft" title="Left Flipper (Z or Left Shift)"

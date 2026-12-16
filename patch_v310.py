@@ -92,33 +92,81 @@ EDITOR_BAR_HTML = r"""
       </div>
 """
 
+SAVE_TABLE_MODAL_HTML = r"""
+  <!-- MODAL: SAVE CUSTOM TABLE TO SQLITE -->
+  <div id="saveTableModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-cyan-400 p-5 shadow-2xl text-amber-50">
+      <div class="flex items-center justify-between border-b border-cyan-500/40 pb-2.5 mb-3">
+        <h2 class="font-oswald text-lg tracking-wider text-cyan-300">💾 SAVE CUSTOM TABLE</h2>
+        <button id="closeSaveTableBtn" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-cyan-200 font-bold text-sm">✕</button>
+      </div>
+      <label class="block text-xs font-oswald tracking-wider text-amber-200 mb-1.5">NEW TABLE NAME</label>
+      <input id="saveTableNameInput" type="text" maxlength="32"
+        class="w-full px-3 py-2 rounded-lg bg-stone-950 border border-cyan-500/60 text-amber-100 font-oswald tracking-wider text-sm mb-4" />
+      <div class="flex justify-end gap-2">
+        <button id="cancelSaveTableBtn" class="px-3 py-1.5 rounded bg-stone-800 text-stone-300 font-oswald text-xs">CANCEL</button>
+        <button id="confirmSaveTableBtn" class="retro-btn px-4 py-1.5 text-xs bg-gradient-to-b from-cyan-300 to-cyan-500 text-stone-950 border border-cyan-100">SAVE TO SQLITE</button>
+      </div>
+    </div>
+  </div>
+"""
+
 
 def patch_index_html() -> None:
     html = read_text("index.html")
     html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.0", html)
     html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.0", html)
 
-    if 'id="tableEditorBar"' in html:
-        new_html, count = re.subn(
-            r"<!-- Visual Table Editor Toolbar[\s\S]*?<div id=\"tableEditorBar\"[\s\S]*?id=\"edResetBtn\"[\s\S]*?</div>\s*</div>",
-            EDITOR_BAR_HTML.strip(),
-            html,
-            count=1,
+    # 1. Ensure 🛠️ EDIT toggle button exists next to 🔧 TEST
+    if 'id="btnEditMode"' not in html and 'id="btnTestMode"' in html:
+        edit_btn = (
+            '          <button id="btnEditMode" title="Open Visual Table Editor (SQLite)"\n'
+            '            class="px-2 py-1 rounded-md bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 font-oswald font-bold text-[11px] border border-white shadow hover:brightness-105 active:translate-y-px">\n'
+            '            🛠️ EDIT\n'
+            '          </button>\n'
         )
-        if count == 0:
-            # Fallback if already v3.1.0
-            new_html, count = re.subn(
-                r"<!-- Visual Table Editor Toolbar[\s\S]*?<div id=\"edInspectorRow\"[\s\S]*?</div>\s*</div>\s*</div>",
-                EDITOR_BAR_HTML.strip(),
-                html,
-                count=1,
-            )
+        html = html.replace('<button id="btnTestMode"', edit_btn + '          <button id="btnTestMode"', 1)
+
+    # 2. Replace existing editor toolbar OR insert it cleanly right before #flipperBar / after #playfieldWrapper
+    replaced = False
+    for pattern in [
+        r"<!-- Visual Table Editor Toolbar[\s\S]*?<div id=\"edInspectorRow\"[\s\S]*?</div>\s*</div>\s*</div>",
+        r"<!-- Visual Table Editor Toolbar[\s\S]*?<div id=\"tableEditorBar\"[\s\S]*?id=\"edResetBtn\"[\s\S]*?</div>\s*</div>",
+        r"<div id=\"tableEditorBar\"[\s\S]*?id=\"edResetBtn\"[\s\S]*?</div>\s*</div>",
+    ]:
+        new_html, count = re.subn(pattern, EDITOR_BAR_HTML.strip(), html, count=1)
         if count:
             html = new_html
+            replaced = True
+            break
+
+    if not replaced:
+        if 'id="flipperBar"' in html:
+            html = html.replace(
+                '<!-- Dedicated Flipper Bar',
+                EDITOR_BAR_HTML.strip() + '\n\n      <!-- Dedicated Flipper Bar',
+                1,
+            )
+            if 'id="tableEditorBar"' not in html:
+                html = html.replace(
+                    '<div id="flipperBar"',
+                    EDITOR_BAR_HTML.strip() + '\n\n      <div id="flipperBar"',
+                    1,
+                )
+            print("  [OK] Inserted #tableEditorBar above #flipperBar in index.html")
+        elif 'id="playfieldCanvas"></canvas>' in html:
+            html = html.replace(
+                '<canvas id="playfieldCanvas"></canvas>\n      </div>',
+                '<canvas id="playfieldCanvas"></canvas>\n      </div>\n\n' + EDITOR_BAR_HTML.strip(),
+                1,
+            )
+            print("  [OK] Inserted #tableEditorBar below #playfieldWrapper in index.html")
         else:
-            print("  [WARN] Could not replace #tableEditorBar in index.html", file=sys.stderr)
-    else:
-        print("  [WARN] #tableEditorBar not found in index.html — make sure v3.0.0 was applied first.", file=sys.stderr)
+            print("  [WARN] Could not locate insertion anchor for #tableEditorBar in index.html", file=sys.stderr)
+
+    # 3. Ensure Save Custom Table modal exists
+    if 'id="saveTableModal"' not in html and '<script type="module"' in html:
+        html = html.replace('<script type="module"', SAVE_TABLE_MODAL_HTML.strip() + '\n\n  <script type="module"', 1)
 
     write_text("index.html", html)
 
