@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bally 1955 — MAGIC LINES Vintage Bingo Pinball</title>
+  <title>Bally Vintage Bingo Pinball</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.3" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.4.0" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -106,7 +106,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.3.3
+              v1.4.0
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -118,7 +118,8 @@
           </div>
 
           <div class="bingo-frame rounded-xl p-1.5 sm:p-2">
-            <div class="grid grid-cols-5 gap-1.5 mb-1 text-center font-oswald text-[10px] sm:text-[11px] font-bold tracking-wider">
+            <!-- Header for Magic Lines -->
+            <div id="magicLinesHeader" class="grid grid-cols-5 gap-1.5 mb-1 text-center font-oswald text-[10px] sm:text-[11px] font-bold tracking-wider">
               <div class="flex flex-col items-center">
                 <span id="colDir0" class="w-full py-0.5 rounded bg-slate-900/80 border border-slate-500/60 text-teal-200 text-[9px] leading-none">UP</span>
                 <span class="text-amber-300 mt-0.5">1ST</span>
@@ -137,6 +138,13 @@
               <div class="flex flex-col items-center justify-end">
                 <span class="text-teal-200/80 mt-auto">5TH</span>
               </div>
+            </div>
+
+            <!-- Header for Magic Squares -->
+            <div id="magicSquaresHeader" class="hidden grid grid-cols-5 gap-1.5 mb-1 text-center font-oswald text-[10px] font-bold tracking-wider">
+              <div class="col-span-2 py-0.5 rounded bg-amber-950/70 border border-amber-400/60 text-amber-300">SQ A / C ↻</div>
+              <div class="col-span-1 py-0.5 rounded bg-slate-900/80 border border-slate-400/60 text-slate-200">FIXED</div>
+              <div class="col-span-2 py-0.5 rounded bg-sky-950/70 border border-sky-400/60 text-sky-300">SQ B / D ↻</div>
             </div>
 
             <div id="bingoGrid" class="grid grid-cols-5 gap-1.5"></div>
@@ -235,7 +243,7 @@
         </div>
 
         <div id="statusTicker" class="w-full rounded-md bg-stone-950/95 border border-amber-400/75 px-2.5 py-1.5 text-center font-oswald text-xs sm:text-[13px] tracking-wider text-amber-200 leading-snug">
-          NEW GAME! PRESS BET / ADVANCE (1 CR) FOR MAGIC LINES &amp; ODDS, OR SHOOT!
+          NEW GAME! PRESS BET / ADVANCE (1 CR) FOR FEATURES &amp; ODDS, OR SHOOT!
         </div>
 
         <div class="grid grid-cols-4 gap-1.5">
@@ -281,6 +289,7 @@
             class="retro-btn px-2.5 py-2 text-xs bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 border border-white">R →</button>
         </div>
 
+        <!-- Apron Controls for Magic Lines -->
         <div id="magicKnobsTray" class="flex items-center gap-2 bg-stone-800/90 border border-stone-500/70 rounded-lg px-2 py-1 shadow-inner">
           <div class="flex flex-col items-center">
             <span class="font-oswald text-[9px] text-amber-300 tracking-wider leading-none mb-1">1ST LINE</span>
@@ -303,6 +312,18 @@
               <button id="knob2Down" disabled class="chrome-knob-btn rounded px-2 py-0.5 text-[11px] font-bold">▼</button>
             </div>
           </div>
+        </div>
+
+        <!-- Apron Controls for Magic Squares (4 Clockwise Corner Buttons) -->
+        <div id="magicSquaresTray" class="hidden items-center gap-1.5 bg-stone-800/90 border border-stone-500/70 rounded-lg px-2 py-1 shadow-inner">
+          <button id="sq0Btn" disabled title="Rotate Top-Left Square A Clockwise"
+            class="chrome-knob-btn rounded px-2 py-1 text-[11px] font-oswald font-bold">A ↻</button>
+          <button id="sq1Btn" disabled title="Rotate Top-Right Square B Clockwise"
+            class="chrome-knob-btn rounded px-2 py-1 text-[11px] font-oswald font-bold">B ↻</button>
+          <button id="sq2Btn" disabled title="Rotate Bottom-Left Square C Clockwise"
+            class="chrome-knob-btn rounded px-2 py-1 text-[11px] font-oswald font-bold">C ↻</button>
+          <button id="sq3Btn" disabled title="Rotate Bottom-Right Square D Clockwise"
+            class="chrome-knob-btn rounded px-2 py-1 text-[11px] font-oswald font-bold">D ↻</button>
         </div>
 
         <button id="btnLaunch"
@@ -332,7 +353,6 @@
         <button id="closeSettingsBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 font-bold text-sm">✕</button>
       </div>
 
-      <!-- Cabinet Pitch -->
       <div class="mb-4">
         <div class="flex justify-between items-center text-xs font-oswald tracking-wider mb-1.5">
           <span class="text-amber-200">CABINET PITCH (DOWNHILL SLOPE)</span>
@@ -351,7 +371,6 @@
         </div>
       </div>
 
-      <!-- Upper-Left Arch Adjustable Rubber Stopper -->
       <div class="mb-4 border-t border-amber-500/30 pt-3">
         <div class="flex justify-between items-center text-xs font-oswald tracking-wider mb-1">
           <span class="text-amber-200">UPPER-LEFT RUBBER STOPPER (SCREW TENSION)</span>
@@ -366,7 +385,6 @@
         </div>
       </div>
 
-      <!-- Machine Operator Switches -->
       <div class="space-y-2.5 border-t border-amber-500/30 pt-3 text-sm">
         <label class="flex items-center justify-between gap-3 cursor-pointer">
           <span>Stop Betting When All Features Maxed</span>
@@ -391,8 +409,8 @@
     <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[#fbf3de] text-stone-900 border-4 border-[#8f241e] p-5 shadow-2xl">
       <div class="flex items-center justify-between border-b-2 border-[#8f241e]/30 pb-2.5 mb-3">
         <div>
-          <div class="font-oswald text-xs tracking-widest text-[#8f241e] font-bold">BALLY 1955 INSTRUCTION CARD</div>
-          <h2 class="font-serif-retro text-2xl font-black text-stone-900">MAGIC LINES — How to Play</h2>
+          <div class="font-oswald text-xs tracking-widest text-[#8f241e] font-bold">BALLY VINTAGE INSTRUCTION CARD</div>
+          <h2 class="font-serif-retro text-2xl font-black text-stone-900">How to Play</h2>
         </div>
         <button id="closeHelpBtn" class="px-3 py-1 rounded bg-[#8f241e] text-amber-50 font-bold text-sm hover:brightness-110">✕</button>
       </div>
@@ -400,11 +418,11 @@
       <div class="space-y-3 text-sm leading-relaxed">
         <div id="ruleSectionMagic" class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
           <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">1. BET &amp; ADVANCE (BEFORE BALL 1)</h3>
-          <p class="mt-1">Press <strong>BET / ADVANCE (1 CR)</strong> before shooting your first ball to step the internal relay. Each credit can randomly raise your <strong>Odds (1X–5X)</strong>, light <strong>MAGIC LINES</strong> (Before 4th or Before 5th Ball), and light the <strong>★ SPOTS 25</strong> / <strong>★ SPOTS 10</strong> stars.</p>
+          <p class="mt-1">Press <strong>BET / ADVANCE (1 CR)</strong> before shooting your first ball to step the internal relay. Each credit can raise your <strong>Odds (1X–5X)</strong>, light <strong>MAGIC LINES / MAGIC SQUARES</strong> (Before 4th or Before 5th Ball), and light the <strong>★ SPOTS 25</strong> / <strong>★ SPOTS 10</strong> stars.</p>
         </div>
         <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
-          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">2. WHAT "TURN KNOBS NOW" (MAGIC LINES) DOES</h3>
-          <p class="mt-1">When <strong>MAGIC LINES</strong> is lit, use the three silver <strong>1ST / 2ND / 3RD LINE ▲ / ▼</strong> knobs on the front apron to slide those columns of the 5×5 Bingo Card up or down and line up <strong>3, 4, or 5 lit numbers in a row</strong>! Every winning horizontal, vertical, and diagonal line adds together.</p>
+          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">2. MAGIC LINES vs. MAGIC SQUARES</h3>
+          <p class="mt-1">On <strong>Magic Lines (1955)</strong>, slide columns 1–3 up/down. On <strong>Magic Squares (1957)</strong>, the center cross is fixed with <strong>#16</strong> always dead center, and you rotate the four 2×2 corner squares (<strong>A, B, C, D</strong>) clockwise! Every winning horizontal, vertical, and diagonal line adds together.</p>
         </div>
         <div id="ruleSectionStars" class="p-3 rounded-lg bg-red-50 border-2 border-[#b81d18]/40">
           <h3 class="font-oswald font-bold text-base text-[#b81d18] tracking-wide">3. WHAT "★ SPOTS 25" &amp; "★ SPOTS 10" DO</h3>
@@ -412,7 +430,7 @@
         </div>
         <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
           <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">4. OPERATOR TEST MODE (🔧 TEST)</h3>
-          <p class="mt-1">Press <strong>🔧 TEST</strong> in the marquee to take the playfield glass off: click any empty hole to drop a ball, click an occupied hole to pick up and move a ball to another hole, and test payouts or Magic Lines combinations anytime!</p>
+          <p class="mt-1">Press <strong>🔧 TEST</strong> in the marquee to take the playfield glass off: click any empty hole to drop a ball, click an occupied hole to pick up and move a ball to another hole, and test payouts or Magic Squares/Lines combinations anytime!</p>
         </div>
       </div>
 
@@ -424,6 +442,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.3.3"></script>
+  <script type="module" src="./js/main.js?v=1.4.0"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import {
   getCellNumber,
+  getMagicSquareInfo,
   evaluateWins,
   areKnobsUnlocked,
   isAllMaxed
@@ -17,6 +18,7 @@ const BET_SCAN_IDS = [
   'lampSpot25', 'lampSpot10'
 ];
 const EXTRA_SCAN_IDS = ['lampExtra1', 'lampExtra2', 'lampExtra3'];
+const SQ_NAMES = ['A', 'B', 'C', 'D'];
 
 export function createBackglassUI({ state, getTable, audio, physics, onStartNewGame }) {
   let creditAnimTimer = null;
@@ -116,6 +118,23 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         panel.style.backgroundImage = '';
       }
     }
+
+    const isSq = Boolean(table.features?.magicSquares);
+    const linesHdr = document.getElementById('magicLinesHeader');
+    const sqHdr = document.getElementById('magicSquaresHeader');
+    const linesTray = document.getElementById('magicKnobsTray');
+    const sqTray = document.getElementById('magicSquaresTray');
+
+    if (linesHdr) linesHdr.classList.toggle('hidden', isSq);
+    if (sqHdr) sqHdr.classList.toggle('hidden', !isSq);
+    if (linesTray) {
+      linesTray.classList.toggle('hidden', isSq);
+      linesTray.classList.toggle('flex', !isSq);
+    }
+    if (sqTray) {
+      sqTray.classList.toggle('hidden', !isSq);
+      sqTray.classList.toggle('flex', isSq);
+    }
   }
 
   function openModal(id, focusSectionId = null) {
@@ -157,18 +176,46 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
   function updateUI() {
     const table = getTable();
+    const isSq = Boolean(table.features?.magicSquares);
+    const knobsOk = areKnobsUnlocked(state, table);
+
     const grid = document.getElementById('bingoGrid');
     grid.innerHTML = '';
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
-        const num = getCellNumber(state, r, c);
+        const num = getCellNumber(state, r, c, table);
         const cell = document.createElement('div');
         cell.className = 'bingo-cell text-lg sm:text-2xl';
-        if (c < 3 && table.features.magicLines) cell.classList.add('magic-col');
+
+        if (isSq) {
+          const sqInfo = getMagicSquareInfo(r, c);
+          if (sqInfo) {
+            cell.classList.add(`magic-sq-${sqInfo.sq}`);
+            if (knobsOk) {
+              cell.classList.add('sq-clickable');
+              cell.title = `Click to rotate Square ${SQ_NAMES[sqInfo.sq]} clockwise`;
+              cell.addEventListener('click', () => rotateMagicSquare(sqInfo.sq));
+            }
+          } else {
+            cell.classList.add('fixed-cross');
+            if (r === 2 && c === 2) cell.classList.add('center-16');
+          }
+        } else if (c < 3 && table.features.magicLines) {
+          cell.classList.add('magic-col');
+        }
+
         if (!state.tilted && state.litNumbers.has(num)) cell.classList.add('lit');
         if (!state.tilted && state.winCells.has(`${r},${c}`)) cell.classList.add('win-line');
         if (!state.tilted && state.lastLitNumber === num) cell.classList.add('last-drop');
         cell.textContent = num;
+
+        // Add subtle A/B/C/D corner tag on the outer corner of each 2x2 Magic Square
+        if (isSq) {
+          if (r === 0 && c === 0) cell.insertAdjacentHTML('beforeend', '<span class="sq-tag text-amber-300">A</span>');
+          if (r === 0 && c === 4) cell.insertAdjacentHTML('beforeend', '<span class="sq-tag text-sky-300">B</span>');
+          if (r === 4 && c === 0) cell.insertAdjacentHTML('beforeend', '<span class="sq-tag text-emerald-300">C</span>');
+          if (r === 4 && c === 4) cell.insertAdjacentHTML('beforeend', '<span class="sq-tag text-rose-300">D</span>');
+        }
         grid.appendChild(cell);
       }
     }
@@ -179,7 +226,6 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (el) el.textContent = dirLabels[state.colOffsets[c]];
     }
 
-    // Glass-Off Test Mode button styling
     const btnTest = document.getElementById('btnTestMode');
     if (btnTest) {
       btnTest.textContent = state.testMode ? '🔧 GLASS OFF' : '🔧 TEST';
@@ -188,15 +234,23 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         : 'px-2 py-1 rounded-md bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 font-oswald font-bold text-[11px] border border-white shadow hover:brightness-105 active:translate-y-px';
     }
 
-    const knobsOk = areKnobsUnlocked(state, table);
-    document.getElementById('lampMagicLines').classList.toggle('lamp-amber-lit', !state.tilted && state.magicLinesLevel > 0);
+    const lampMagic = document.getElementById('lampMagicLines');
+    const lampTurn = document.getElementById('lampTurnKnobs');
+    if (lampMagic) lampMagic.textContent = isSq ? 'MAGIC SQUARES' : 'MAGIC LINES';
+    if (lampTurn) lampTurn.textContent = isSq ? 'ROTATE SQUARES NOW' : 'TURN KNOBS NOW';
+
+    lampMagic.classList.toggle('lamp-amber-lit', !state.tilted && state.magicLinesLevel > 0);
     document.getElementById('lampBefore4th').classList.toggle('lamp-red-lit', !state.tilted && state.magicLinesLevel >= 1);
     document.getElementById('lampBefore5th').classList.toggle('lamp-red-lit', !state.tilted && state.magicLinesLevel >= 2);
-    document.getElementById('lampTurnKnobs').classList.toggle('lamp-green-lit', knobsOk);
+    lampTurn.classList.toggle('lamp-green-lit', knobsOk);
 
     for (let c = 0; c < 3; c++) {
       document.getElementById(`knob${c}Up`).disabled = !knobsOk;
       document.getElementById(`knob${c}Down`).disabled = !knobsOk;
+    }
+    for (let s = 0; s < 4; s++) {
+      const sqBtn = document.getElementById(`sq${s}Btn`);
+      if (sqBtn) sqBtn.disabled = !knobsOk;
     }
 
     const mult = table.oddsSteps[state.oddsIndex];
@@ -238,6 +292,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
   function handleBetAdvance() {
     const table = getTable();
+    const isSq = Boolean(table.features?.magicSquares);
+    const featureLabel = isSq ? 'MAGIC SQUARES' : 'MAGIC LINES';
     audio.ensureContext();
     flushPendingBetFlash();
 
@@ -274,7 +330,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const upgrades = [];
     if (state.oddsIndex < table.oddsSteps.length - 1) upgrades.push('odds');
-    if (table.features.magicLines && state.magicLinesLevel < 2) upgrades.push('magic');
+    if ((table.features.magicLines || table.features.magicSquares) && state.magicLinesLevel < 2) upgrades.push('magic');
     if (!state.spot25Lit) upgrades.push('spot25');
     if (!state.spot10Lit) upgrades.push('spot10');
 
@@ -317,8 +373,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
           : ['lampMagicLines', 'lampBefore5th', 'lampTurnKnobs'];
         dingPitch = state.magicLinesLevel === 1 ? 1.08 : 1.18;
         setStatus(state.magicLinesLevel === 1
-          ? 'MAGIC LINES LIT! TURN KNOBS BEFORE 4TH BALL!'
-          : 'MAGIC LINES UPGRADED! TURN KNOBS BEFORE 5TH BALL!');
+          ? `${featureLabel} LIT! ADJUST BEFORE 4TH BALL!`
+          : `${featureLabel} UPGRADED! ADJUST BEFORE 5TH BALL!`);
       } else if (pick === 'spot25') {
         state.spot25Lit = true;
         awardLampIds = ['lampSpot25'];
@@ -454,6 +510,15 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     updateUI();
   }
 
+  function rotateMagicSquare(sqIndex) {
+    const table = getTable();
+    if (!table.features?.magicSquares || !areKnobsUnlocked(state, table)) return;
+    state.squareRotations[sqIndex] = (state.squareRotations[sqIndex] + 1) % 4;
+    audio.playKnobSlide();
+    evaluateWins(state, table);
+    updateUI();
+  }
+
   return {
     initCreditWheels,
     animateCreditsTo,
@@ -468,6 +533,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     handleBetAdvance,
     handleExtraBall,
     collectWin,
-    slideMagicColumn
+    slideMagicColumn,
+    rotateMagicSquare
   };
 }

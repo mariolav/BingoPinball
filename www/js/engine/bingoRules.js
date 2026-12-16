@@ -1,3 +1,23 @@
+// Four 2x2 corner squares in clockwise order: [top-left, top-right, bottom-right, bottom-left]
+export const MAGIC_SQUARE_CELLS = [
+  [[0, 0], [0, 1], [1, 1], [1, 0]], // Square A (Top-Left)
+  [[0, 3], [0, 4], [1, 4], [1, 3]], // Square B (Top-Right)
+  [[3, 0], [3, 1], [4, 1], [4, 0]], // Square C (Bottom-Left)
+  [[3, 3], [3, 4], [4, 4], [4, 3]]  // Square D (Bottom-Right)
+];
+
+export function getMagicSquareInfo(r, c) {
+  for (let sq = 0; sq < MAGIC_SQUARE_CELLS.length; sq++) {
+    const ring = MAGIC_SQUARE_CELLS[sq];
+    for (let pos = 0; pos < 4; pos++) {
+      if (ring[pos][0] === r && ring[pos][1] === c) {
+        return { sq, pos };
+      }
+    }
+  }
+  return null; // Fixed center cross (row 2 or col 2)
+}
+
 export function createGameState() {
   return {
     credits: 15,
@@ -16,36 +36,58 @@ export function createGameState() {
     winCells: new Set(),
     currentWin: 0,
     colOffsets: [0, 0, 0],
+    squareRotations: [0, 0, 0, 0], // Clockwise steps (0..3) for Magic Squares A, B, C, D
     cardCols: [[], [], [], [], []],
     phase: 'BETTING',
     currentBallShot: false,
     tilted: false,
     tiltMeter: 0,
     inclinationDeg: 0.7,
-    leftArchRubber: 0.90,     // 0.0 (tight/bouncy) .. 1.0 (loose/soft billiard rebound)
-    testMode: false,          // "Glass Off" operator test mode
-    heldBall: false,          // True when user picked up a ball from a hole in test mode
+    leftArchRubber: 0.90,
+    testMode: false,
+    heldBall: false,
     stopWhenMaxed: true,
     freePlay: false
   };
 }
 
-export function generateBingoCard(state) {
-  const nums = Array.from({ length: 25 }, (_, i) => i + 1);
+export function generateBingoCard(state, table = null) {
+  const fixedCenter = table?.features?.fixedCenterNum || null;
+  const nums = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => n !== fixedCenter);
   for (let i = nums.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [nums[i], nums[j]] = [nums[j], nums[i]];
   }
+
   state.cardCols = [[], [], [], [], []];
+  let idx = 0;
   for (let c = 0; c < 5; c++) {
     for (let r = 0; r < 5; r++) {
-      state.cardCols[c].push(nums[c * 5 + r]);
+      if (fixedCenter && c === 2 && r === 2) {
+        state.cardCols[c].push(fixedCenter);
+      } else {
+        state.cardCols[c].push(nums[idx++]);
+      }
     }
   }
   state.colOffsets = [0, 0, 0];
+  state.squareRotations = [0, 0, 0, 0];
 }
 
-export function getCellNumber(state, r, c) {
+export function getCellNumber(state, r, c, table = null) {
+  if (table?.features?.magicSquares) {
+    const info = getMagicSquareInfo(r, c);
+    if (!info) {
+      // Fixed center cross (including #16 at [2,2])
+      return state.cardCols[c][r];
+    }
+    const rot = state.squareRotations[info.sq] || 0;
+    const origPos = ((info.pos - rot) % 4 + 4) % 4;
+    const [origR, origC] = MAGIC_SQUARE_CELLS[info.sq][origPos];
+    return state.cardCols[origC][origR];
+  }
+
+  // Default: Magic Lines column slide (cols 0, 1, 2)
   const off = c < 3 ? state.colOffsets[c] : 0;
   const idx = ((r - off) % 5 + 5) % 5;
   return state.cardCols[c][idx];
@@ -71,7 +113,7 @@ export function evaluateWins(state, table) {
     let run = [];
     for (let i = 0; i < line.length; i++) {
       const [r, c] = line[i];
-      const num = getCellNumber(state, r, c);
+      const num = getCellNumber(state, r, c, table);
       if (state.litNumbers.has(num)) {
         run.push(`${r},${c}`);
       } else {
@@ -92,8 +134,8 @@ export function evaluateWins(state, table) {
 }
 
 export function areKnobsUnlocked(state, table) {
-  if (!table.features.magicLines) return false;
-  if (state.testMode) return true; // Always allow sliding columns in Glass-Off Test Mode
+  if (!table.features.magicLines && !table.features.magicSquares) return false;
+  if (state.testMode) return true;
   if (state.tilted || state.magicLinesLevel === 0) return false;
   if (state.phase === 'PAYING') return false;
   if (state.magicLinesLevel === 1) return state.ballsShot < 4;
@@ -103,7 +145,8 @@ export function areKnobsUnlocked(state, table) {
 
 export function isAllMaxed(state, table) {
   const oddsMax = state.oddsIndex >= table.oddsSteps.length - 1;
-  const magicMax = !table.features.magicLines || state.magicLinesLevel >= 2;
+  const hasMagic = Boolean(table.features.magicLines || table.features.magicSquares);
+  const magicMax = !hasMagic || state.magicLinesLevel >= 2;
   const starsMax = state.spot25Lit && state.spot10Lit;
   return oddsMax && magicMax && starsMax;
 }

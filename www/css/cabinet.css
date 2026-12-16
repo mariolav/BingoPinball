@@ -202,19 +202,46 @@ html, body {
   border-color: #d9a843;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(217, 168, 67, 0.25);
 }
+
+/* Magic Squares 4 rotating corner 2x2 groups + fixed center cross */
+.bingo-cell.magic-sq-0 { border-color: #f5b942; background: linear-gradient(180deg, #3c3420 0%, #241f12 100%); }
+.bingo-cell.magic-sq-1 { border-color: #53c9ff; background: linear-gradient(180deg, #1d394f 0%, #122436 100%); }
+.bingo-cell.magic-sq-2 { border-color: #59e38c; background: linear-gradient(180deg, #1d3f2e 0%, #11291d 100%); }
+.bingo-cell.magic-sq-3 { border-color: #ff7a8a; background: linear-gradient(180deg, #47212b 0%, #2b1219 100%); }
+.bingo-cell.sq-clickable { cursor: pointer; }
+.bingo-cell.sq-clickable:hover { filter: brightness(1.18); }
+.bingo-cell.fixed-cross {
+  border-color: #9ba8bd;
+  background: linear-gradient(180deg, #22293d 0%, #131826 100%);
+}
+.bingo-cell.center-16 {
+  border: 2px solid #f2cf78;
+  box-shadow: inset 0 0 10px rgba(242, 207, 120, 0.35);
+}
+.sq-tag {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 700;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
 .bingo-cell.lit {
-  background: radial-gradient(circle at 50% 42%, #fff8c8 0%, #ffd24c 52%, #e08d16 100%);
-  border-color: #fff2b0;
-  color: #2c1004;
+  background: radial-gradient(circle at 50% 42%, #fff8c8 0%, #ffd24c 52%, #e08d16 100%) !important;
+  border-color: #fff2b0 !important;
+  color: #2c1004 !important;
   box-shadow:
     0 0 14px rgba(255, 206, 72, 0.85),
     inset 0 0 8px rgba(255, 255, 255, 0.75);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .bingo-cell.win-line {
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #ffef6b 45%, #ff5722 100%);
-  border-color: #ffffff;
-  color: #210702;
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #ffef6b 45%, #ff5722 100%) !important;
+  border-color: #ffffff !important;
+  color: #210702 !important;
   box-shadow:
     0 0 18px rgba(255, 118, 42, 0.95),
     inset 0 0 10px rgba(255, 255, 255, 0.9);
@@ -225,7 +252,7 @@ html, body {
   50% { box-shadow: 0 0 24px rgba(255, 255, 255, 1), 0 0 34px rgba(255, 65, 45, 1), inset 0 0 14px #ffffff; }
 }
 .bingo-cell.last-drop {
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fffbe0 48%, #ffd859 100%);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fffbe0 48%, #ffd859 100%) !important;
   border: 2.5px solid #ff2e22 !important;
   color: #8f0a06 !important;
   z-index: 5;

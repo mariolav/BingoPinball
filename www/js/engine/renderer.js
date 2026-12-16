@@ -24,6 +24,245 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     targetCtx.closePath();
   }
 
+  function drawStarlightArtwork(g) {
+    // Upper Midnight Sky Gradient
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 200);
+    skyGrad.addColorStop(0, '#0f1c47');
+    skyGrad.addColorStop(0.55, '#253b80');
+    skyGrad.addColorStop(1, '#c94c5c');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, 205);
+
+    // Golden Art-Deco Sunburst Rays
+    sctx.save();
+    sctx.translate(214, 150);
+    for (let i = 0; i < 20; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 130, 0.14)' : 'rgba(12, 20, 56, 0.18)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 260, (i * Math.PI) / 10, ((i + 1) * Math.PI) / 10);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Crescent Moon & Twinkling Retro Stars
+    sctx.save();
+    sctx.fillStyle = '#ffe588';
+    sctx.beginPath();
+    sctx.arc(106, 62, 22, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.fillStyle = '#1b2d66';
+    sctx.beginPath();
+    sctx.arc(116, 56, 19, 0, Math.PI * 2);
+    sctx.fill();
+
+    const decoStars = [
+      [172, 42, 7], [248, 36, 9], [312, 58, 7], [202, 86, 6],
+      [340, 108, 6], [76, 114, 6], [274, 96, 5]
+    ];
+    for (const [sx, sy, sr] of decoStars) {
+      sctx.fillStyle = '#fff3b0';
+      drawStarOn(sctx, sx, sy, 5, sr, sr * 0.42);
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Crimson & Gold Showtime Arch Silhouette
+    sctx.fillStyle = '#8f1636';
+    sctx.beginPath();
+    sctx.moveTo(22, 194);
+    sctx.lineTo(22, 152);
+    sctx.quadraticCurveTo(118, 120, 214, 148);
+    sctx.quadraticCurveTo(310, 120, 410, 152);
+    sctx.lineTo(410, 194);
+    sctx.closePath();
+    sctx.fill();
+    sctx.strokeStyle = '#f5d27a';
+    sctx.lineWidth = 2.2;
+    sctx.stroke();
+
+    // Main Playfield Body Gradient (Royal Indigo -> Warm Coral -> Cream Gold)
+    const bodyGrad = sctx.createLinearGradient(0, 188, 0, 680);
+    bodyGrad.addColorStop(0, '#c2364d');
+    bodyGrad.addColorStop(0.10, '#2a468c');
+    bodyGrad.addColorStop(0.48, '#213a75');
+    bodyGrad.addColorStop(0.55, '#f29f4b');
+    bodyGrad.addColorStop(1, '#f4cf6e');
+    sctx.fillStyle = bodyGrad;
+    sctx.fillRect(0, 188, g.PF_W, 500);
+
+    // Subtle Art-Deco Diamond Lattice in Upper-Mid Section
+    sctx.save();
+    sctx.strokeStyle = 'rgba(255, 232, 168, 0.14)';
+    sctx.lineWidth = 1.4;
+    for (let x = 36; x <= 390; x += 44) {
+      for (let y = 230; y <= 410; y += 44) {
+        sctx.beginPath();
+        sctx.moveTo(x, y - 14);
+        sctx.lineTo(x + 14, y);
+        sctx.lineTo(x, y + 14);
+        sctx.lineTo(x - 14, y);
+        sctx.closePath();
+        sctx.stroke();
+      }
+    }
+    sctx.restore();
+
+    // Lower Sunset Sunburst Rays
+    sctx.save();
+    sctx.translate(214, 650);
+    for (let i = 0; i < 16; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 214, 0.22)' : 'rgba(184, 78, 22, 0.10)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 250, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Curved Crimson Diamond Ribbon across Mid-Lower Playfield
+    sctx.save();
+    sctx.fillStyle = '#8f1636';
+    sctx.beginPath();
+    sctx.moveTo(20, 424);
+    sctx.quadraticCurveTo(214, 456, 408, 424);
+    sctx.lineTo(408, 446);
+    sctx.quadraticCurveTo(214, 478, 20, 446);
+    sctx.closePath();
+    sctx.fill();
+    sctx.strokeStyle = '#f5d27a';
+    sctx.lineWidth = 1.4;
+    sctx.stroke();
+
+    sctx.fillStyle = '#ffe588';
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9;
+      const sx = 28 + t * 372;
+      const sy = 435 + Math.sin(t * Math.PI) * 16;
+      sctx.beginPath();
+      sctx.moveTo(sx, sy - 5.5);
+      sctx.lineTo(sx + 5.5, sy);
+      sctx.lineTo(sx, sy + 5.5);
+      sctx.lineTo(sx - 5.5, sy);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+  }
+
+  function drawCarnivalArtwork(g) {
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 195);
+    skyGrad.addColorStop(0, '#1e7794');
+    skyGrad.addColorStop(0.55, '#68b7b8');
+    skyGrad.addColorStop(1, '#f3df9e');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, 200);
+
+    sctx.save();
+    sctx.translate(214, 152);
+    for (let i = 0; i < 18; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 245, 200, 0.16)' : 'rgba(15, 78, 98, 0.14)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 260, (i * Math.PI) / 9, ((i + 1) * Math.PI) / 9);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    sctx.fillStyle = 'rgba(255, 252, 240, 0.88)';
+    const drawCloud = (cx, cy, sc) => {
+      sctx.beginPath();
+      sctx.arc(cx - 18 * sc, cy, 16 * sc, 0, Math.PI * 2);
+      sctx.arc(cx, cy - 8 * sc, 20 * sc, 0, Math.PI * 2);
+      sctx.arc(cx + 20 * sc, cy, 16 * sc, 0, Math.PI * 2);
+      sctx.fill();
+    };
+    drawCloud(132, 46, 1.0);
+    drawCloud(308, 42, 0.95);
+
+    const pennantColors = ['#eb3428', '#ffcf33', '#38c8ff', '#57d66b', '#ff69b4', '#ffcf33', '#eb3428', '#38c8ff', '#57d66b', '#ff69b4', '#eb3428', '#ffcf33'];
+    for (let i = 0; i < pennantColors.length; i++) {
+      const px = 48 + i * 28;
+      const py = 92 + Math.sin((i / (pennantColors.length - 1)) * Math.PI) * 20;
+      sctx.fillStyle = pennantColors[i];
+      sctx.beginPath();
+      sctx.moveTo(px - 10, py);
+      sctx.lineTo(px + 10, py);
+      sctx.lineTo(px, py + 17);
+      sctx.closePath();
+      sctx.fill();
+    }
+
+    sctx.fillStyle = '#c42620';
+    sctx.beginPath();
+    sctx.moveTo(22, 190);
+    sctx.lineTo(22, 164);
+    sctx.lineTo(84, 144);
+    sctx.lineTo(138, 156);
+    sctx.lineTo(214, 124);
+    sctx.lineTo(290, 156);
+    sctx.lineTo(346, 142);
+    sctx.lineTo(410, 164);
+    sctx.lineTo(410, 190);
+    sctx.closePath();
+    sctx.fill();
+    sctx.strokeStyle = '#fbe8b5';
+    sctx.lineWidth = 2;
+    sctx.stroke();
+
+    const bodyGrad = sctx.createLinearGradient(0, 185, 0, 680);
+    bodyGrad.addColorStop(0, '#e35b4c');
+    bodyGrad.addColorStop(0.11, '#32a898');
+    bodyGrad.addColorStop(0.50, '#2ea091');
+    bodyGrad.addColorStop(0.56, '#f6d84d');
+    bodyGrad.addColorStop(1, '#f0bf35');
+    sctx.fillStyle = bodyGrad;
+    sctx.fillRect(0, 185, g.PF_W, 500);
+
+    sctx.save();
+    sctx.translate(214, 650);
+    for (let i = 0; i < 16; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 210, 0.22)' : 'rgba(214, 145, 16, 0.08)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 250, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    sctx.save();
+    sctx.fillStyle = '#1b3f82';
+    sctx.beginPath();
+    sctx.moveTo(20, 424);
+    sctx.quadraticCurveTo(214, 456, 408, 424);
+    sctx.lineTo(408, 446);
+    sctx.quadraticCurveTo(214, 478, 20, 446);
+    sctx.closePath();
+    sctx.fill();
+
+    sctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9;
+      const sx = 28 + t * 372;
+      const sy = 435 + Math.sin(t * Math.PI) * 16;
+      drawStarOn(sctx, sx, sy, 5, 5.2, 2.3);
+      sctx.fill();
+    }
+    sctx.restore();
+
+    sctx.fillStyle = 'rgba(20, 62, 58, 0.22)';
+    sctx.font = 'bold 20px Georgia, serif';
+    sctx.fillText('♫', 155, 260);
+    sctx.fillText('♪', 268, 262);
+    sctx.fillStyle = 'rgba(130, 82, 12, 0.22)';
+    sctx.fillText('♪', 102, 548);
+    sctx.fillText('♫', 322, 548);
+  }
+
   function buildStaticCache() {
     if (!table) return;
     const g = table.geometry;
@@ -46,115 +285,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
       sctx.drawImage(customPlayfieldImg, 22, 0, 384, 676);
+    } else if (table.artStyle === 'starlight') {
+      drawStarlightArtwork(g);
     } else {
-      const skyGrad = sctx.createLinearGradient(0, 0, 0, 195);
-      skyGrad.addColorStop(0, '#1e7794');
-      skyGrad.addColorStop(0.55, '#68b7b8');
-      skyGrad.addColorStop(1, '#f3df9e');
-      sctx.fillStyle = skyGrad;
-      sctx.fillRect(0, 0, g.PF_W, 200);
-
-      sctx.save();
-      sctx.translate(214, 152);
-      for (let i = 0; i < 18; i++) {
-        sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 245, 200, 0.16)' : 'rgba(15, 78, 98, 0.14)';
-        sctx.beginPath();
-        sctx.moveTo(0, 0);
-        sctx.arc(0, 0, 260, (i * Math.PI) / 9, ((i + 1) * Math.PI) / 9);
-        sctx.closePath();
-        sctx.fill();
-      }
-      sctx.restore();
-
-      sctx.fillStyle = 'rgba(255, 252, 240, 0.88)';
-      const drawCloud = (cx, cy, sc) => {
-        sctx.beginPath();
-        sctx.arc(cx - 18 * sc, cy, 16 * sc, 0, Math.PI * 2);
-        sctx.arc(cx, cy - 8 * sc, 20 * sc, 0, Math.PI * 2);
-        sctx.arc(cx + 20 * sc, cy, 16 * sc, 0, Math.PI * 2);
-        sctx.fill();
-      };
-      drawCloud(132, 46, 1.0);
-      drawCloud(308, 42, 0.95);
-
-      const pennantColors = ['#eb3428', '#ffcf33', '#38c8ff', '#57d66b', '#ff69b4', '#ffcf33', '#eb3428', '#38c8ff', '#57d66b', '#ff69b4', '#eb3428', '#ffcf33'];
-      for (let i = 0; i < pennantColors.length; i++) {
-        const px = 48 + i * 28;
-        const py = 92 + Math.sin((i / (pennantColors.length - 1)) * Math.PI) * 20;
-        sctx.fillStyle = pennantColors[i];
-        sctx.beginPath();
-        sctx.moveTo(px - 10, py);
-        sctx.lineTo(px + 10, py);
-        sctx.lineTo(px, py + 17);
-        sctx.closePath();
-        sctx.fill();
-      }
-
-      sctx.fillStyle = '#c42620';
-      sctx.beginPath();
-      sctx.moveTo(22, 190);
-      sctx.lineTo(22, 164);
-      sctx.lineTo(84, 144);
-      sctx.lineTo(138, 156);
-      sctx.lineTo(214, 124);
-      sctx.lineTo(290, 156);
-      sctx.lineTo(346, 142);
-      sctx.lineTo(410, 164);
-      sctx.lineTo(410, 190);
-      sctx.closePath();
-      sctx.fill();
-      sctx.strokeStyle = '#fbe8b5';
-      sctx.lineWidth = 2;
-      sctx.stroke();
-
-      const bodyGrad = sctx.createLinearGradient(0, 185, 0, 680);
-      bodyGrad.addColorStop(0, '#e35b4c');
-      bodyGrad.addColorStop(0.11, '#32a898');
-      bodyGrad.addColorStop(0.50, '#2ea091');
-      bodyGrad.addColorStop(0.56, '#f6d84d');
-      bodyGrad.addColorStop(1, '#f0bf35');
-      sctx.fillStyle = bodyGrad;
-      sctx.fillRect(0, 185, g.PF_W, 500);
-
-      sctx.save();
-      sctx.translate(214, 650);
-      for (let i = 0; i < 16; i++) {
-        sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 210, 0.22)' : 'rgba(214, 145, 16, 0.08)';
-        sctx.beginPath();
-        sctx.moveTo(0, 0);
-        sctx.arc(0, 0, 250, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
-        sctx.closePath();
-        sctx.fill();
-      }
-      sctx.restore();
-
-      sctx.save();
-      sctx.fillStyle = '#1b3f82';
-      sctx.beginPath();
-      sctx.moveTo(20, 424);
-      sctx.quadraticCurveTo(214, 456, 408, 424);
-      sctx.lineTo(408, 446);
-      sctx.quadraticCurveTo(214, 478, 20, 446);
-      sctx.closePath();
-      sctx.fill();
-
-      sctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 9; i++) {
-        const t = (i + 0.5) / 9;
-        const sx = 28 + t * 372;
-        const sy = 435 + Math.sin(t * Math.PI) * 16;
-        drawStarOn(sctx, sx, sy, 5, 5.2, 2.3);
-        sctx.fill();
-      }
-      sctx.restore();
-
-      sctx.fillStyle = 'rgba(20, 62, 58, 0.22)';
-      sctx.font = 'bold 20px Georgia, serif';
-      sctx.fillText('♫', 155, 260);
-      sctx.fillText('♪', 268, 262);
-      sctx.fillStyle = 'rgba(130, 82, 12, 0.22)';
-      sctx.fillText('♪', 102, 548);
-      sctx.fillText('♫', 322, 548);
+      drawCarnivalArtwork(g);
     }
     sctx.restore();
 
@@ -407,24 +541,19 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic Cylindrical Upper-Left Rubber Stopper with Wide-Head Screw & Washer
+    // Cylindrical Upper-Left Rubber Stopper with Wide-Head Screw & Washer
     ctx.save();
     const stopperX = 35;
     const stopperY = 178;
     const softness = state.leftArchRubber ?? 0.90;
     const stopperR = 12.2 + (1 - softness) * 1.4 + leftRubberFlash * 1.2;
 
-    // Subtle drop shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
     ctx.arc(stopperX + 2, stopperY + 2.5, stopperR + 0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cylindrical chartreuse-yellow rubber body (matches classic Bally stopper)
-    const rubberGrad = ctx.createRadialGradient(
-      stopperX - 3, stopperY - 3, 2,
-      stopperX, stopperY, stopperR
-    );
+    const rubberGrad = ctx.createRadialGradient(stopperX - 3, stopperY - 3, 2, stopperX, stopperY, stopperR);
     rubberGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff7b0' : '#e6ef8a');
     rubberGrad.addColorStop(0.65, '#c9d65c');
     rubberGrad.addColorStop(1, '#8c9934');
@@ -436,14 +565,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Molded top bevel ring on the rubber cylinder
     ctx.strokeStyle = 'rgba(255, 255, 220, 0.55)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(stopperX, stopperY, stopperR * 0.78, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Chrome washer + wide-head slotted adjustment screw (rotates with tension)
     ctx.fillStyle = '#d4dce3';
     ctx.beginPath();
     ctx.arc(stopperX, stopperY, 5.6, 0, Math.PI * 2);
@@ -575,7 +702,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
     }
 
-    // Highlight hovered hole when Glass-Off Test Mode is active
     if (state.testMode && hoveredHoleNum !== null) {
       const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
       if (hh) {
@@ -591,7 +717,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
-    // Calibrated brass skill-shot gauge ticks along the shooter lane (0% to 100%)
     const gaugeTop = g.PF_H - 84;
     const gaugeBot = g.PF_H - 38;
     for (let i = 0; i <= 10; i++) {
@@ -605,7 +730,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.stroke();
     }
 
-    // Active pull power highlight bar inside the shooter lane
     if (plungerPull > 0.01) {
       const fillH = plungerPull * (gaugeBot - gaugeTop);
       const barGrad = ctx.createLinearGradient(0, gaugeTop, 0, gaugeBot);
@@ -616,7 +740,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.fillRect(g.LANE_X + 3, gaugeTop, 4, fillH);
     }
 
-    // Coiled compression spring visible around the plunger rod
     ctx.strokeStyle = '#9aa6b2';
     ctx.lineWidth = 1.6;
     const springTop = rodTopY + 10;
@@ -647,7 +770,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // Crisp live percentage badge while pulling or dragging the plunger
     if (plungerPull > 0.01) {
       const pct = Math.round(plungerPull * 100);
       ctx.fillStyle = 'rgba(18, 12, 6, 0.9)';
@@ -669,7 +791,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }
 
-    // Glass-Off Operator Test Mode Banner & Floating Held Ball
     if (state.testMode) {
       ctx.save();
       ctx.fillStyle = 'rgba(20, 12, 6, 0.86)';

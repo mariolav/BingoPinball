@@ -108,10 +108,11 @@ function startNewGame(spendCredit = true) {
   state.tiltMeter = 0;
 
   physics.resetBalls();
-  generateBingoCard(state);
+  generateBingoCard(state, activeTable);
   physics.spawnBallInLane();
   audio.playRelayClick(0.95);
-  backglass.setStatus('NEW GAME! PRESS BET / ADVANCE (1 CR) FOR MAGIC LINES & ODDS, OR SHOOT!');
+  const feat = activeTable.features?.magicSquares ? 'MAGIC SQUARES' : 'MAGIC LINES';
+  backglass.setStatus(`NEW GAME! PRESS BET / ADVANCE (1 CR) FOR ${feat} & ODDS, OR SHOOT!`);
   backglass.updateUI();
 }
 
@@ -132,7 +133,6 @@ function loadActiveTable(tableId) {
   startNewGame(false);
 }
 
-// Glass-Off Operator Test Mode handlers
 function handleToggleTestMode() {
   state.testMode = !state.testMode;
   state.heldBall = false;
@@ -147,7 +147,6 @@ function handleToggleTestMode() {
 
 function handleTestHoleClick(hole) {
   if (hole.occupied) {
-    // Pick up ball from this hole
     physics.removeTestBallFromHole(hole);
     state.litNumbers.delete(hole.num);
     if (state.lastLitNumber === hole.num) state.lastLitNumber = null;
@@ -156,7 +155,6 @@ function handleTestHoleClick(hole) {
     audio.playRelayClick(1.1);
     backglass.setStatus(`PICKED UP BALL FROM #${hole.num} — CLICK ANY EMPTY HOLE TO DROP IT (WIN: ${state.currentWin} CR).`);
   } else {
-    // Drop held ball (or a fresh test ball) into this empty hole
     const wasHeld = state.heldBall;
     physics.placeTestBallInHole(hole);
     state.litNumbers.add(hole.num);

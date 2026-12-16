@@ -48,7 +48,6 @@ export function bindInputs({
     audio.ensureContext();
     const pt = getLogicalPointer(e);
 
-    // 1. Glass-Off Operator Test Mode: click holes to drop / pick up / move balls
     if (state.testMode) {
       const hole = findHoleAt(pt);
       if (hole) {
@@ -66,7 +65,6 @@ export function bindInputs({
       }
     }
 
-    // 2. Clickable Apron Rule Cards
     for (const card of physics.apronCards) {
       if (pt.x >= card.x && pt.x <= card.x + card.w && pt.y >= card.y && pt.y <= card.y + card.h) {
         audio.playRelayClick(1.2);
@@ -75,7 +73,6 @@ export function bindInputs({
       }
     }
 
-    // 3. Shooter Plunger Drag
     const g = physics.getTable().geometry;
     if (physics.ball.active && physics.ball.inLane && pt.x >= g.LANE_X - 8 && pt.y >= 460) {
       isDraggingPlunger = true;
@@ -163,6 +160,10 @@ export function bindInputs({
   for (let c = 0; c < 3; c++) {
     document.getElementById(`knob${c}Up`).addEventListener('click', () => backglass.slideMagicColumn(c, -1));
     document.getElementById(`knob${c}Down`).addEventListener('click', () => backglass.slideMagicColumn(c, 1));
+  }
+  for (let s = 0; s < 4; s++) {
+    const sqBtn = document.getElementById(`sq${s}Btn`);
+    if (sqBtn) sqBtn.addEventListener('click', () => backglass.rotateMagicSquare(s));
   }
 
   document.getElementById('muteBtn').addEventListener('click', (e) => {
