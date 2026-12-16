@@ -282,6 +282,95 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.restore();
   }
 
+    function drawCustomThemeArtwork(g, th) {
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 210);
+    skyGrad.addColorStop(0, th.skyTop || '#12082e');
+    skyGrad.addColorStop(0.55, th.skyMid || '#2b1366');
+    skyGrad.addColorStop(1, th.skyBot || '#8c225c');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, 215);
+
+    const bodyGrad = sctx.createLinearGradient(0, 200, 0, 704);
+    bodyGrad.addColorStop(0, th.bodyTop || '#160936');
+    bodyGrad.addColorStop(0.45, th.bodyMid || '#2e1163');
+    bodyGrad.addColorStop(1, th.bodyBot || '#e85d75');
+    sctx.fillStyle = bodyGrad;
+    sctx.fillRect(0, 200, g.PF_W, 510);
+
+    sctx.save();
+    if (th.pattern === 'sunburst') {
+      sctx.translate(214, 240);
+      for (let i = 0; i < 22; i++) {
+        sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.14)';
+        sctx.beginPath();
+        sctx.moveTo(0, 0);
+        sctx.arc(0, 0, 420, (i * Math.PI) / 11, ((i + 1) * Math.PI) / 11);
+        sctx.closePath();
+        sctx.fill();
+      }
+    } else if (th.pattern === 'rings') {
+      for (let r = 45; r <= 340; r += 36) {
+        sctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
+        sctx.lineWidth = 4;
+        sctx.beginPath();
+        sctx.arc(214, 340, r, 0, Math.PI * 2);
+        sctx.stroke();
+      }
+    } else if (th.pattern === 'diamonds') {
+      sctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      sctx.lineWidth = 1.6;
+      for (let x = 36; x <= 400; x += 42) {
+        for (let y = 80; y <= 660; y += 42) {
+          sctx.beginPath();
+          sctx.moveTo(x, y - 15);
+          sctx.lineTo(x + 15, y);
+          sctx.lineTo(x, y + 15);
+          sctx.lineTo(x - 15, y);
+          sctx.closePath();
+          sctx.stroke();
+        }
+      }
+    } else if (th.pattern === 'chevrons') {
+      sctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
+      sctx.lineWidth = 4;
+      for (let y = 70; y <= 650; y += 46) {
+        sctx.beginPath();
+        sctx.moveTo(30, y + 26);
+        sctx.lineTo(214, y);
+        sctx.lineTo(398, y + 26);
+        sctx.stroke();
+      }
+    } else {
+      // Starfield
+      for (let i = 0; i < 42; i++) {
+        const sx = 34 + ((i * 89) % 360);
+        const sy = 34 + ((i * 137) % 620);
+        const sr = (i % 3 === 0) ? 5.5 : 3.2;
+        sctx.fillStyle = i % 2 === 0 ? (th.accent || '#ffe588') : 'rgba(255,255,255,0.45)';
+        drawStarOn(sctx, sx, sy, 5, sr, sr * 0.45);
+        sctx.fill();
+      }
+    }
+    sctx.restore();
+
+    // Accent Ribbon Arch across mid-playfield
+    sctx.save();
+    sctx.fillStyle = th.ribbon || '#8f1636';
+    sctx.globalAlpha = 0.72;
+    sctx.beginPath();
+    sctx.moveTo(20, 408);
+    sctx.quadraticCurveTo(214, 442, 408, 408);
+    sctx.lineTo(408, 428);
+    sctx.quadraticCurveTo(214, 462, 20, 428);
+    sctx.closePath();
+    sctx.fill();
+    sctx.globalAlpha = 1;
+    sctx.strokeStyle = th.accent || '#ffe588';
+    sctx.lineWidth = 1.8;
+    sctx.stroke();
+    sctx.restore();
+  }
+
   function buildStaticCache() {
     if (!table) return;
     const g = table.geometry;
@@ -321,6 +410,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       cleanGrad.addColorStop(1, '#3b2b22');
       sctx.fillStyle = cleanGrad;
       sctx.fillRect(0, 0, g.PF_W, g.PF_H);
+    } else if (table.customTheme) {
+      drawCustomThemeArtwork(g, table.customTheme);
     } else if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
       sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
     } else if (table.artStyle === 'royalTiger') {
@@ -1062,7 +1153,45 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
     }
 
-        // Dynamic Custom Labels under Elements (moves with part; hides while dragging, shows on drop!)
+            // Custom Rollover Stars (like Bingo 25/10, with separate OFF and LIT point values)
+    for (const rs of (physics.rolloverStars || [])) {
+      const isLit = !state.tilted && Boolean(rs.lit);
+      ctx.save();
+      if (isLit || rs.flash > 0.05) {
+        ctx.fillStyle = isLit ? 'rgba(255, 224, 92, 0.46)' : 'rgba(255, 190, 80, 0.35)';
+        ctx.beginPath();
+        ctx.arc(rs.x, rs.y, (rs.r || 16) + 7 + (rs.flash || 0) * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawStarOn(ctx, rs.x, rs.y, 5, rs.r || 16, (rs.r || 16) * 0.48);
+      ctx.fillStyle = rs.flash > 0.15 ? '#ffffff' : (isLit ? '#fff08a' : '#c99c45');
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isLit ? '#ff3b2f' : '#5e2112';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Custom Playfield Text Decals (display-only when 0 pts, glows if rollover-scored)
+    for (const ti of (physics.textItems || [])) {
+      ctx.save();
+      const sz = ti.size || 13;
+      ctx.font = `bold ${sz}px Oswald, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (ti.flash > 0.05 || ti.lit) {
+        ctx.shadowColor = '#ffe56b';
+        ctx.shadowBlur = ti.flash > 0.05 ? 14 : 7;
+      }
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(18, 8, 6, 0.9)';
+      ctx.strokeText(ti.text || 'TEXT', ti.x, ti.y);
+      ctx.fillStyle = ti.flash > 0.1 ? '#ffffff' : (ti.lit ? '#7df9ff' : (ti.color || '#ffe588'));
+      ctx.fillText(ti.text || 'TEXT', ti.x, ti.y);
+      ctx.restore();
+    }
+
+    // Dynamic Custom Labels under Elements (moves with part; hides while dragging, shows on drop!)
     const dragItem = window.__tableEditorDraggingItem || null;
     const drawElementLabel = (text, lx, ly, isDraggingThis) => {
       if (!text || isDraggingThis) return;
@@ -1079,6 +1208,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     };
 
     const gLive = table.geometry || {};
+    for (const rs of (gLive.rolloverStars || [])) {
+      if (rs.label) drawElementLabel(rs.label, rs.x, rs.y + (rs.r || 16) + 5, dragItem === rs);
+    }
     for (const p of (gLive.posts || [])) {
       if (p.label) drawElementLabel(p.label, p.x, p.y + (p.r || 6) + 5, dragItem === p);
     }

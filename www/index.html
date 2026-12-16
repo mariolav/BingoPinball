@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.2.0" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.3.0" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -110,7 +110,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.2.0
+              v3.3.0
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -362,6 +362,23 @@
     <!-- RIGHT PANEL: PLAYFIELD & FRONT APRON -->
     <section class="lg:col-span-6 flex flex-col gap-2 min-h-[82dvh] lg:min-h-0 lg:h-full">
       <div id="playfieldWrapper" class="playfield-wrapper flex-1 min-h-[74dvh] lg:min-h-0">
+        <!-- Top-of-Table Multi-Select Align Popup Bar (v3.3.0) -->
+        <div id="edAlignBar" class="hidden absolute top-1.5 left-1.5 right-1.5 z-30 flex-wrap items-center justify-between gap-1 rounded-lg bg-stone-950/95 border-2 border-lime-400 px-2 py-1.5 shadow-2xl">
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="font-oswald text-[10px] font-bold tracking-wider text-lime-300 mr-0.5">ALIGN:</span>
+            <button type="button" data-aligndir="top" class="ed-align-dir px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-lime-400 text-stone-950 border border-lime-200">⬆ TOP</button>
+            <button type="button" data-aligndir="bottom" class="ed-align-dir px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600">⬇ BOT</button>
+            <button type="button" data-aligndir="left" class="ed-align-dir px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600">⬅ LEFT</button>
+            <button type="button" data-aligndir="right" class="ed-align-dir px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600">➡ RIGHT</button>
+            <button type="button" data-aligndir="centerX" class="ed-align-dir px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600">↔ CTR-X</button>
+            <button type="button" data-aligndir="centerY" class="ed-align-dir px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600">↕ CTR-Y</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <span id="edAlignCount" class="font-mono-retro text-[10px] px-1.5 py-0.5 rounded bg-black/70 border border-lime-400/50 text-lime-200">0 SEL</span>
+            <button type="button" id="edAlignOkBtn" class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-emerald-400 text-stone-950 border border-emerald-100 hover:brightness-110">✓ OK</button>
+            <button type="button" id="edAlignCancelBtn" class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-red-700 text-white border border-red-400 hover:brightness-110">✕ CANCEL</button>
+          </div>
+        </div>
         <canvas id="playfieldCanvas"></canvas>
       </div>
 
@@ -373,9 +390,11 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.2.0) -->
+      
+
+      <!-- Visual Table Editor Workbench Toolbar (v3.3.0) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
-        <!-- Row 1: Placement & Persistence Tools -->
+        <!-- Row 1: Placement, Align & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
           <div class="flex flex-wrap items-center gap-1">
             <button type="button" data-edtool="move" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-cyan-400 text-stone-950 border border-cyan-200">✋ MOVE</button>
@@ -384,8 +403,11 @@
             <button type="button" data-edtool="addPop" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-orange-300 border border-orange-400/60">💥 +POP</button>
             <button type="button" data-edtool="addDropTarget" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-yellow-200 border border-yellow-400/60">🎯 +DROP</button>
             <button type="button" data-edtool="addSaucer" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-300/60">🕳️ +SAUCER</button>
+            <button type="button" data-edtool="addStar" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-yellow-300 border border-yellow-300/60">⭐ +STAR</button>
+            <button type="button" data-edtool="addText" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-teal-200 border border-teal-400/60">🔤 +TEXT</button>
             <button type="button" data-edtool="addSling" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-rose-300 border border-rose-400/60">📐 +SLING</button>
             <button type="button" data-edtool="addWall" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-sky-200 border border-sky-400/60">📏 +LINE</button>
+            <button type="button" id="edAlignBtn" title="Select 2+ items and align Top/Bottom/Left/Right/Center" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-lime-300 border border-lime-400/60 hover:brightness-110">⊞ ALIGN</button>
             <button type="button" data-edtool="delete" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-rose-300 border border-rose-500/60">🗑️ DEL</button>
             <button type="button" data-edtool="dropBall" title="Hold to touch/test targets & score, release to drop ball!" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-emerald-300 border border-emerald-400/60">🎱 DROP</button>
           </div>
@@ -397,7 +419,7 @@
           </div>
         </div>
 
-        <!-- Row 2: Selected Part Inspector (Dup, Resize, Hit/Lit Values, Moving Label, Clean BG) -->
+        <!-- Row 2: Selected Part Inspector (Dup, Resize, Hit/Lit Values, Text, Theme & Matching Glass) -->
         <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-cyan-500/30">
           <div class="flex flex-wrap items-center gap-1">
             <span id="edSelLabel" class="font-mono-retro text-[10px] px-1.5 py-0.5 rounded bg-black/60 border border-cyan-500/40 text-cyan-200">NONE SELECTED</span>
@@ -417,14 +439,20 @@
             <button type="button" id="edToggleLitBtn" disabled title="Toggle Lit State" class="px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110">💡 LIT: OFF</button>
             <label class="flex items-center gap-1 text-[10px] font-oswald text-stone-300 ml-0.5">
               TEXT
-              <input id="edLabelText" type="text" maxlength="22" placeholder="e.g. SAUCER 1000" disabled
+              <input id="edLabelText" type="text" maxlength="24" placeholder="e.g. SAUCER 1000" disabled
                 class="w-28 px-1.5 py-0.5 rounded bg-black/75 border border-cyan-500/50 text-amber-100 font-oswald tracking-wide text-[11px] disabled:opacity-35" />
             </label>
           </div>
-          <button type="button" id="edToggleBgArt" title="Remove/Restore Painted Background Artwork"
-            class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-purple-200 border border-purple-400/60 hover:brightness-110">
-            🎨 BG ART: ON
-          </button>
+          <div class="flex items-center gap-1">
+            <button type="button" id="edGenThemeBtn" title="Generate a fresh matching Playfield & Backglass theme (saved to SQLite)"
+              class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-fuchsia-400 to-purple-600 text-white border border-fuchsia-200 hover:brightness-110">
+              🎲 GEN BG
+            </button>
+            <button type="button" id="edCycleThemeBtn" title="Cycle Playfield + Matching Backglass Presets"
+              class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-purple-200 border border-purple-400/60 hover:brightness-110">
+              🎨 BG: DEFAULT
+            </button>
+          </div>
         </div>
       </div>
 
@@ -637,6 +665,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.2.0"></script>
+  <script type="module" src="./js/main.js?v=3.3.0"></script>
 </body>
 </html>

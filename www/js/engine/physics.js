@@ -23,6 +23,8 @@ export function createPhysicsEngine({
   const rolloverLanes = [];
   const dropTargets = [];
   const outlanes = [];
+  const rolloverStars = [];
+  const textItems = [];
   let spinner = null;
   let saucer = null;
 
@@ -61,6 +63,8 @@ export function createPhysicsEngine({
     rolloverLanes.length = 0;
     dropTargets.length = 0;
     outlanes.length = 0;
+    rolloverStars.length = 0;
+    textItems.length = 0;
     spinner = null;
     saucer = null;
 
@@ -100,6 +104,8 @@ export function createPhysicsEngine({
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
+    for (const rs of (g.rolloverStars || [])) rolloverStars.push({ ...rs, flash: 0, cooldown: 0 });
+    for (const ti of (g.textItems || [])) textItems.push({ ...ti, flash: 0, cooldown: 0 });
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
     saucer = g.saucer ? { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 } : null;
   }
@@ -135,6 +141,8 @@ export function createPhysicsEngine({
     dropTargets.length = 0;
     rolloverLanes.length = 0;
     outlanes.length = 0;
+    rolloverStars.length = 0;
+    textItems.length = 0;
     starTargets.length = 0;
 
     for (const p of (g.posts || [])) posts.push({ ...p });
@@ -144,6 +152,8 @@ export function createPhysicsEngine({
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
+    for (const rs of (g.rolloverStars || [])) rolloverStars.push({ ...rs, flash: 0, cooldown: 0 });
+    for (const ti of (g.textItems || [])) textItems.push({ ...ti, flash: 0, cooldown: 0 });
     for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
     saucer = g.saucer ? { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 } : null;
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
@@ -471,6 +481,28 @@ export function createPhysicsEngine({
         const pts = saucer.lit ? (saucer.litPoints ?? 2000) : (saucer.points ?? 1000);
         audio.playHoleDrop();
         if (onPinballEvent) onPinballEvent({ type: 'saucer', points: pts, x: saucer.x, y: saucer.y });
+      }
+      for (const rs of rolloverStars) {
+        if (rs.cooldown <= 0 && Math.hypot(ball.x - rs.x, ball.y - rs.y) < (rs.r || 16) + gBallR * 0.45) {
+          rs.cooldown = 0.55;
+          rs.flash = 1.0;
+          const pts = rs.lit ? (rs.litPoints ?? 1000) : (rs.points ?? 100);
+          audio.playStarSpot();
+          if (onPinballEvent && pts > 0) onPinballEvent({ type: 'rolloverStar', lit: Boolean(rs.lit), points: pts, x: rs.x, y: rs.y });
+        }
+      }
+      for (const ti of textItems) {
+        const pts = ti.lit ? (ti.litPoints ?? 0) : (ti.points ?? 0);
+        if (pts > 0 && ti.cooldown <= 0) {
+          const halfW = Math.max(20, (ti.text || 'TEXT').length * (ti.size || 12) * 0.34);
+          const halfH = Math.max(10, (ti.size || 12) * 0.75);
+          if (Math.abs(ball.x - ti.x) < halfW && Math.abs(ball.y - ti.y) < halfH) {
+            ti.cooldown = 0.6;
+            ti.flash = 1.0;
+            audio.playStarSpot();
+            if (onPinballEvent) onPinballEvent({ type: 'textHit', text: ti.text, points: pts, x: ti.x, y: ti.y });
+          }
+        }
       }
       for (const p of posts) {
         p.holdCd = Math.max(0, (p.holdCd || 0) - dt);
@@ -915,6 +947,8 @@ export function createPhysicsEngine({
     rolloverLanes,
     dropTargets,
     outlanes,
+    rolloverStars,
+    textItems,
     getSpinner: () => spinner,
     getSaucer: () => saucer,
     loadTable,

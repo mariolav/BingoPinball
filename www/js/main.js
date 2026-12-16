@@ -96,6 +96,14 @@ function handlePinballEvent(ev) {
       if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe36e', 8);
       backglass.setStatus(`DROP TARGET #${ev.id + 1} DOWN! +500 PTS`);
     }
+  } else if (ev.type === 'rolloverStar') {
+    addPinballScore(ev.points);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, `+${ev.points.toLocaleString()}`, ev.lit ? '#7df9ff' : '#ffe875', ev.lit ? 12 : 7);
+    backglass.setStatus(`${ev.lit ? 'LIT ' : ''}STAR ROLLOVER! +${ev.points.toLocaleString()} PTS`);
+  } else if (ev.type === 'textHit') {
+    addPinballScore(ev.points);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, `+${ev.points.toLocaleString()}`, '#ffe875', 6);
+    backglass.setStatus(`${ev.text || 'TARGET'}! +${ev.points.toLocaleString()} PTS`);
   } else if (ev.type === 'saucer') {
     addPinballScore(ev.points);
     advancePinballBonus(1);
