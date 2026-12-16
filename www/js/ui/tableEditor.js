@@ -32,6 +32,7 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
 
 export function createTableEditor({
   getActiveTable,
+  tables = null,
   physics,
   renderer,
   audio,
@@ -758,6 +759,36 @@ export function createTableEditor({
     }
   }
 
+  async function loadSavedTables(targetTables = tables) {
+    try {
+      const res = await fetch('/api/tables', { cache: 'no-store' });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const rows = Array.isArray(data) ? data : (Array.isArray(data.tables) ? data.tables : []);
+      const loadedConfigs = [];
+
+      for (const row of rows) {
+        let cfg = row.config;
+        if (typeof cfg === 'string') {
+          try { cfg = JSON.parse(cfg); } catch (_) { continue; }
+        }
+        if (!cfg || !cfg.id) continue;
+        cfg._isCustom = Boolean(row.is_custom);
+        loadedConfigs.push(cfg);
+
+        if (Array.isArray(targetTables)) {
+          const idx = targetTables.findIndex(item => item.id === cfg.id);
+          if (idx >= 0) targetTables[idx] = cfg;
+          else targetTables.push(cfg);
+        }
+      }
+      return loadedConfigs;
+    } catch (err) {
+      console.warn('Could not load saved tables from SQLite:', err);
+      return [];
+    }
+  }
+
   // Bind toolbar & inspector buttons
   if (toggleBtn) toggleBtn.addEventListener('click', () => toggle());
   document.querySelectorAll('.ed-tool-btn').forEach(btn => {
@@ -846,6 +877,8 @@ export function createTableEditor({
   return {
     isActive: () => active,
     toggle,
+    loadSavedTables,
+    refreshInspector: updateInspectorUI,
     onPointerDown,
     onPointerMove,
     onPointerUp,

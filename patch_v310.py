@@ -114,8 +114,8 @@ SAVE_TABLE_MODAL_HTML = r"""
 
 def patch_index_html() -> None:
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.0", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.0", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.1", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.1", html)
 
     # 1. Ensure 🛠️ EDIT toggle button exists next to 🔧 TEST
     if 'id="btnEditMode"' not in html and 'id="btnTestMode"' in html:
@@ -209,6 +209,7 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
 
 export function createTableEditor({
   getActiveTable,
+  tables = null,
   physics,
   renderer,
   audio,
@@ -935,6 +936,36 @@ export function createTableEditor({
     }
   }
 
+  async function loadSavedTables(targetTables = tables) {
+    try {
+      const res = await fetch('/api/tables', { cache: 'no-store' });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const rows = Array.isArray(data) ? data : (Array.isArray(data.tables) ? data.tables : []);
+      const loadedConfigs = [];
+
+      for (const row of rows) {
+        let cfg = row.config;
+        if (typeof cfg === 'string') {
+          try { cfg = JSON.parse(cfg); } catch (_) { continue; }
+        }
+        if (!cfg || !cfg.id) continue;
+        cfg._isCustom = Boolean(row.is_custom);
+        loadedConfigs.push(cfg);
+
+        if (Array.isArray(targetTables)) {
+          const idx = targetTables.findIndex(item => item.id === cfg.id);
+          if (idx >= 0) targetTables[idx] = cfg;
+          else targetTables.push(cfg);
+        }
+      }
+      return loadedConfigs;
+    } catch (err) {
+      console.warn('Could not load saved tables from SQLite:', err);
+      return [];
+    }
+  }
+
   // Bind toolbar & inspector buttons
   if (toggleBtn) toggleBtn.addEventListener('click', () => toggle());
   document.querySelectorAll('.ed-tool-btn').forEach(btn => {
@@ -1023,6 +1054,8 @@ export function createTableEditor({
   return {
     isActive: () => active,
     toggle,
+    loadSavedTables,
+    refreshInspector: updateInspectorUI,
     onPointerDown,
     onPointerMove,
     onPointerUp,
@@ -1180,14 +1213,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.1.0 — Table Editor Workbench Tools (Dup, Resize, Values, Clean BG)...")
+    print("Applying v3.1.1 — Table Editor Workbench Tools + loadSavedTables fix...")
     patch_index_html()
     write_text("js/ui/tableEditor.js", TABLE_EDITOR_JS)
     patch_physics_js()
     patch_renderer_js()
 
-    print("\n✅ Updated to v3.1.0! Now run:")
-    print('  ./Deploy.sh push "v3.1.0: Add Duplicator, Shrink/Grow, Hit/Lit Values & Clean BG toggle to Table Editor"')
+    print("\n✅ Updated to v3.1.1! Now run:")
+    print('  ./Deploy.sh push "v3.1.1: Restore loadSavedTables in tableEditor.js"')
 
 
 if __name__ == "__main__":

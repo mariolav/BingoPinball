@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.1.0" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.1.1" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -110,7 +110,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.1.0
+              v3.1.1
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -363,24 +363,6 @@
     <section class="lg:col-span-6 flex flex-col gap-2 min-h-[82dvh] lg:min-h-0 lg:h-full">
       <div id="playfieldWrapper" class="playfield-wrapper flex-1 min-h-[74dvh] lg:min-h-0">
         <canvas id="playfieldCanvas"></canvas>
-      </div>
-
-      <!-- Visual Table Editor Toolbar (Shown when 🛠️ EDIT is active) -->
-      <div id="editorToolbar" class="hidden flex-wrap items-center justify-between gap-1.5 rounded-xl bg-slate-950/95 border-2 border-cyan-400/80 p-1.5 shadow-lg shrink-0">
-        <div class="flex flex-wrap items-center gap-1">
-          <button data-tool="move" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-amber-100 border border-slate-600">✋ MOVE</button>
-          <button data-tool="addRedPin" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-rose-300 border border-slate-600">🔴 +RED</button>
-          <button data-tool="addYellowPin" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-amber-300 border border-slate-600">🟡 +YEL</button>
-          <button data-tool="addPop" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-orange-300 border border-slate-600">💥 +POP</button>
-          <button data-tool="addLine" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-cyan-200 border border-slate-600">📏 +LINE</button>
-          <button data-tool="delete" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-red-300 border border-slate-600">🗑️ DEL</button>
-          <button data-tool="dropBall" class="editor-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-slate-800 text-emerald-300 border border-slate-600">🎱 TEST BALL</button>
-        </div>
-        <div class="flex items-center gap-1">
-          <button id="btnEditorSave" class="px-2.5 py-1 rounded text-[11px] font-oswald font-bold bg-emerald-500 hover:bg-emerald-400 text-stone-950 border border-emerald-200">💾 SAVE</button>
-          <button id="btnEditorSaveAs" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-amber-400 hover:bg-amber-300 text-stone-950 border border-amber-100">SAVE AS</button>
-          <button id="btnEditorReset" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-red-700 hover:bg-red-600 text-white border border-red-400">↺ RESET</button>
-        </div>
       </div>
 
       <!-- Visual Table Editor Toolbar (v3.1.0 Workbench) -->
@@ -636,6 +618,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.1.0"></script>
+  <script type="module" src="./js/main.js?v=3.1.1"></script>
 </body>
 </html>
