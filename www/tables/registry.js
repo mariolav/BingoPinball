@@ -1,3 +1,4 @@
+import royalTiger1977 from './royal-tiger-1977/config.js';
 import silverComet1974 from './silver-comet-1974/config.js';
 import magicLines1955 from './magic-lines-1955/config.js';
 import magicSquares1957 from './magic-squares-1957/config.js';
@@ -9,7 +10,8 @@ export const TABLES = [
   magicSquares1957,
   flipperBingo1961,
   flipperSquares1962,
-  silverComet1974
+  silverComet1974,
+  royalTiger1977
 ];
 
 export const DEFAULT_TABLE_ID = 'magic-lines-1955';

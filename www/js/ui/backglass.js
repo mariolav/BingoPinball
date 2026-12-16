@@ -40,7 +40,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     renderCreditWheels(state.credits);
 
     // Initialize 5-digit mechanical Pinball score reels (0-9)
-    for (let r = 0; r < 5; r++) {
+    for (let r = 0; r < 6; r++) {
       const strip = document.getElementById(`scoreReel${r}`);
       if (!strip) continue;
       strip.innerHTML = '';
@@ -65,9 +65,9 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   }
 
   function renderScoreReels(val) {
-    const clamped = Math.max(0, Math.min(99999, Math.floor(val)));
-    const str = String(clamped).padStart(5, '0');
-    for (let r = 0; r < 5; r++) {
+    const clamped = Math.max(0, Math.min(999999, Math.floor(val)));
+    const str = String(clamped).padStart(6, '0');
+    for (let r = 0; r < 6; r++) {
       const digit = parseInt(str[r], 10);
       const strip = document.getElementById(`scoreReel${r}`);
       if (strip) strip.style.transform = `translateY(${-digit * 46}px)`;
@@ -217,7 +217,9 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function updatePinballUI() {
     renderScoreReels(state.tilted ? 0 : state.pinballScore);
     const hsEl = document.getElementById('pinballHighScore');
-    if (hsEl) hsEl.textContent = String(state.highScore).padStart(5, '0');
+    if (hsEl) hsEl.textContent = String(state.highScore).padStart(6, '0');
+    const ballNumEl = document.getElementById('pinballBallNum');
+    if (ballNumEl) ballNumEl.textContent = String(Math.min(5, Math.max(1, state.ballsShot || (6 - state.ballsRemaining))));
 
     const bonusTxt = document.getElementById('pinballBonusText');
     if (bonusTxt) bonusTxt.textContent = `${(state.pinballBonus * 1000).toLocaleString()} × ${state.bonusMultiplier}X`;
@@ -231,9 +233,14 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const el = document.getElementById(`lampLane${k}`);
       if (el) el.classList.toggle('lamp-amber-lit', !state.tilted && state.abcLit[k]);
     });
-    for (let i = 0; i < 5; i++) {
+    const dtCount = (getTable()?.geometry?.dropTargets || []).length || 5;
+    const dtGrid = document.getElementById('dropTargetsGrid');
+    if (dtGrid) dtGrid.style.gridTemplateColumns = `repeat(${dtCount}, minmax(0, 1fr))`;
+    for (let i = 0; i < 8; i++) {
       const el = document.getElementById(`lampDrop${i}`);
-      if (el) el.classList.toggle('lamp-red-lit', !state.tilted && state.dropTargetsDown[i]);
+      if (!el) continue;
+      el.style.display = i < dtCount ? '' : 'none';
+      el.classList.toggle('lamp-red-lit', !state.tilted && state.dropTargetsDown[i]);
     }
     const m2 = document.getElementById('lampMult2x');
     const m3 = document.getElementById('lampMult3x');
@@ -283,7 +290,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const grid = document.getElementById('bingoGrid');
     grid.innerHTML = '';
-    for (let r = 0; r < 5; r++) {
+    for (let r = 0; r < 6; r++) {
       for (let c = 0; c < 5; c++) {
         const num = getCellNumber(state, r, c, table);
         const cell = document.createElement('div');

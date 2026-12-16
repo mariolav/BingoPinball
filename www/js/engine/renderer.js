@@ -9,6 +9,18 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   let customPlayfieldImg = null;
   let pointerPos = { x: -999, y: -999 };
   let hoveredHoleNum = null;
+  const fxPopups = [];
+  const fxSparks = [];
+
+  function spawnFx(x, y, text, color = '#ffe56b', sparks = 8) {
+    if (text) fxPopups.push({ x, y: y - 6, text, color, life: 1.0 });
+    for (let i = 0; i < sparks; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 2.8;
+      fxSparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.7 + Math.random() * 0.4 });
+    }
+  }
+
 
   function drawStarOn(targetCtx, cx, cy, spikes, outerR, innerR) {
     let rot = (Math.PI / 2) * 3;
@@ -22,6 +34,89 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       rot += step;
     }
     targetCtx.closePath();
+  }
+
+
+  function drawRoyalTigerArtwork(g) {
+    // 1977 Bally Mata Hari-Inspired Crimson, Obsidian & Gold Art-Deco Playfield
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 210);
+    skyGrad.addColorStop(0, '#1a060c');
+    skyGrad.addColorStop(0.55, '#5e0e1e');
+    skyGrad.addColorStop(1, '#b82520');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, 215);
+
+    sctx.save();
+    sctx.translate(214, 240);
+    for (let i = 0; i < 24; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 218, 102, 0.16)' : 'rgba(20, 4, 10, 0.22)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 320, (i * Math.PI) / 12, ((i + 1) * Math.PI) / 12);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    const bodyGrad = sctx.createLinearGradient(0, 200, 0, 704);
+    bodyGrad.addColorStop(0, '#240812');
+    bodyGrad.addColorStop(0.32, '#4a0c1b');
+    bodyGrad.addColorStop(0.62, '#8c1622');
+    bodyGrad.addColorStop(0.84, '#d98a2b');
+    bodyGrad.addColorStop(1, '#f5d984');
+    sctx.fillStyle = bodyGrad;
+    sctx.fillRect(0, 200, g.PF_W, 510);
+
+    // Ornate Gold Art-Deco Medallion Frame around Center Bonus Ladder
+    sctx.save();
+    sctx.fillStyle = 'rgba(214, 34, 46, 0.55)';
+    sctx.strokeStyle = '#f2c96b';
+    sctx.lineWidth = 2.6;
+    sctx.beginPath();
+    sctx.ellipse(214, 470, 96, 118, 0, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+
+    sctx.strokeStyle = 'rgba(255, 236, 168, 0.5)';
+    sctx.lineWidth = 1.4;
+    sctx.beginPath();
+    sctx.ellipse(214, 470, 86, 108, 0, 0, Math.PI * 2);
+    sctx.stroke();
+    sctx.restore();
+
+    // Painted Angled Target Bank Backing Plates (Left & Right)
+    sctx.save();
+    sctx.fillStyle = 'rgba(18, 6, 12, 0.68)';
+    sctx.strokeStyle = '#f5cf70';
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.moveTo(82, 250);
+    sctx.lineTo(118, 250);
+    sctx.lineTo(152, 372);
+    sctx.lineTo(116, 372);
+    sctx.closePath();
+    sctx.fill();
+    sctx.stroke();
+
+    sctx.beginPath();
+    sctx.moveTo(346, 250);
+    sctx.lineTo(310, 250);
+    sctx.lineTo(276, 372);
+    sctx.lineTo(312, 372);
+    sctx.closePath();
+    sctx.fill();
+    sctx.stroke();
+    sctx.restore();
+
+    sctx.save();
+    sctx.fillStyle = 'rgba(255, 224, 122, 0.88)';
+    sctx.font = 'bold 9px Oswald, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('SPINNER', 56, 200);
+    sctx.fillText('SAUCER 1K', 344, 444);
+    sctx.fillText('1,000', 40, 520);
+    sctx.fillText('1,000', 388, 520);
+    sctx.restore();
   }
 
   function drawPinball70sArtwork(g) {
@@ -221,6 +316,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
       sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
+    } else if (table.artStyle === 'royalTiger') {
+      drawRoyalTigerArtwork(g);
     } else if (table.artStyle === 'pinball70s') {
       drawPinball70sArtwork(g);
     } else if (table.artStyle === 'arcade') {
@@ -884,6 +981,38 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }
 
+    for (let i = fxSparks.length - 1; i >= 0; i--) {
+      const sp = fxSparks[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.life -= 0.045;
+      if (sp.life <= 0) { fxSparks.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sp.life);
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 2.4 * sp.life, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (let i = fxPopups.length - 1; i >= 0; i--) {
+      const pop = fxPopups[i];
+      pop.y -= 0.75;
+      pop.life -= 0.022;
+      if (pop.life <= 0) { fxPopups.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, pop.life * 1.4);
+      ctx.font = 'bold 13px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(20, 6, 6, 0.9)';
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
+
     if (state.testMode) {
       ctx.save();
       ctx.fillStyle = 'rgba(20, 12, 6, 0.86)';
@@ -922,6 +1051,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     resize,
     getCanvasTransform,
     draw,
+    spawnFx,
     setPointerInfo: (pt, holeNum) => {
       pointerPos = pt;
       hoveredHoleNum = holeNum;

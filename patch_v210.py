@@ -1,30 +1,53 @@
 #!/usr/bin/env python3
 """
-v2.1.0 Patcher for BingoPinball (Modular www/ version).
+v2.1.0 Standalone Patcher for BingoPinball (Modular www/ version).
 
-Upgrades SILVER COMET (1974/1977) into a deluxe Bally Mata Hari-inspired Pinball machine:
-  - 6-digit mechanical rolling score reels (up to 999,999) + BALL X / 5 indicator
-  - Symmetrical Left & Right angled 4-Bank Drop Targets (8 targets total)
-  - 3 Ornate Starburst Pop Bumpers, Left Orbit Whirring Spinner, Kickout Saucer
-  - Authentic Left & Right Inlanes + Outlanes + Glowing Triangular Slingshots
-  - Glowing Playfield Bonus Ladder Inserts (1K-10K), 2X/3X/5X & SHOOT AGAIN diamond
-  - Impact spark particles, floating score popups, spinner whirr & replay knocker!
+Keeps SILVER COMET (1974) intact and adds a brand-new 1977 Bally Mata Hari-inspired
+table — ROYAL TIGER (1977) — into the TABLES switcher:
+  - 6-Digit Mechanical Rolling Score Reels (up to 999,999) + BALL X OF 5 display
+  - Symmetrical Left & Right Angled 4-Bank Drop Targets (8 targets total)
+  - 3 Ornate Starburst Pop Bumpers, Left Orbit Whirring Spinner & Kickout Saucer
+  - Left & Right Inlanes/Outlanes + Glowing Triangular Slingshots
+  - Glowing Playfield Bonus Ladder (1K-10K), 2X/3X/5X & SHOOT AGAIN Diamonds
+  - Impact Sparks, Floating Score Popups, Spinner Whirr & Replay Knocker
 
 Usage:
-  python3 patch_v200.py
+  python3 patch_v210.py
 """
-# ... existing code ...
+
+import re
+import sys
+from pathlib import Path
+
+WWW_DIR = Path("/Volume1/MNPpc/BingoPinball/www")
+
+
+def read_text(rel_path: str) -> str:
+    p = WWW_DIR / rel_path
+    if not p.is_file():
+        print(f"Error: Missing required file {p}", file=sys.stderr)
+        sys.exit(1)
+    return p.read_text(encoding="utf-8")
+
+
+def write_file(rel_path: str, content: str) -> None:
+    target = WWW_DIR / rel_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content.lstrip("\n"), encoding="utf-8", newline="\n")
+    print(f"  [OK] {target}")
+
+
 # =============================================================================
-# 1. NEW TABLE CONFIG: SILVER COMET (1977 DELUXE) — MATA HARI INSPIRED PINBALL
+# 1. NEW TABLE CONFIG: ROYAL TIGER (1977) — BALLY MATA HARI INSPIRED PINBALL
 # =============================================================================
-TABLE_SILVER_COMET = r"""
+TABLE_ROYAL_TIGER = r"""
 export default {
-  id: 'silver-comet-1974',
-  name: 'SILVER COMET',
+  id: 'royal-tiger-1977',
+  name: 'ROYAL TIGER',
   manufacturer: 'BALLY 1977 STYLE',
   mode: 'pinball',
-  artStyle: 'pinball70s',
-  description: 'Deluxe 1977 Bally-style Pinball (6-Digit Score)! Dual Angled 4-Bank Drop Targets, 3 Pop Bumpers, Left Orbit Spinner, Inlanes/Outlanes, Playfield Bonus Ladder & Saucer.',
+  artStyle: 'royalTiger',
+  description: 'Deluxe 1977 Bally Mata Hari-inspired Pinball (999,999 max)! Symmetrical Left & Right 4-Bank Drop Targets, Left Orbit Spinner, 3 Starburst Pop Bumpers, Inlanes/Outlanes, Playfield Bonus Ladder & Saucer.',
 
   theme: {
     glassBg: 'linear-gradient(180deg, #3b0912 0%, #6e121f 40%, #2a0a16 78%, #12040a 100%)',
@@ -71,7 +94,7 @@ export default {
       { id: 'C', label: 'C', x: 266, y: 118, r: 13 }
     ],
 
-    // Left Orbit Whirring Spinner (classic 1977 right-flipper rip!)
+    // Left Orbit Whirring Spinner
     spinner: {
       x: 56,
       y: 222,
@@ -85,21 +108,19 @@ export default {
       { id: 'R_OUT', x: 388, y: 540, r: 12, points: 1000 }
     ],
 
-    // 3 Ornate Pop Bumpers in tight Mata Hari upper triangle
+    // 3 Ornate Starburst Pop Bumpers in tight upper triangle
     popBumpers: [
       { id: 'pb1', x: 152, y: 212, r: 21, color: '#e62e24', cap: '#fff5c2', points: 100 },
       { id: 'pb2', x: 276, y: 212, r: 21, color: '#e62e24', cap: '#fff5c2', points: 100 },
       { id: 'pb3', x: 214, y: 274, r: 21, color: '#f09c16', cap: '#fff8d4', points: 100 }
     ],
 
-    // Symmetrical Angled 4-Bank Drop Targets (Left: 0-3, Right: 4-7) like Mata Hari!
+    // Symmetrical Angled 4-Bank Drop Targets (Left: 0-3, Right: 4-7)
     dropTargets: [
-      // Left 4-Bank (angled inward)
       { id: 0, bank: 'left',  x: 102, y: 268, r: 9.8, points: 500 },
       { id: 1, bank: 'left',  x: 112, y: 298, r: 9.8, points: 500 },
       { id: 2, bank: 'left',  x: 122, y: 328, r: 9.8, points: 500 },
       { id: 3, bank: 'left',  x: 132, y: 358, r: 9.8, points: 500 },
-      // Right 4-Bank (mirrored)
       { id: 4, bank: 'right', x: 326, y: 268, r: 9.8, points: 500 },
       { id: 5, bank: 'right', x: 316, y: 298, r: 9.8, points: 500 },
       { id: 6, bank: 'right', x: 306, y: 328, r: 9.8, points: 500 },
@@ -157,7 +178,6 @@ export default {
     // Guide posts (including upper-left adjustable rubber stopper at 43, 148)
     posts: [
       { x: 43, y: 148, r: 10.5, color: 'red' },
-      // Top A-B-C Lane dividers
       { x: 136, y: 94, r: 5.2, color: 'yellow' },
       { x: 188, y: 88, r: 5.2, color: 'yellow' },
       { x: 240, y: 88, r: 5.2, color: 'yellow' },
@@ -166,7 +186,6 @@ export default {
       { x: 188, y: 142, r: 5.2, color: 'yellow' },
       { x: 240, y: 142, r: 5.2, color: 'yellow' },
       { x: 292, y: 146, r: 5.2, color: 'yellow' },
-      // Side orbit & mid-playfield rebound posts
       { x: 350, y: 178, r: 7.5, color: 'red' },
       { x: 70, y: 398, r: 7.5, color: 'red' },
       { x: 56, y: 468, r: 5.6, color: 'yellow' },
@@ -175,24 +194,20 @@ export default {
 
     // Outer walls, A-B-C dividers, inlane/outlane dividers, slingshot backs, and outhole funnel
     wallSegments: [
-      // Outer left & right rails + wide-mouth outhole funnel
       { x1: 24, y1: 205, x2: 24, y2: 566 },
       { x1: 24, y1: 566, x2: 122, y2: 634 },
       { x1: 122, y1: 634, x2: 202, y2: 688 },
       { x1: 404, y1: 205, x2: 404, y2: 566 },
       { x1: 404, y1: 566, x2: 306, y2: 634 },
       { x1: 306, y1: 634, x2: 226, y2: 688 },
-      // Left & Right Inlane / Outlane chrome dividers feeding directly onto flippers
       { x1: 56, y1: 468, x2: 56, y2: 556 },
       { x1: 56, y1: 556, x2: 122, y2: 616 },
       { x1: 372, y1: 468, x2: 372, y2: 556 },
       { x1: 372, y1: 556, x2: 306, y2: 616 },
-      // Top A-B-C lane divider walls
       { x1: 136, y1: 94, x2: 136, y2: 146 },
       { x1: 188, y1: 88, x2: 188, y2: 142 },
       { x1: 240, y1: 88, x2: 240, y2: 142 },
       { x1: 292, y1: 94, x2: 292, y2: 146 },
-      // Slingshot passive back/bottom edges
       { x1: 82, y1: 472, x2: 82, y2: 536 },
       { x1: 82, y1: 536, x2: 122, y2: 548 },
       { x1: 346, y1: 472, x2: 346, y2: 536 },
@@ -202,7 +217,7 @@ export default {
     apronCards: [
       {
         id: 'magic', x: 26, y: 676, w: 122, h: 74,
-        title: 'SILVER COMET • 1977',
+        title: 'ROYAL TIGER • 1977',
         lines: ['CLEAR L OR R 4-BANK', 'FOR 5,000 + EXTRA BALL!', 'RIP LEFT SPINNER &', 'LIGHT A-B-C FOR 5X!'],
         cta: '5 BALLS • 999,999 MAX', accent: '#9e1924'
       },
@@ -216,50 +231,41 @@ export default {
   }
 };
 """
-# ... existing code ...
-.score-reel-wheel {
-  width: 30px;
-  height: 44px;
-  overflow: hidden;
-  position: relative;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #aba89d 0%, #ffffff 20%, #ffffff 80%, #9c998e 100%);
-  box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.4), inset 0 -3px 4px rgba(0, 0, 0, 0.4);
-}
-.score-reel-strip {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-.score-reel-digit {
-  height: 44px;
-  line-height: 44px;
-  text-align: center;
-  font-family: 'Oswald', sans-serif;
-  font-weight: 700;
-  font-size: 30px;
-  color: #111111;
-}
-# ... existing code ...
-def patch_cabinet_css() -> None:
-    css = read_text("css/cabinet.css")
-    if ".score-reel-bezel" not in css:
-        css = css.rstrip() + "\n\n" + PINBALL_CSS_ADDON.lstrip("\n")
-        write_file("css/cabinet.css", css)
-    else:
-        css = re.sub(
-            r"/\* === 1970s Electromechanical Pinball Score Glass[\s\S]*$",
-            PINBALL_CSS_ADDON.lstrip("\n"),
-            css,
-        )
-        write_file("css/cabinet.css", css)
 
 
 # =============================================================================
-# 4. PATCH INDEX.HTML (v2.1.0 badge + 6-Digit 1977 EM Score Glass View)
+# 2. PATCH TABLE REGISTRY (Keeps all existing tables + adds ROYAL TIGER 1977)
+# =============================================================================
+def patch_registry_js() -> None:
+    reg = read_text("tables/registry.js")
+    if "royal-tiger-1977" not in reg:
+        reg = "import royalTiger1977 from './royal-tiger-1977/config.js';\n" + reg
+        reg = re.sub(
+            r"(export const TABLES\s*=\s*\[[\s\S]*?)(\n\];)",
+            r"\1,\n  royalTiger1977\2",
+            reg,
+            count=1,
+        )
+        write_file("tables/registry.js", reg)
+    else:
+        print("  [OK] tables/registry.js already includes royal-tiger-1977")
+
+
+# =============================================================================
+# 3. PATCH CABINET.CSS (Size 6 score reels cleanly)
+# =============================================================================
+def patch_cabinet_css() -> None:
+    css = read_text("css/cabinet.css")
+    css = re.sub(
+        r"(\.score-reel-wheel\s*\{[^}]*width:\s*)34px",
+        r"\g<1>30px",
+        css,
+    )
+    write_file("css/cabinet.css", css)
+
+
+# =============================================================================
+# 4. PATCH INDEX.HTML (v2.1.0 + 6-Digit Score Reels + BALL X OF 5 + 8 Drop Lamps)
 # =============================================================================
 PINBALL_BACKGLASS_HTML = r"""
         <!-- 1977 BALLY-STYLE 6-DIGIT PINBALL SCORE GLASS VIEW -->
@@ -292,7 +298,7 @@ PINBALL_BACKGLASS_HTML = r"""
             </div>
           </div>
 
-          <!-- Top Lanes (A-B-C) & Dual 4-Bank Drop Targets Status -->
+          <!-- Top Lanes (A-B-C) & Drop Targets Status -->
           <div class="w-full grid grid-cols-12 gap-2">
             <div class="col-span-4 rounded-lg bg-rose-950/80 border border-amber-400/70 p-2 flex flex-col gap-1.5">
               <div class="text-center font-oswald text-[10px] tracking-widest text-amber-200">A-B-C (ADV X)</div>
@@ -304,8 +310,8 @@ PINBALL_BACKGLASS_HTML = r"""
             </div>
 
             <div class="col-span-8 rounded-lg bg-rose-950/80 border border-amber-400/70 p-2 flex flex-col gap-1.5">
-              <div class="text-center font-oswald text-[10px] tracking-widest text-amber-200">L &amp; R 4-BANK DROP TARGETS (5,000 + EB)</div>
-              <div class="grid grid-cols-8 gap-1">
+              <div id="dropTargetsLabel" class="text-center font-oswald text-[10px] tracking-widest text-amber-200">DROP TARGETS (5,000 + EB)</div>
+              <div id="dropTargetsGrid" class="grid grid-cols-8 gap-1">
                 <div id="lampDrop0" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-[11px]">1</div>
                 <div id="lampDrop1" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-[11px]">2</div>
                 <div id="lampDrop2" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-[11px]">3</div>
@@ -350,66 +356,30 @@ def patch_index_html() -> None:
     html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v2.1.0", html)
     html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=2.1.0", html)
 
-    if 'id="bingoFrameBox"' not in html:
-        html = html.replace(
-            '<div class="bingo-frame rounded-xl p-1.5 sm:p-2">',
-            '<div id="bingoFrameBox" class="bingo-frame rounded-xl p-1.5 sm:p-2">',
-            1,
-        )
-    if 'id="bingoFeatureRow"' not in html:
-        html = html.replace(
-            '<div class="w-full grid grid-cols-12 gap-1.5 sm:gap-2 mt-2 min-h-[104px] sm:min-h-[114px]">',
-            '<div id="bingoFeatureRow" class="w-full grid grid-cols-12 gap-1.5 sm:gap-2 mt-2 min-h-[104px] sm:min-h-[114px]">',
-            1,
-        )
-    if 'id="bingoExtraStrip"' not in html:
-        html = html.replace(
-            '<div class="w-full mt-1.5 rounded-lg bg-red-950/85 border border-amber-400/80 p-1 grid grid-cols-3 gap-1.5 shadow">',
-            '<div id="bingoExtraStrip" class="w-full mt-1.5 rounded-lg bg-red-950/85 border border-amber-400/80 p-1 grid grid-cols-3 gap-1.5 shadow">',
-            1,
-        )
-
-    if 'id="pinballBackglassView"' in html:
-        html = re.sub(
-            r"<!-- 1970s EM PINBALL SCORE GLASS VIEW[\s\S]*?<div id=\"bonusStep10\"[\s\S]*?</div>\s*</div>\s*</div>\s*</div>",
+    new_html, count = re.subn(
+        r"<!-- 197[07]s?[\s\S]*?<div id=\"pinballBackglassView\"[\s\S]*?<div id=\"bonusStep10\"[\s\S]*?</div>\s*</div>\s*</div>\s*</div>",
+        PINBALL_BACKGLASS_HTML.strip(),
+        html,
+        count=1,
+    )
+    if count == 0:
+        new_html, count = re.subn(
+            r"<div id=\"pinballBackglassView\"[\s\S]*?<div id=\"bonusStep10\"[\s\S]*?</div>\s*</div>\s*</div>\s*</div>",
             PINBALL_BACKGLASS_HTML.strip(),
             html,
             count=1,
         )
-        html = re.sub(
-            r"<!-- 1977 BALLY-STYLE 6-DIGIT PINBALL SCORE GLASS VIEW -->[\s\S]*?<div id=\"bonusStep10\"[\s\S]*?</div>\s*</div>\s*</div>\s*</div>",
-            PINBALL_BACKGLASS_HTML.strip(),
-            html,
-            count=1,
-        )
-    else:
-        marker = '<div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>\n        </div>'
-        if marker in html:
-            html = html.replace(marker, marker + "\n" + PINBALL_BACKGLASS_HTML, 1)
-        else:
-            print("  [WARN] Could not locate Extra Balls strip marker in index.html!", file=sys.stderr)
-            sys.exit(1)
+    if count == 0:
+        print("  [WARN] Could not replace #pinballBackglassView in index.html!", file=sys.stderr)
+        sys.exit(1)
 
-    write_file("index.html", html)
-# ... existing code ...
-  playBonusTick(step = 0) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = [659.25, 783.99, 987.77, 1174.66];
-    const freq = notes[step % notes.length];
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.15);
-  }
+    write_file("index.html", new_html)
 
-  // Whirring mechanical spinner click
+
+# =============================================================================
+# 5. PATCH AUDIO.JS (Adds Spinner Whirr + Cabinet Replay Knocker)
+# =============================================================================
+AUDIO_ADDON = r"""
   playSpinnerTick() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -426,7 +396,6 @@ def patch_index_html() -> None:
     osc.stop(now + 0.022);
   }
 
-  // Authentic loud wooden-cabinet Bally replay / extra-ball knocker
   playKnocker() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -443,90 +412,82 @@ def patch_index_html() -> None:
     osc.stop(now + 0.12);
   }
 
-  playRelayClick(pitch = 1.0) {
-# ... existing code ...
-    // 1970s Classic Pinball (Non-Bingo) State
-    pinballScore: 0,
-    highScore: savedHigh,
-    pinballBonus: 1,       // 1..10 (x1,000 pts)
-    bonusMultiplier: 1,    // 1, 2, 3, or 5
-    abcLit: { A: false, B: false, C: false },
-    dropTargetsDown: [false, false, false, false, false, false, false, false],
-    shootAgain: false,
-    countingBonus: false
-  };
-}
-# ... existing code ...
-  // 1970s Classic Pinball interactive elements
-  const popBumpers = [];
-  const slingshots = [];
-  const rolloverLanes = [];
-  const dropTargets = [];
-  const outlanes = [];
-  let spinner = null;
-  let saucer = null;
+"""
 
-  const ball = {
-# ... existing code ...
-    popBumpers.length = 0;
-    slingshots.length = 0;
-    rolloverLanes.length = 0;
-    dropTargets.length = 0;
-    outlanes.length = 0;
-    spinner = null;
-    saucer = null;
-# ... existing code ...
-    for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
-    for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
-    for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
-    for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
-    for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0 });
-    if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
-    if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
-  }
-# ... existing code ...
-  function resetDropTargets(bank = null) {
+
+def patch_audio_js() -> None:
+    code = read_text("js/engine/audio.js")
+    if "playSpinnerTick(" not in code:
+        code = code.replace("  playRelayClick(", AUDIO_ADDON + "  playRelayClick(", 1)
+        write_file("js/engine/audio.js", code)
+    else:
+        print("  [OK] js/engine/audio.js already has spinner & knocker audio")
+
+
+# =============================================================================
+# 6. PATCH BINGORULES.JS (Expand dropTargetsDown to 8 targets)
+# =============================================================================
+def patch_bingo_rules_js() -> None:
+    code = read_text("js/engine/bingoRules.js")
+    code = code.replace(
+        "dropTargetsDown: [false, false, false, false, false],",
+        "dropTargetsDown: [false, false, false, false, false, false, false, false],",
+    )
+    write_file("js/engine/bingoRules.js", code)
+
+
+# =============================================================================
+# 7. PATCH PHYSICS.JS (Adds Spinner, Outlanes, Per-Bank Drop Targets & FX coords)
+# =============================================================================
+def patch_physics_js() -> None:
+    code = read_text("js/engine/physics.js")
+
+    if "const outlanes = [];" not in code:
+        code = code.replace(
+            "const dropTargets = [];",
+            "const dropTargets = [];\n  const outlanes = [];\n  let spinner = null;",
+            1,
+        )
+        code = code.replace(
+            "dropTargets.length = 0;",
+            "dropTargets.length = 0;\n    outlanes.length = 0;\n    spinner = null;",
+            1,
+        )
+        code = code.replace(
+            "for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });",
+            "for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });\n    for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0 });\n    if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };",
+            1,
+        )
+
+    # Support resetting a single bank ('left' or 'right') or all targets
+    code = re.sub(
+        r"function resetDropTargets\(\)\s*\{[\s\S]*?\n  \}",
+        """function resetDropTargets(bank = null) {
     dropTargets.forEach((dt, idx) => {
       if (bank && dt.bank !== bank) return;
       dt.down = false;
       dt.flash = 0.8;
       if (state.dropTargetsDown) state.dropTargetsDown[idx] = false;
     });
-  }
+  }""",
+        code,
+        count=1,
+    )
 
-  function resetBalls() {
-    settledBalls.length = 0;
-    holes.forEach(h => { h.occupied = false; });
-    flippers.forEach(fl => {
-      fl.pressed = false;
-      fl.angle = fl.restAngle;
-      fl.omega = 0;
-    });
-    if (saucer) {
-      saucer.holdTimer = 0;
-      saucer.cooldown = 0;
-      saucer.flash = 0;
-    }
-    if (spinner) {
-      spinner.spinVel = 0;
-      spinner.accum = 0;
-      spinner.cooldown = 0;
-      spinner.flash = 0;
-    }
-    resetDropTargets();
-  }
-# ... existing code ...
-    for (const rl of rolloverLanes) {
-      rl.flash = Math.max(0, rl.flash - dt * 3.0);
-      rl.cooldown = Math.max(0, rl.cooldown - dt);
-    }
+    if "spinner.spinVel = 0;" not in code:
+        code = code.replace(
+            "resetDropTargets();",
+            "if (spinner) { spinner.spinVel = 0; spinner.accum = 0; spinner.cooldown = 0; spinner.flash = 0; }\n    resetDropTargets();",
+            1,
+        )
+
+    # Update outlane & spinner timers per frame
+    if "if (spinner) {" not in code:
+        spinner_update = """
     for (const ol of outlanes) {
       ol.flash = Math.max(0, ol.flash - dt * 3.0);
       ol.cooldown = Math.max(0, ol.cooldown - dt);
     }
-    for (const dtItem of dropTargets) dtItem.flash = Math.max(0, dtItem.flash - dt * 3.0);
-
-    // Whirring Left Orbit Spinner update
     if (spinner) {
       spinner.flash = Math.max(0, spinner.flash - dt * 3.5);
       spinner.cooldown = Math.max(0, spinner.cooldown - dt);
@@ -547,82 +508,38 @@ def patch_index_html() -> None:
         spinner.spinVel = 0;
       }
     }
+"""
+        code = code.replace(
+            "for (const dtItem of dropTargets) dtItem.flash = Math.max(0, dtItem.flash - dt * 3.0);",
+            "for (const dtItem of dropTargets) dtItem.flash = Math.max(0, dtItem.flash - dt * 3.0);" + spinner_update,
+            1,
+        )
 
-    // Saucer hold & kickout timer
-# ... existing code ...
-              if (!state.tilted && sl.cooldown <= 0) {
-                ball.vx += sl.kickX;
-                ball.vy += sl.kickY;
-                sl.flash = 1.0;
-                sl.cooldown = 0.2;
-                if (audio.playSlingshot) audio.playSlingshot();
-                if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: sl.points, x: px, y: py });
-              }
-            }
-          }
-        }
+    # Pass x, y & bank coordinates on pinball events for sparks & floating popups
+    code = code.replace(
+        "onPinballEvent({ type: 'slingshot', points: sl.points });",
+        "onPinballEvent({ type: 'slingshot', points: sl.points, x: px, y: py });",
+    )
+    code = code.replace(
+        "onPinballEvent({ type: 'bumper', points: pb.points });",
+        "onPinballEvent({ type: 'bumper', points: pb.points, x: pb.x, y: pb.y });",
+    )
+    code = code.replace(
+        "onPinballEvent({ type: 'dropTarget', id: dtItem.id, points: dtItem.points });",
+        "onPinballEvent({ type: 'dropTarget', id: dtItem.id, bank: dtItem.bank || 'all', points: dtItem.points, x: dtItem.x, y: dtItem.y });",
+    )
+    code = code.replace(
+        "onPinballEvent({ type: 'rollover', id: rl.id, points: 500 });",
+        "onPinballEvent({ type: 'rollover', id: rl.id, points: 500, x: rl.x, y: rl.y });",
+    )
+    code = code.replace(
+        "onPinballEvent({ type: 'saucer', points: saucer.points });",
+        "onPinballEvent({ type: 'saucer', points: saucer.points, x: saucer.x, y: saucer.y });",
+    )
 
-        // Active Pop Bumpers (1970s EM Pinball)
-        for (const pb of popBumpers) {
-          const dx = ball.x - pb.x;
-          const dy = ball.y - pb.y;
-          const dist = Math.hypot(dx, dy);
-          const minDist = g.BALL_R + pb.r;
-          if (dist < minDist && dist > 0.001) {
-            const nx = dx / dist;
-            const ny = dy / dist;
-            ball.x = pb.x + nx * minDist;
-            ball.y = pb.y + ny * minDist;
-            const kickSpeed = state.tilted ? 2.5 : 9.8;
-            ball.vx = nx * kickSpeed + (Math.random() - 0.5) * 0.9;
-            ball.vy = ny * kickSpeed + (Math.random() - 0.5) * 0.9;
-            if (!state.tilted) {
-              pb.flash = 1.0;
-              if (audio.playPopBumper) audio.playPopBumper(pb.id === 'pb1' ? 1.0 : (pb.id === 'pb2' ? 1.15 : 0.9));
-              if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pb.points, x: pb.x, y: pb.y });
-            }
-          }
-        }
-
-        // Dual 4-Bank Drop Targets (1977 Mata Hari style)
-        for (const dtItem of dropTargets) {
-          if (dtItem.down) continue;
-          const dx = ball.x - dtItem.x;
-          const dy = ball.y - dtItem.y;
-          const dist = Math.hypot(dx, dy);
-          const minDist = g.BALL_R + dtItem.r;
-          if (dist < minDist && dist > 0.001) {
-            const nx = dx / dist;
-            const ny = dy / dist;
-            ball.x = dtItem.x + nx * minDist;
-            ball.y = dtItem.y + ny * minDist;
-            const dot = ball.vx * nx + ball.vy * ny;
-            if (dot < 0) {
-              ball.vx -= 1.8 * dot * nx;
-              ball.vy -= 1.8 * dot * ny;
-            }
-            if (!state.tilted) {
-              dtItem.down = true;
-              dtItem.flash = 1.0;
-              if (audio.playDropTarget) audio.playDropTarget();
-              if (onPinballEvent) onPinballEvent({ type: 'dropTarget', id: dtItem.id, bank: dtItem.bank, points: dtItem.points, x: dtItem.x, y: dtItem.y });
-            }
-          }
-        }
-
-        // Top A-B-C Rollover Lanes
-        for (const rl of rolloverLanes) {
-          if (!state.tilted && rl.cooldown <= 0) {
-            const dist = Math.hypot(ball.x - rl.x, ball.y - rl.y);
-            if (dist < rl.r + g.BALL_R * 0.4) {
-              rl.flash = 1.0;
-              rl.cooldown = 0.9;
-              audio.playStarSpot();
-              if (onPinballEvent) onPinballEvent({ type: 'rollover', id: rl.id, points: 500, x: rl.x, y: rl.y });
-            }
-          }
-        }
-
+    # Add outlanes & spinner collision checks inside substeps
+    if "for (const ol of outlanes)" not in code:
+        outlane_spinner_hits = """
         // Left & Right Outlane Rollovers
         for (const ol of outlanes) {
           if (!state.tilted && ol.cooldown <= 0) {
@@ -645,62 +562,28 @@ def patch_index_html() -> None:
             spinner.flash = 1.0;
           }
         }
+"""
+        code = code.replace(
+            "// Right-Side Kickout Saucer",
+            outlane_spinner_hits + "\n        // Right-Side Kickout Saucer",
+            1,
+        )
 
-        // Mid-Right Kickout Saucer
-        if (saucer && !state.tilted && saucer.cooldown <= 0 && saucer.holdTimer <= 0) {
-          const dist = Math.hypot(ball.x - saucer.x, ball.y - saucer.y);
-          if (dist < saucer.r * 0.85) {
-            saucer.holdTimer = 0.65;
-            saucer.flash = 1.0;
-            ball.x = saucer.x;
-            ball.y = saucer.y;
-            ball.vx = 0;
-            ball.vy = 0;
-            audio.playHoleDrop();
-            if (onPinballEvent) onPinballEvent({ type: 'saucer', points: saucer.points, x: saucer.x, y: saucer.y });
-            return;
-          }
-        }
-# ... existing code ...
-  return {
-    ball,
-    holes,
-    posts,
-    starTargets,
-    wallSegments,
-    settledBalls,
-    apronCards,
-    flippers,
-    popBumpers,
-    slingshots,
-    rolloverLanes,
-    dropTargets,
-    outlanes,
-    getSpinner: () => spinner,
-    getSaucer: () => saucer,
-    loadTable,
-# ... existing code ...
-  let table = null;
-  let customPlayfieldImg = null;
-  let pointerPos = { x: -999, y: -999 };
-  let hoveredHoleNum = null;
-  const fxPopups = [];
-  const fxSparks = [];
+    if "getSpinner: () => spinner," not in code:
+        code = code.replace(
+            "getSaucer: () => saucer,",
+            "outlanes,\n    getSpinner: () => spinner,\n    getSaucer: () => saucer,",
+            1,
+        )
 
-  function spawnFx(x, y, text, color = '#ffe56b', sparks = 8) {
-    if (text) {
-      fxPopups.push({ x, y: y - 6, text, color, life: 1.0 });
-    }
-    for (let i = 0; i < sparks; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 1.2 + Math.random() * 2.8;
-      fxSparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.7 + Math.random() * 0.4 });
-    }
-  }
+    write_file("js/engine/physics.js", code)
 
-  function drawStarOn(targetCtx, cx, cy, spikes, outerR, innerR) {
-# ... existing code ...
-  function drawPinball70sArtwork(g) {
+
+# =============================================================================
+# 8. PATCH RENDERER.JS (Royal Tiger Art, Playfield Lights, Spinner, Sparks & FX)
+# =============================================================================
+ROYAL_TIGER_ART_FN = r"""
+  function drawRoyalTigerArtwork(g) {
     // 1977 Bally Mata Hari-Inspired Crimson, Obsidian & Gold Art-Deco Playfield
     const skyGrad = sctx.createLinearGradient(0, 0, 0, 210);
     skyGrad.addColorStop(0, '#1a060c');
@@ -709,7 +592,6 @@ def patch_index_html() -> None:
     sctx.fillStyle = skyGrad;
     sctx.fillRect(0, 0, g.PF_W, 215);
 
-    // Rich Crimson & Gold Sunburst behind the 3 Pop Bumpers
     sctx.save();
     sctx.translate(214, 240);
     for (let i = 0; i < 24; i++) {
@@ -722,7 +604,6 @@ def patch_index_html() -> None:
     }
     sctx.restore();
 
-    // Lower Playfield Deck: Deep Obsidian -> Rich Ruby -> Warm Gold Flipper Apron
     const bodyGrad = sctx.createLinearGradient(0, 200, 0, 704);
     bodyGrad.addColorStop(0, '#240812');
     bodyGrad.addColorStop(0.32, '#4a0c1b');
@@ -732,7 +613,7 @@ def patch_index_html() -> None:
     sctx.fillStyle = bodyGrad;
     sctx.fillRect(0, 200, g.PF_W, 510);
 
-    // Ornate Gold Art-Deco Medallion Frame around Center Bonus Ladder (Mata Hari style)
+    // Ornate Gold Art-Deco Medallion Frame around Center Bonus Ladder
     sctx.save();
     sctx.fillStyle = 'rgba(214, 34, 46, 0.55)';
     sctx.strokeStyle = '#f2c96b';
@@ -773,9 +654,8 @@ def patch_index_html() -> None:
     sctx.stroke();
     sctx.restore();
 
-    // Left Orbit Spinner Lane Markings & Saucer Label
     sctx.save();
-    sctx.fillStyle = 'rgba(255, 224, 122, 0.85)';
+    sctx.fillStyle = 'rgba(255, 224, 122, 0.88)';
     sctx.font = 'bold 9px Oswald, sans-serif';
     sctx.textAlign = 'center';
     sctx.fillText('SPINNER', 56, 200);
@@ -784,37 +664,12 @@ def patch_index_html() -> None:
     sctx.fillText('1,000', 388, 520);
     sctx.restore();
   }
-# ... existing code ...
-    // 1970s EM Pinball Elements: Top A-B-C Rollover Lanes
-    for (const rl of physics.rolloverLanes) {
-      const lit = !state.tilted && state.abcLit && state.abcLit[rl.id];
-      ctx.save();
-      if (lit || rl.flash > 0.05) {
-        ctx.fillStyle = 'rgba(255, 224, 102, 0.42)';
-        ctx.beginPath();
-        ctx.arc(rl.x, rl.y, rl.r + 7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = lit ? '#ffe66d' : 'rgba(20, 12, 48, 0.78)';
-      ctx.beginPath();
-      ctx.arc(rl.x, rl.y, rl.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = lit ? '#ffffff' : '#c99c45';
-      ctx.stroke();
-      ctx.fillStyle = lit ? '#2b1002' : '#f2cf78';
-      ctx.font = 'bold 13px Oswald, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(rl.label, rl.x, rl.y + 0.5);
-      ctx.restore();
-    }
+"""
 
-    // 1977 Playfield Illuminated Bonus Ladder, Multipliers & Flashing Arrows
-    if (table.mode === 'pinball') {
+ROYAL_TIGER_DYNAMIC_LIGHTS = r"""
+    // 1977 Royal Tiger Illuminated Playfield Bonus Ladder, Diamonds, Arrows, Outlanes & Spinner
+    if (table.artStyle === 'royalTiger') {
       const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.009);
-
-      // Center Vertical Bonus Ladder Inserts (1K to 10K) right on the playfield!
       ctx.save();
       for (let i = 0; i < 10; i++) {
         const step = 10 - i;
@@ -841,7 +696,6 @@ def patch_index_html() -> None:
         ctx.fillText(`${step * 1000}`, bx, by + 0.5);
       }
 
-      // 2X / 3X / 5X Multiplier Diamonds flanking the Bonus Ladder
       const multDefs = [
         { val: 2, label: '2X', x: 164, y: 468 },
         { val: 3, label: '3X', x: 264, y: 468 },
@@ -861,13 +715,9 @@ def patch_index_html() -> None:
         ctx.strokeStyle = lit ? '#ffffff' : '#d4a64a';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(0, -13);
-        ctx.lineTo(13, 0);
-        ctx.lineTo(0, 13);
-        ctx.lineTo(-13, 0);
+        ctx.moveTo(0, -13); ctx.lineTo(13, 0); ctx.lineTo(0, 13); ctx.lineTo(-13, 0);
         ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
         ctx.fillStyle = lit ? '#3b0a04' : '#d4a64a';
         ctx.font = 'bold 9.5px Oswald, sans-serif';
         ctx.textAlign = 'center';
@@ -876,7 +726,6 @@ def patch_index_html() -> None:
         ctx.restore();
       }
 
-      // SHOOT AGAIN Diamond between the Flippers
       const saLit = !state.tilted && state.shootAgain;
       ctx.save();
       ctx.translate(214, 616);
@@ -890,13 +739,9 @@ def patch_index_html() -> None:
       ctx.strokeStyle = saLit ? '#ffffff' : '#c99c45';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(16, 0);
-      ctx.lineTo(0, 14);
-      ctx.lineTo(-16, 0);
+      ctx.moveTo(0, -14); ctx.lineTo(16, 0); ctx.lineTo(0, 14); ctx.lineTo(-16, 0);
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
       ctx.fillStyle = saLit ? '#3b0a04' : '#a8844c';
       ctx.font = 'bold 7.2px Oswald, sans-serif';
       ctx.textAlign = 'center';
@@ -904,7 +749,6 @@ def patch_index_html() -> None:
       ctx.fillText('AGAIN', 0, 0.5);
       ctx.restore();
 
-      // Flashing Directional Arrow Inserts (Spinner, Left Bank, Right Bank, Saucer)
       const drawArrowInsert = (ax, ay, rot, litColor) => {
         ctx.save();
         ctx.translate(ax, ay);
@@ -913,37 +757,30 @@ def patch_index_html() -> None:
         ctx.strokeStyle = '#fff5cc';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(0, -11);
-        ctx.lineTo(8, 7);
-        ctx.lineTo(0, 3);
-        ctx.lineTo(-8, 7);
+        ctx.moveTo(0, -11); ctx.lineTo(8, 7); ctx.lineTo(0, 3); ctx.lineTo(-8, 7);
         ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
         ctx.restore();
       };
       const arrowGlow = !state.tilted ? `rgba(255, 224, 92, ${0.45 + pulse * 0.5})` : 'rgba(60, 20, 20, 0.5)';
-      drawArrowInsert(56, 260, 0, arrowGlow);              // Spinner arrow
-      drawArrowInsert(144, 392, -0.55, arrowGlow);         // Left 4-Bank arrow
-      drawArrowInsert(284, 392, 0.55, arrowGlow);          // Right 4-Bank arrow
-      drawArrowInsert(320, 446, 0.65, arrowGlow);          // Saucer arrow
+      drawArrowInsert(56, 260, 0, arrowGlow);
+      drawArrowInsert(144, 392, -0.55, arrowGlow);
+      drawArrowInsert(284, 392, 0.55, arrowGlow);
+      drawArrowInsert(320, 446, 0.65, arrowGlow);
       ctx.restore();
 
-      // Outlane Rollover Lamps
-      for (const ol of physics.outlanes) {
+      for (const ol of (physics.outlanes || [])) {
         ctx.save();
         ctx.fillStyle = ol.flash > 0.05 ? '#ffe875' : 'rgba(180, 32, 32, 0.72)';
         ctx.strokeStyle = '#f5d27a';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(ol.x, ol.y, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
         ctx.restore();
       }
     }
 
-    // Left Orbit Whirring Spinner Gate
     const spinner = physics.getSpinner ? physics.getSpinner() : null;
     if (spinner) {
       ctx.save();
@@ -960,125 +797,18 @@ def patch_index_html() -> None:
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(spinner.x - 10, spinner.y - plateH / 2, 20, plateH, 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
       ctx.restore();
     }
+"""
 
-    // 1970s EM Pinball Elements: 3 Ornate Starburst Pop Bumpers
-    for (const pb of physics.popBumpers) {
-      const r = pb.r + pb.flash * 3.5;
-      ctx.save();
-      // Warm incandescent under-skirt glow
-      ctx.fillStyle = pb.flash > 0.05 ? 'rgba(255, 240, 140, 0.62)' : 'rgba(255, 196, 84, 0.22)';
-      ctx.beginPath();
-      ctx.arc(pb.x, pb.y, r + 9, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.beginPath();
-      ctx.arc(pb.x + 2, pb.y + 3, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#fff5d8';
-      ctx.beginPath();
-      ctx.arc(pb.x, pb.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#47150a';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      ctx.fillStyle = pb.flash > 0.2 ? '#ffffff' : pb.color;
-      ctx.beginPath();
-      ctx.arc(pb.x, pb.y, r * 0.78, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Starburst cap petals (Mata Hari style)
-      drawStarOn(ctx, pb.x, pb.y, 8, r * 0.64, r * 0.34);
-      ctx.fillStyle = pb.cap;
-      ctx.fill();
-
-      ctx.fillStyle = '#4a0c06';
-      ctx.font = 'bold 8.5px Oswald, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('100', pb.x, pb.y + 0.5);
-      ctx.restore();
-    }
-
-    // 1977 Symmetrical Angled Drop Targets (Left & Right 4-Banks)
-    for (const dtItem of physics.dropTargets) {
-      ctx.save();
-      ctx.translate(dtItem.x, dtItem.y);
-      ctx.rotate(dtItem.bank === 'left' ? -0.32 : 0.32);
-      if (dtItem.down) {
-        ctx.fillStyle = 'rgba(12, 6, 10, 0.8)';
-        ctx.strokeStyle = '#7a5258';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(-5, -10, 10, 20, 3);
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = dtItem.flash > 0.1 ? '#ffffff' : '#ffe36e';
-        ctx.strokeStyle = '#8f1414';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(-7, -11, 14, 22, 4);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#8f1414';
-        ctx.font = 'bold 10px Oswald, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(dtItem.id + 1), 0, 0.5);
-      }
-      ctx.restore();
-    }
-# ... existing code ...
-    // 1970s EM Pinball Elements: Left & Right Glowing Triangular Slingshots
-    for (const sl of physics.slingshots) {
-      ctx.save();
-      if (sl.flash > 0.05) {
-        ctx.shadowColor = '#ffe56b';
-        ctx.shadowBlur = 16;
-      }
-      ctx.fillStyle = sl.flash > 0.1 ? '#fff6bd' : '#c9221c';
-      ctx.strokeStyle = '#faf0d2';
-      ctx.lineWidth = 4.2;
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(sl.ax, sl.ay);
-      ctx.lineTo(sl.bx, sl.by);
-      ctx.lineTo(sl.cx, sl.cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Inner glowing amber lamp dot inside slingshot plastic
-      const mx = (sl.ax + sl.bx + sl.cx) / 3;
-      const my = (sl.ay + sl.by + sl.cy) / 3;
-      ctx.fillStyle = sl.flash > 0.1 ? '#ffffff' : 'rgba(255, 224, 118, 0.85)';
-      ctx.beginPath();
-      ctx.arc(mx, my, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-# ... existing code ...
-    if (physics.ball.active) {
-      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
-    }
-
-    // Render Impact Sparks & Floating Score Popups
+SPARK_POPUP_RENDER = r"""
     for (let i = fxSparks.length - 1; i >= 0; i--) {
       const sp = fxSparks[i];
       sp.x += sp.vx;
       sp.y += sp.vy;
       sp.life -= 0.045;
-      if (sp.life <= 0) {
-        fxSparks.splice(i, 1);
-        continue;
-      }
+      if (sp.life <= 0) { fxSparks.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = Math.max(0, sp.life);
       ctx.fillStyle = sp.color;
@@ -1087,15 +817,11 @@ def patch_index_html() -> None:
       ctx.fill();
       ctx.restore();
     }
-
     for (let i = fxPopups.length - 1; i >= 0; i--) {
       const pop = fxPopups[i];
       pop.y -= 0.75;
       pop.life -= 0.022;
-      if (pop.life <= 0) {
-        fxPopups.splice(i, 1);
-        continue;
-      }
+      if (pop.life <= 0) { fxPopups.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = Math.min(1, pop.life * 1.4);
       ctx.font = 'bold 13px Oswald, sans-serif';
@@ -1107,108 +833,128 @@ def patch_index_html() -> None:
       ctx.fillText(pop.text, pop.x, pop.y);
       ctx.restore();
     }
-
-    if (state.testMode) {
-# ... existing code ...
-  return {
-    loadTable,
-    resize,
-    getCanvasTransform,
-    draw,
-    spawnFx,
-    setPointerInfo: (pt, holeNum) => {
-      pointerPos = pt;
-      hoveredHoleNum = holeNum;
-    }
-  };
-}
 """
-# ... existing code ...
-    // Initialize 6-digit mechanical Pinball score reels (0-9)
-    for (let r = 0; r < 6; r++) {
-      const strip = document.getElementById(`scoreReel${r}`);
-      if (!strip) continue;
-      strip.innerHTML = '';
-      for (let d = 0; d <= 9; d++) {
-        const div = document.createElement('div');
-        div.className = 'score-reel-digit';
-        div.textContent = d;
-        strip.appendChild(div);
-      }
-    }
-    renderScoreReels(0);
-  }
-# ... existing code ...
-  function renderScoreReels(val) {
-    const clamped = Math.max(0, Math.min(999999, Math.floor(val)));
-    const str = String(clamped).padStart(6, '0');
-    for (let r = 0; r < 6; r++) {
-      const digit = parseInt(str[r], 10);
-      const strip = document.getElementById(`scoreReel${r}`);
-      if (strip) strip.style.transform = `translateY(${-digit * 44}px)`;
+
+
+def patch_renderer_js() -> None:
+    code = read_text("js/engine/renderer.js")
+
+    if "const fxPopups = [];" not in code:
+        fx_init = """  const fxPopups = [];
+  const fxSparks = [];
+
+  function spawnFx(x, y, text, color = '#ffe56b', sparks = 8) {
+    if (text) fxPopups.push({ x, y: y - 6, text, color, life: 1.0 });
+    for (let i = 0; i < sparks; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 2.8;
+      fxSparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.7 + Math.random() * 0.4 });
     }
   }
-# ... existing code ...
-  function updatePinballUI() {
-    renderScoreReels(state.tilted ? 0 : state.pinballScore);
-    const hsEl = document.getElementById('pinballHighScore');
-    if (hsEl) hsEl.textContent = String(state.highScore).padStart(6, '0');
+"""
+        code = code.replace(
+            "let hoveredHoleNum = null;",
+            "let hoveredHoleNum = null;\n" + fx_init,
+            1,
+        )
 
-    const ballNumEl = document.getElementById('pinballBallNum');
-    if (ballNumEl) {
-      const currentBall = Math.min(5, Math.max(1, state.ballsShot || (6 - state.ballsRemaining)));
-      ballNumEl.textContent = String(currentBall);
-    }
+    if "function drawRoyalTigerArtwork(" not in code:
+        code = code.replace(
+            "  function drawPinball70sArtwork(g) {",
+            ROYAL_TIGER_ART_FN + "\n  function drawPinball70sArtwork(g) {",
+            1,
+        )
+        code = code.replace(
+            "} else if (table.artStyle === 'pinball70s') {",
+            "} else if (table.artStyle === 'royalTiger') {\n      drawRoyalTigerArtwork(g);\n    } else if (table.artStyle === 'pinball70s') {",
+            1,
+        )
 
-    const bonusTxt = document.getElementById('pinballBonusText');
-    if (bonusTxt) bonusTxt.textContent = `${(state.pinballBonus * 1000).toLocaleString()} × ${state.bonusMultiplier}X`;
+    if "if (table.artStyle === 'royalTiger')" not in code:
+        code = code.replace(
+            "// 1970s EM Pinball Elements: 3 Pop Bumpers",
+            ROYAL_TIGER_DYNAMIC_LIGHTS + "\n    // 1970s EM Pinball Elements: 3 Pop Bumpers",
+            1,
+        )
 
-    const lampSA = document.getElementById('lampShootAgain');
-    if (lampSA) lampSA.classList.toggle('lamp-amber-lit', !state.tilted && state.shootAgain);
-    const lampBR = document.getElementById('lampBonusReady');
-    if (lampBR) lampBR.classList.toggle('lamp-green-lit', !state.tilted && state.countingBonus);
+    # Support angled drop targets when dtItem.bank is 'left' or 'right'
+    if "ctx.rotate(dtItem.bank === 'left' ? -0.32" not in code:
+        code = code.replace(
+            "ctx.translate(dtItem.x, dtItem.y);",
+            "ctx.translate(dtItem.x, dtItem.y);\n      if (dtItem.bank === 'left') ctx.rotate(-0.32);\n      else if (dtItem.bank === 'right') ctx.rotate(0.32);",
+            1,
+        )
 
-    ['A', 'B', 'C'].forEach(k => {
-      const el = document.getElementById(`lampLane${k}`);
-      if (el) el.classList.toggle('lamp-amber-lit', !state.tilted && state.abcLit[k]);
-    });
+    if "for (let i = fxSparks.length - 1" not in code:
+        code = code.replace(
+            "if (physics.ball.active) {\n      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);\n    }",
+            "if (physics.ball.active) {\n      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);\n    }\n" + SPARK_POPUP_RENDER,
+            1,
+        )
+
+    if "spawnFx," not in code:
+        code = code.replace("draw,\n    setPointerInfo:", "draw,\n    spawnFx,\n    setPointerInfo:", 1)
+
+    write_file("js/engine/renderer.js", code)
+
+
+# =============================================================================
+# 9. PATCH BACKGLASS.JS (6 Score Reels, BALL X OF 5, Dynamic 5 or 8 Drop Lamps)
+# =============================================================================
+def patch_backglass_js() -> None:
+    code = read_text("js/ui/backglass.js")
+
+    # 6 score reels (0..5) up to 999,999
+    code = code.replace("for (let r = 0; r < 5; r++)", "for (let r = 0; r < 6; r++)")
+    code = code.replace("Math.min(99999,", "Math.min(999999,")
+    code = code.replace(".padStart(5, '0')", ".padStart(6, '0')")
+
+    # Update BALL X OF 5 and dynamic drop target count (5 for Silver Comet, 8 for Royal Tiger)
+    if "pinballBallNum" not in code:
+        code = code.replace(
+            "const hsEl = document.getElementById('pinballHighScore');\n    if (hsEl) hsEl.textContent = String(state.highScore).padStart(6, '0');",
+            "const hsEl = document.getElementById('pinballHighScore');\n    if (hsEl) hsEl.textContent = String(state.highScore).padStart(6, '0');\n    const ballNumEl = document.getElementById('pinballBallNum');\n    if (ballNumEl) ballNumEl.textContent = String(Math.min(5, Math.max(1, state.ballsShot || (6 - state.ballsRemaining))));",
+            1,
+        )
+
+    code = re.sub(
+        r"for \(let i = 0; i < 5; i\+\+\) \{\s*const el = document\.getElementById\(`lampDrop\$\{i\}`\);\s*if \(el\) el\.classList\.toggle\('lamp-red-lit', !state\.tilted && state\.dropTargetsDown\[i\]\);\s*\}",
+        """const dtCount = (getTable()?.geometry?.dropTargets || []).length || 5;
+    const dtGrid = document.getElementById('dropTargetsGrid');
+    if (dtGrid) dtGrid.style.gridTemplateColumns = `repeat(${dtCount}, minmax(0, 1fr))`;
     for (let i = 0; i < 8; i++) {
       const el = document.getElementById(`lampDrop${i}`);
-      if (el) el.classList.toggle('lamp-red-lit', !state.tilted && state.dropTargetsDown[i]);
-    }
-# ... existing code ...
-function addPinballScore(pts) {
-  if (state.tilted) return;
-  state.pinballScore = Math.min(999999, state.pinballScore + pts);
-  if (state.pinballScore > state.highScore) {
-    state.highScore = state.pinballScore;
-    try {
-      localStorage.setItem('silverCometHighScore', String(state.highScore));
-    } catch (_) {}
-  }
-}
+      if (!el) continue;
+      el.style.display = i < dtCount ? '' : 'none';
+      el.classList.toggle('lamp-red-lit', !state.tilted && state.dropTargetsDown[i]);
+    }""",
+        code,
+        count=1,
+    )
 
-function advancePinballBonus(steps = 1) {
-  state.pinballBonus = Math.min(10, state.pinballBonus + steps);
-}
+    write_file("js/ui/backglass.js", code)
 
-function handlePinballEvent(ev) {
+
+# =============================================================================
+# 10. PATCH MAIN.JS (999,999 cap, Spinner, Outlanes, Per-Bank Drop Targets & FX)
+# =============================================================================
+NEW_HANDLE_PINBALL_EVENT = r"""function handlePinballEvent(ev) {
   if (state.tilted || activeTable.mode !== 'pinball') return;
 
   if (ev.type === 'bumper') {
     addPinballScore(ev.points);
-    if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+100', '#ffe875', 7);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+100', '#ffe875', 7);
     backglass.setStatus(`POP BUMPER! +${ev.points} PTS — SCORE: ${state.pinballScore.toLocaleString()}`);
   } else if (ev.type === 'slingshot') {
     addPinballScore(ev.points);
-    if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+10', '#ffd27a', 5);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+10', '#ffd27a', 5);
   } else if (ev.type === 'spinner') {
     addPinballScore(ev.points);
-    if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+100', '#7df9ff', 4);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+100', '#7df9ff', 4);
   } else if (ev.type === 'outlane') {
     addPinballScore(ev.points);
     advancePinballBonus(1);
-    if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+1,000', '#ff9a8a', 10);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+1,000', '#ff9a8a', 10);
     backglass.setStatus(`OUTLANE ROLLOVER! +1,000 PTS & +1K BONUS!`);
   } else if (ev.type === 'rollover') {
     addPinballScore(ev.points);
@@ -1220,16 +966,17 @@ function handlePinballEvent(ev) {
       state.bonusMultiplier = nextMult;
       state.abcLit = { A: false, B: false, C: false };
       audio.playWinChime();
-      if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, `${nextMult}X BONUS!`, '#42e87a', 16);
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, `${nextMult}X BONUS!`, '#42e87a', 16);
       backglass.setStatus(`A-B-C COMPLETE! +2,000 PTS & BONUS MULTIPLIER NOW ${nextMult}X!`);
     } else {
-      if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe875', 8);
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe875', 8);
       backglass.setStatus(`LANE ${ev.id} LIT! +500 PTS & +1,000 BONUS!`);
     }
   } else if (ev.type === 'dropTarget') {
     addPinballScore(ev.points);
     state.dropTargetsDown[ev.id] = true;
-    const bankIndices = ev.bank === 'left' ? [0, 1, 2, 3] : [4, 5, 6, 7];
+    const isDualBank = ev.bank === 'left' || ev.bank === 'right';
+    const bankIndices = ev.bank === 'left' ? [0, 1, 2, 3] : (ev.bank === 'right' ? [4, 5, 6, 7] : [0, 1, 2, 3, 4]);
     const bankCleared = bankIndices.every(idx => state.dropTargetsDown[idx]);
     if (bankCleared) {
       addPinballScore(5000);
@@ -1237,51 +984,67 @@ function handlePinballEvent(ev) {
       state.shootAgain = true;
       if (audio.playKnocker) audio.playKnocker();
       audio.playWinChime();
-      if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '5,000 + EXTRA BALL!', '#42e87a', 18);
-      backglass.setStatus(`${ev.bank.toUpperCase()} 4-BANK CLEARED! +5,000 PTS, +2K BONUS & SHOOT AGAIN!`);
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '5,000 + EXTRA BALL!', '#42e87a', 18);
+      backglass.setStatus(`${isDualBank ? ev.bank.toUpperCase() + ' 4-BANK' : '5-BANK'} CLEARED! +5,000 PTS, +2K BONUS & SHOOT AGAIN!`);
       setTimeout(() => {
         if (activeTable.mode === 'pinball') {
-          physics.resetDropTargets(ev.bank);
+          physics.resetDropTargets(isDualBank ? ev.bank : null);
           backglass.updateUI();
         }
       }, 950);
     } else {
-      if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe36e', 8);
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe36e', 8);
       backglass.setStatus(`DROP TARGET #${ev.id + 1} DOWN! +500 PTS`);
     }
   } else if (ev.type === 'saucer') {
     addPinballScore(ev.points);
     advancePinballBonus(1);
-    if (renderer?.spawnFx) renderer.spawnFx(ev.x, ev.y, '+1,000', '#ffcf54', 12);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+1,000', '#ffcf54', 12);
     backglass.setStatus(`SAUCER HIT! +1,000 PTS & BONUS NOW ${(state.pinballBonus * 1000).toLocaleString()}!`);
   }
 
   backglass.updateUI();
-}
-# ... existing code ...
-  // Reset Pinball state
-  state.pinballScore = 0;
-  state.pinballBonus = 1;
-  state.bonusMultiplier = 1;
-  state.abcLit = { A: false, B: false, C: false };
-  state.dropTargetsDown = [false, false, false, false, false, false, false, false];
-  state.shootAgain = false;
-  state.countingBonus = false;
-# ... existing code ...
-    print("Applying v2.1.0 — Upgrading SILVER COMET to Deluxe 1977 Bally-Style Pinball...")
-    write_file("tables/silver-comet-1974/config.js", TABLE_SILVER_COMET)
+}"""
+
+
+def patch_main_js() -> None:
+    code = read_text("js/main.js")
+    code = code.replace("Math.min(99999,", "Math.min(999999,")
+    code = code.replace(
+        "state.dropTargetsDown = [false, false, false, false, false];",
+        "state.dropTargetsDown = [false, false, false, false, false, false, false, false];",
+    )
+    code, count = re.subn(
+        r"function handlePinballEvent\(ev\) \{[\s\S]*?\n\}",
+        NEW_HANDLE_PINBALL_EVENT,
+        code,
+        count=1,
+    )
+    if count == 0:
+        print("  [WARN] Could not locate handlePinballEvent() in js/main.js!", file=sys.stderr)
+        sys.exit(1)
+    write_file("js/main.js", code)
+
+
+def main() -> None:
+    if not WWW_DIR.is_dir():
+        print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
+        sys.exit(1)
+
+    print("Applying v2.1.0 — Adding ROYAL TIGER (1977 Mata Hari-Style) & 6-Digit Score Glass...")
+    write_file("tables/royal-tiger-1977/config.js", TABLE_ROYAL_TIGER)
     patch_registry_js()
     patch_cabinet_css()
     patch_index_html()
-    write_file("js/engine/audio.js", AUDIO_JS)
-    write_file("js/engine/bingoRules.js", BINGO_RULES_JS)
-    write_file("js/engine/physics.js", PHYSICS_JS)
-    write_file("js/engine/renderer.js", RENDERER_JS)
-    write_file("js/ui/backglass.js", BACKGLASS_JS)
-    write_file("js/main.js", MAIN_JS)
+    patch_audio_js()
+    patch_bingo_rules_js()
+    patch_physics_js()
+    patch_renderer_js()
+    patch_backglass_js()
+    patch_main_js()
 
     print("\n✅ Updated to v2.1.0! Now run:")
-    print('  ./Deploy.sh push "v2.1.0: Deluxe 1977 Mata Hari-inspired Pinball (6 digits, dual 4-banks, spinner, lights)"')
+    print('  ./Deploy.sh push "v2.1.0: Add Royal Tiger 1977 Pinball & 6-digit score reels"')
 
 
 if __name__ == "__main__":

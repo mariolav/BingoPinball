@@ -19,7 +19,7 @@ let bonusTimer = null;
 
 function addPinballScore(pts) {
   if (state.tilted) return;
-  state.pinballScore = Math.min(99999, state.pinballScore + pts);
+  state.pinballScore = Math.min(999999, state.pinballScore + pts);
   if (state.pinballScore > state.highScore) {
     state.highScore = state.pinballScore;
     try {
@@ -37,9 +37,19 @@ function handlePinballEvent(ev) {
 
   if (ev.type === 'bumper') {
     addPinballScore(ev.points);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+100', '#ffe875', 7);
     backglass.setStatus(`POP BUMPER! +${ev.points} PTS — SCORE: ${state.pinballScore.toLocaleString()}`);
   } else if (ev.type === 'slingshot') {
     addPinballScore(ev.points);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+10', '#ffd27a', 5);
+  } else if (ev.type === 'spinner') {
+    addPinballScore(ev.points);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+100', '#7df9ff', 4);
+  } else if (ev.type === 'outlane') {
+    addPinballScore(ev.points);
+    advancePinballBonus(1);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+1,000', '#ff9a8a', 10);
+    backglass.setStatus(`OUTLANE ROLLOVER! +1,000 PTS & +1K BONUS!`);
   } else if (ev.type === 'rollover') {
     addPinballScore(ev.points);
     state.abcLit[ev.id] = true;
@@ -50,32 +60,41 @@ function handlePinballEvent(ev) {
       state.bonusMultiplier = nextMult;
       state.abcLit = { A: false, B: false, C: false };
       audio.playWinChime();
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, `${nextMult}X BONUS!`, '#42e87a', 16);
       backglass.setStatus(`A-B-C COMPLETE! +2,000 PTS & BONUS MULTIPLIER NOW ${nextMult}X!`);
     } else {
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe875', 8);
       backglass.setStatus(`LANE ${ev.id} LIT! +500 PTS & +1,000 BONUS!`);
     }
   } else if (ev.type === 'dropTarget') {
     addPinballScore(ev.points);
     state.dropTargetsDown[ev.id] = true;
-    if (state.dropTargetsDown.every(Boolean)) {
+    const isDualBank = ev.bank === 'left' || ev.bank === 'right';
+    const bankIndices = ev.bank === 'left' ? [0, 1, 2, 3] : (ev.bank === 'right' ? [4, 5, 6, 7] : [0, 1, 2, 3, 4]);
+    const bankCleared = bankIndices.every(idx => state.dropTargetsDown[idx]);
+    if (bankCleared) {
       addPinballScore(5000);
       advancePinballBonus(2);
       state.shootAgain = true;
+      if (audio.playKnocker) audio.playKnocker();
       audio.playWinChime();
-      backglass.setStatus('5-BANK CLEARED! +5,000 PTS, +2K BONUS & SAME PLAYER SHOOTS AGAIN!');
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '5,000 + EXTRA BALL!', '#42e87a', 18);
+      backglass.setStatus(`${isDualBank ? ev.bank.toUpperCase() + ' 4-BANK' : '5-BANK'} CLEARED! +5,000 PTS, +2K BONUS & SHOOT AGAIN!`);
       setTimeout(() => {
         if (activeTable.mode === 'pinball') {
-          physics.resetDropTargets();
+          physics.resetDropTargets(isDualBank ? ev.bank : null);
           backglass.updateUI();
         }
       }, 950);
     } else {
+      if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+500', '#ffe36e', 8);
       backglass.setStatus(`DROP TARGET #${ev.id + 1} DOWN! +500 PTS`);
     }
   } else if (ev.type === 'saucer') {
     addPinballScore(ev.points);
     advancePinballBonus(1);
-    backglass.setStatus(`SAUCER HIT! +1,000 PTS & BONUS NOW ${state.pinballBonus * 1000}!`);
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+1,000', '#ffcf54', 12);
+    backglass.setStatus(`SAUCER HIT! +1,000 PTS & BONUS NOW ${(state.pinballBonus * 1000).toLocaleString()}!`);
   }
 
   backglass.updateUI();
@@ -280,7 +299,7 @@ function startNewGame(spendCredit = true) {
   state.pinballBonus = 1;
   state.bonusMultiplier = 1;
   state.abcLit = { A: false, B: false, C: false };
-  state.dropTargetsDown = [false, false, false, false, false];
+  state.dropTargetsDown = [false, false, false, false, false, false, false, false];
   state.shootAgain = false;
   state.countingBonus = false;
 

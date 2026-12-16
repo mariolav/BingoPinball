@@ -22,6 +22,8 @@ export function createPhysicsEngine({
   const slingshots = [];
   const rolloverLanes = [];
   const dropTargets = [];
+  const outlanes = [];
+  let spinner = null;
   let saucer = null;
 
   const ball = {
@@ -58,6 +60,8 @@ export function createPhysicsEngine({
     slingshots.length = 0;
     rolloverLanes.length = 0;
     dropTargets.length = 0;
+    outlanes.length = 0;
+    spinner = null;
     saucer = null;
 
     for (const row of (g.holeRows || [])) {
@@ -95,6 +99,8 @@ export function createPhysicsEngine({
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
+    for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0 });
+    if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
     if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
   }
 
@@ -108,8 +114,9 @@ export function createPhysicsEngine({
     }
   }
 
-  function resetDropTargets() {
+  function resetDropTargets(bank = null) {
     dropTargets.forEach((dt, idx) => {
+      if (bank && dt.bank !== bank) return;
       dt.down = false;
       dt.flash = 0.8;
       if (state.dropTargetsDown) state.dropTargetsDown[idx] = false;
@@ -129,6 +136,7 @@ export function createPhysicsEngine({
       saucer.cooldown = 0;
       saucer.flash = 0;
     }
+    if (spinner) { spinner.spinVel = 0; spinner.accum = 0; spinner.cooldown = 0; spinner.flash = 0; }
     resetDropTargets();
   }
 
@@ -489,7 +497,7 @@ export function createPhysicsEngine({
                 sl.flash = 1.0;
                 sl.cooldown = 0.2;
                 if (audio.playSlingshot) audio.playSlingshot();
-                if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: sl.points });
+                if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: sl.points, x: px, y: py });
               }
             }
           }
@@ -512,7 +520,7 @@ export function createPhysicsEngine({
             if (!state.tilted) {
               pb.flash = 1.0;
               if (audio.playPopBumper) audio.playPopBumper(pb.id === 'pb1' ? 1.0 : (pb.id === 'pb2' ? 1.15 : 0.9));
-              if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pb.points });
+              if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pb.points, x: pb.x, y: pb.y });
             }
           }
         }
@@ -538,7 +546,7 @@ export function createPhysicsEngine({
               dtItem.down = true;
               dtItem.flash = 1.0;
               if (audio.playDropTarget) audio.playDropTarget();
-              if (onPinballEvent) onPinballEvent({ type: 'dropTarget', id: dtItem.id, points: dtItem.points });
+              if (onPinballEvent) onPinballEvent({ type: 'dropTarget', id: dtItem.id, bank: dtItem.bank || 'all', points: dtItem.points, x: dtItem.x, y: dtItem.y });
             }
           }
         }
@@ -551,7 +559,7 @@ export function createPhysicsEngine({
               rl.flash = 1.0;
               rl.cooldown = 0.9;
               audio.playStarSpot();
-              if (onPinballEvent) onPinballEvent({ type: 'rollover', id: rl.id, points: 500 });
+              if (onPinballEvent) onPinballEvent({ type: 'rollover', id: rl.id, points: 500, x: rl.x, y: rl.y });
             }
           }
         }
@@ -567,7 +575,7 @@ export function createPhysicsEngine({
             ball.vx = 0;
             ball.vy = 0;
             audio.playHoleDrop();
-            if (onPinballEvent) onPinballEvent({ type: 'saucer', points: saucer.points });
+            if (onPinballEvent) onPinballEvent({ type: 'saucer', points: saucer.points, x: saucer.x, y: saucer.y });
             return;
           }
         }
@@ -759,6 +767,8 @@ export function createPhysicsEngine({
     slingshots,
     rolloverLanes,
     dropTargets,
+    outlanes,
+    getSpinner: () => spinner,
     getSaucer: () => saucer,
     loadTable,
     resetBalls,

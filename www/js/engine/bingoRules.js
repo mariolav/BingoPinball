@@ -59,7 +59,7 @@ export function createGameState() {
     pinballBonus: 1,       // 1..10 (x1,000 pts)
     bonusMultiplier: 1,    // 1, 2, 3, or 5
     abcLit: { A: false, B: false, C: false },
-    dropTargetsDown: [false, false, false, false, false],
+    dropTargetsDown: [false, false, false, false, false, false, false, false],
     shootAgain: false,
     countingBonus: false
   };
