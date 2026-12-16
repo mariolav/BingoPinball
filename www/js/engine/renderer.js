@@ -794,8 +794,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     // Cylindrical Upper-Left Rubber Stopper with Wide-Head Screw & Washer
     ctx.save();
-    const stopperX = 35;
-    const stopperY = 178;
+    const stopperX = 43;
+    const stopperY = 148;
     const softness = state.leftArchRubber ?? 0.90;
     const stopperR = 12.2 + (1 - softness) * 1.4 + leftRubberFlash * 1.2;
 

@@ -61,7 +61,7 @@ export function bindInputs({
         onTestStarClick(star);
         return;
       }
-      if (typeof onTestPlayfieldDrop === 'function' && pt.x < physics.getTable().geometry.LANE_X - 4 && pt.y > 36 && pt.y < physics.getTable().geometry.PF_H - 95) {
+      if (typeof onTestPlayfieldDrop === 'function' && physics.isInsidePlayableArea && physics.isInsidePlayableArea(pt.x, pt.y)) {
         onTestPlayfieldDrop(pt);
         return;
       }

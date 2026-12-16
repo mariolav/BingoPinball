@@ -183,21 +183,41 @@ export function createPhysicsEngine({
   }
 
   // Operator Glass-Off Test Mode: drop a live ball onto the playfield with real inertia
-  function dropLiveTestBallAt(x, y) {
-    if (!table) return;
+  function isInsidePlayableArea(x, y) {
+    if (!table) return false;
     const g = table.geometry;
-    const clampedX = Math.max(24 + g.BALL_R + 2, Math.min(g.LANE_X - g.BALL_R - 4, x));
-    const clampedY = Math.max(40, Math.min(g.PF_H - 95, y));
+    const pad = g.BALL_R + 3;
+    if (y < 24 || y > 652) return false;
+    if (x < 24 + pad || x > g.LANE_X - pad - 2) return false;
+    if (y < 212 && Math.hypot(x - 234, y - 212) > 212 - pad) return false;
+    if (table.features?.flippers) {
+      if (y > 540 && y <= 618) {
+        const t = (y - 540) / 78;
+        if (x < 24 + t * 98 + pad || x > 404 - t * 98 - pad) return false;
+      } else if (y > 618) {
+        const t = (y - 618) / 70;
+        if (x < 122 + t * 80 + pad || x > 306 - t * 80 - pad) return false;
+      }
+    } else if (y > 520) {
+      const t = (y - 520) / 154;
+      if (x < 24 + t * 170 + pad || x > 404 - t * 170 - pad) return false;
+    }
+    return true;
+  }
+
+  function dropLiveTestBallAt(x, y) {
+    if (!isInsidePlayableArea(x, y)) return false;
     ball.active = true;
     ball.inLane = false;
-    ball.x = clampedX;
-    ball.y = clampedY;
+    ball.x = x;
+    ball.y = y;
     ball.vx = (Math.random() - 0.5) * 0.4;
     ball.vy = 0.25;
     ball.stuckTimer = 0;
     audio.playRelayClick(1.15);
-    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(clampedX)}, ${Math.round(clampedY)}) — WATCH INERTIA & STOPPER BOUNCES.`);
+    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(x)}, ${Math.round(y)}) — WATCH INERTIA & STOPPER BOUNCES.`);
     onUiUpdate();
+    return true;
   }
 
   function triggerBallRelease() {
@@ -585,6 +605,7 @@ export function createPhysicsEngine({
     setFlipper,
     placeTestBallInHole,
     removeTestBallFromHole,
+    isInsidePlayableArea,
     dropLiveTestBallAt,
     triggerBallRelease,
     spawnBallInLane,

@@ -57,7 +57,7 @@ export default {
       { x: 304, y: 126, r: 6.0, color: 'yellow' },
       { x: 82, y: 154, r: 6.0, color: 'yellow' },
       { x: 342, y: 154, r: 6.0, color: 'yellow' },
-      { x: 35, y: 178, r: 10.5, color: 'red' },
+      { x: 43, y: 148, r: 10.5, color: 'red' },
       { x: 29, y: 278, r: 7.8, color: 'red' },
       { x: 395, y: 278, r: 7.8, color: 'red' },
       { x: 29, y: 386, r: 7.8, color: 'yellow' },

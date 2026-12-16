@@ -39,9 +39,26 @@ def write_text(rel_path: str, content: str) -> None:
 
 def patch_index_html() -> None:
     html = read_text("index.html")
-    html = re.sub(r"\bv1\.\d+\.\d+\b", "v1.6.3", html)
-    html = re.sub(r"\?v=1\.\d+\.\d+", "?v=1.6.3", html)
+    html = re.sub(r"\bv1\.\d+\.\d+\b", "v1.6.4", html)
+    html = re.sub(r"\?v=1\.\d+\.\d+", "?v=1.6.4", html)
     write_text("index.html", html)
+
+
+def patch_stopper_position() -> None:
+    """Move upper-left rubber stopper higher on the arch (43, 148) so it never pinches against Hole #1."""
+    tables_dir = WWW_DIR / "tables"
+    if not tables_dir.is_dir():
+        return
+    for cfg_path in tables_dir.glob("*/config.js"):
+        cfg = cfg_path.read_text(encoding="utf-8")
+        updated = re.sub(
+            r"\{\s*x:\s*35,\s*y:\s*178,\s*r:\s*10\.5,\s*color:\s*'red'\s*\}",
+            "{ x: 43, y: 148, r: 10.5, color: 'red' }",
+            cfg,
+        )
+        if updated != cfg:
+            cfg_path.write_text(updated, encoding="utf-8", newline="\n")
+            print(f"  [OK] Moved upper-left stopper to (43, 148) in {cfg_path}")
 
 
 def patch_flipper_config() -> None:
@@ -124,21 +141,49 @@ def patch_physics_js() -> None:
   }
 
   // Operator Glass-Off Test Mode: drop a live ball onto the playfield with real inertia
-  function dropLiveTestBallAt(x, y) {
-    if (!table) return;
+  function isInsidePlayableArea(x, y) {
+    if (!table) return false;
     const g = table.geometry;
-    const clampedX = Math.max(24 + g.BALL_R + 2, Math.min(g.LANE_X - g.BALL_R - 4, x));
-    const clampedY = Math.max(40, Math.min(g.PF_H - 95, y));
+    const pad = g.BALL_R + 3;
+    if (y < 24 || y > 652) return false;
+    if (x < 24 + pad || x > g.LANE_X - pad - 2) return false;
+
+    // Must stay inside the curved top arch
+    if (y < 212) {
+      const dist = Math.hypot(x - 234, y - 212);
+      if (dist > 212 - pad) return false;
+    }
+
+    // Must stay inside the angled lower funnel walls (never on the bottom-left/right wood or cards)
+    if (table.features?.flippers) {
+      if (y > 540 && y <= 618) {
+        const t = (y - 540) / 78;
+        if (x < 24 + t * 98 + pad || x > 404 - t * 98 - pad) return false;
+      } else if (y > 618) {
+        const t = (y - 618) / 70;
+        if (x < 122 + t * 80 + pad || x > 306 - t * 80 - pad) return false;
+      }
+    } else if (y > 520) {
+      const t = (y - 520) / 154;
+      if (x < 24 + t * 170 + pad || x > 404 - t * 170 - pad) return false;
+    }
+
+    return true;
+  }
+
+  function dropLiveTestBallAt(x, y) {
+    if (!isInsidePlayableArea(x, y)) return false;
     ball.active = true;
     ball.inLane = false;
-    ball.x = clampedX;
-    ball.y = clampedY;
+    ball.x = x;
+    ball.y = y;
     ball.vx = (Math.random() - 0.5) * 0.4;
     ball.vy = 0.25;
     ball.stuckTimer = 0;
     audio.playRelayClick(1.15);
-    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(clampedX)}, ${Math.round(clampedY)}) — WATCH INERTIA & STOPPER BOUNCES.`);
+    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(x)}, ${Math.round(y)}) — WATCH INERTIA & STOPPER BOUNCES.`);
     onUiUpdate();
+    return true;
   }
 
   function triggerBallRelease() {
@@ -172,8 +217,58 @@ def patch_physics_js() -> None:
     if "dropLiveTestBallAt," not in code:
         code = code.replace(
             "removeTestBallFromHole,",
-            "removeTestBallFromHole,\n    dropLiveTestBallAt,\n    triggerBallRelease,",
+            "removeTestBallFromHole,\n    isInsidePlayableArea,\n    dropLiveTestBallAt,\n    triggerBallRelease,",
             1,
+        )
+    elif "isInsidePlayableArea," not in code:
+        code = code.replace(
+            "dropLiveTestBallAt,",
+            "isInsidePlayableArea,\n    dropLiveTestBallAt,",
+            1,
+        )
+
+    # Also update existing dropLiveTestBallAt if already patched by v1.6.3
+    if "function isInsidePlayableArea" not in code and "function dropLiveTestBallAt" in code:
+        code = re.sub(
+            r"function dropLiveTestBallAt\(x, y\) \{[\s\S]*?\n  \}",
+            """function isInsidePlayableArea(x, y) {
+    if (!table) return false;
+    const g = table.geometry;
+    const pad = g.BALL_R + 3;
+    if (y < 24 || y > 652) return false;
+    if (x < 24 + pad || x > g.LANE_X - pad - 2) return false;
+    if (y < 212 && Math.hypot(x - 234, y - 212) > 212 - pad) return false;
+    if (table.features?.flippers) {
+      if (y > 540 && y <= 618) {
+        const t = (y - 540) / 78;
+        if (x < 24 + t * 98 + pad || x > 404 - t * 98 - pad) return false;
+      } else if (y > 618) {
+        const t = (y - 618) / 70;
+        if (x < 122 + t * 80 + pad || x > 306 - t * 80 - pad) return false;
+      }
+    } else if (y > 520) {
+      const t = (y - 520) / 154;
+      if (x < 24 + t * 170 + pad || x > 404 - t * 170 - pad) return false;
+    }
+    return true;
+  }
+
+  function dropLiveTestBallAt(x, y) {
+    if (!isInsidePlayableArea(x, y)) return false;
+    ball.active = true;
+    ball.inLane = false;
+    ball.x = x;
+    ball.y = y;
+    ball.vx = (Math.random() - 0.5) * 0.4;
+    ball.vy = 0.25;
+    ball.stuckTimer = 0;
+    audio.playRelayClick(1.15);
+    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(x)}, ${Math.round(y)}) — WATCH INERTIA & STOPPER BOUNCES.`);
+    onUiUpdate();
+    return true;
+  }""",
+            code,
+            count=1,
         )
     if "triggerTiltGameOver," not in code:
         code = code.replace(
@@ -194,6 +289,10 @@ def patch_physics_js() -> None:
 def patch_renderer_js() -> None:
     code = read_text("js/engine/renderer.js")
     code = code.replace(
+        "const stopperX = 35;\n    const stopperY = 178;",
+        "const stopperX = 43;\n    const stopperY = 148;",
+    )
+    code = code.replace(
         "HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR OUTSIDE TO REMOVE)",
         "HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR PLAYFIELD FOR LIVE ROLL)",
     )
@@ -207,25 +306,29 @@ def patch_renderer_js() -> None:
 def patch_input_js() -> None:
     code = read_text("js/engine/input.js")
 
-    if "onTestPlayfieldDrop" not in code:
+    # Ensure live ball drop only triggers strictly inside the playable playfield interior
+    old_drop_cond = "if (typeof onTestPlayfieldDrop === 'function' && pt.x < physics.getTable().geometry.LANE_X - 4 && pt.y > 36 && pt.y < physics.getTable().geometry.PF_H - 95)"
+    new_drop_cond = "if (typeof onTestPlayfieldDrop === 'function' && physics.isInsidePlayableArea && physics.isInsidePlayableArea(pt.x, pt.y))"
+    if old_drop_cond in code:
+        code = code.replace(old_drop_cond, new_drop_cond, 1)
+    elif "onTestPlayfieldDrop" not in code:
         code = code.replace(
             "onTestClearHand,\n  onToggleTestMode",
             "onTestClearHand,\n  onTestPlayfieldDrop,\n  onToggleTestMode",
             1,
         )
-        # Drop live ball when clicking open playfield in testMode instead of clearing hand
         old_clear_block = """      if (state.heldBall) {
         onTestClearHand();
         return;
       }"""
-        new_live_block = """      if (typeof onTestPlayfieldDrop === 'function' && pt.x < physics.getTable().geometry.LANE_X - 4 && pt.y > 36 && pt.y < physics.getTable().geometry.PF_H - 95) {
+        new_live_block = f"""      {new_drop_cond} {{
         onTestPlayfieldDrop(pt);
         return;
-      }
-      if (state.heldBall) {
+      }}
+      if (state.heldBall) {{
         onTestClearHand();
         return;
-      }"""
+      }}"""
         if old_clear_block in code:
             code = code.replace(old_clear_block, new_live_block, 1)
 
@@ -262,15 +365,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v1.6.3 patch to BingoPinball www/...")
+    print("Applying v1.6.4 patch to BingoPinball www/...")
     patch_index_html()
+    patch_stopper_position()
     patch_flipper_config()
     patch_physics_js()
     patch_renderer_js()
     patch_input_js()
     patch_main_js()
-    print("\n✅ Updated to v1.6.3! Run ./Deploy.sh push \"v1.6.3: Live test ball drop and under-flipper guides\"")
-
+    print("\n✅ Updated to v1.6.4! Run ./Deploy.sh push \"v1.6.4: Move upper-left stopper & restrict test drop area\"")
 
 if __name__ == "__main__":
     main()
