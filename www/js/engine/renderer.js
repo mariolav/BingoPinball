@@ -24,8 +24,115 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     targetCtx.closePath();
   }
 
+  function drawVegasArtwork(g) {
+    // 1962 Flipper Squares: Royal Plum, Ruby & Champagne Gold Showtime Art
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 200);
+    skyGrad.addColorStop(0, '#240933');
+    skyGrad.addColorStop(0.55, '#54186b');
+    skyGrad.addColorStop(1, '#cf3e5e');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, 205);
+
+    sctx.save();
+    sctx.translate(214, 152);
+    for (let i = 0; i < 20; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 140, 0.16)' : 'rgba(22, 6, 32, 0.22)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 260, (i * Math.PI) / 10, ((i + 1) * Math.PI) / 10);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Art-Deco Champagne Marquee Arches at Top
+    sctx.save();
+    sctx.strokeStyle = 'rgba(255, 228, 148, 0.5)';
+    sctx.lineWidth = 2.4;
+    for (let i = 0; i < 3; i++) {
+      sctx.beginPath();
+      sctx.arc(214, 165, 118 + i * 24, Math.PI * 1.12, Math.PI * 1.88);
+      sctx.stroke();
+    }
+    sctx.restore();
+
+    // Main Playfield Body Gradient (Ruby -> Royal Velvet -> Warm Champagne Deck)
+    const bodyGrad = sctx.createLinearGradient(0, 185, 0, 695);
+    bodyGrad.addColorStop(0, '#b8254d');
+    bodyGrad.addColorStop(0.09, '#4c1863');
+    bodyGrad.addColorStop(0.56, '#39124d');
+    bodyGrad.addColorStop(0.66, '#de933c');
+    bodyGrad.addColorStop(1, '#f7dc88');
+    sctx.fillStyle = bodyGrad;
+    sctx.fillRect(0, 185, g.PF_W, 520);
+
+    // Subtle Gold Harlequin Diamonds in Upper-Mid Section
+    sctx.save();
+    sctx.strokeStyle = 'rgba(255, 224, 140, 0.14)';
+    sctx.lineWidth = 1.4;
+    for (let x = 44; x <= 388; x += 48) {
+      for (let y = 228; y <= 380; y += 46) {
+        sctx.beginPath();
+        sctx.moveTo(x, y - 13);
+        sctx.lineTo(x + 13, y);
+        sctx.lineTo(x, y + 13);
+        sctx.lineTo(x - 13, y);
+        sctx.closePath();
+        sctx.stroke();
+      }
+    }
+    sctx.restore();
+
+    // Lower Flipper Arena Spotlight Rays
+    sctx.save();
+    sctx.translate(214, 665);
+    for (let i = 0; i < 16; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 220, 0.25)' : 'rgba(130, 42, 74, 0.10)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, 240, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Gold-Trimmed Ruby Ribbon across Mid-Playfield
+    sctx.save();
+    sctx.fillStyle = '#99123a';
+    sctx.beginPath();
+    sctx.moveTo(20, 384);
+    sctx.quadraticCurveTo(214, 412, 408, 384);
+    sctx.lineTo(408, 404);
+    sctx.quadraticCurveTo(214, 432, 20, 404);
+    sctx.closePath();
+    sctx.fill();
+    sctx.strokeStyle = '#ffe285';
+    sctx.lineWidth = 1.6;
+    sctx.stroke();
+
+    sctx.fillStyle = '#fff5c2';
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9;
+      const sx = 28 + t * 372;
+      const sy = 394 + Math.sin(t * Math.PI) * 14;
+      drawStarOn(sctx, sx, sy, 4, 5.5, 2.2);
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Center Flipper Aiming Chevron
+    sctx.save();
+    sctx.fillStyle = 'rgba(125, 18, 56, 0.28)';
+    sctx.beginPath();
+    sctx.moveTo(214, 558);
+    sctx.lineTo(198, 588);
+    sctx.lineTo(230, 588);
+    sctx.closePath();
+    sctx.fill();
+    sctx.restore();
+  }
+
   function drawArcadeArtwork(g) {
-    // 1961 Flipper Bingo: Deep Emerald & Golden Sunburst Arcade Artwork
     const skyGrad = sctx.createLinearGradient(0, 0, 0, 200);
     skyGrad.addColorStop(0, '#09332a');
     skyGrad.addColorStop(0.55, '#13614e');
@@ -45,7 +152,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Retro Neon-Style Racing Chevrons at Top
     sctx.save();
     sctx.strokeStyle = 'rgba(255, 224, 128, 0.45)';
     sctx.lineWidth = 3;
@@ -59,7 +165,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Main Playfield Body Gradient (Emerald -> Teal -> Warm Gold Flipper Deck)
     const bodyGrad = sctx.createLinearGradient(0, 185, 0, 690);
     bodyGrad.addColorStop(0, '#c7521e');
     bodyGrad.addColorStop(0.08, '#176652');
@@ -69,7 +174,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillStyle = bodyGrad;
     sctx.fillRect(0, 185, g.PF_W, 520);
 
-    // Lower Flipper Arena Spotlight Rays
     sctx.save();
     sctx.translate(214, 665);
     for (let i = 0; i < 16; i++) {
@@ -82,7 +186,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Bold Crimson & Gold Center Ribbon
     sctx.save();
     sctx.fillStyle = '#9e1c1c';
     sctx.beginPath();
@@ -106,7 +209,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    // Flipper Aiming Arrows painted on the lower deck
     sctx.save();
     sctx.fillStyle = 'rgba(158, 28, 28, 0.28)';
     sctx.beginPath();
@@ -383,6 +485,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
       sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
+    } else if (table.artStyle === 'vegas') {
+      drawVegasArtwork(g);
     } else if (table.artStyle === 'arcade') {
       drawArcadeArtwork(g);
     } else if (table.artStyle === 'starlight') {
@@ -580,7 +684,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const r0 = 8.4;
     const r1 = 4.6;
 
-    // Drop shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
     ctx.beginPath();
     ctx.arc(2, 3, r0, Math.PI * 0.5, Math.PI * 1.5);
@@ -589,7 +692,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.closePath();
     ctx.fill();
 
-    // Classic vintage red rubber ring around the flipper bat
     ctx.fillStyle = '#cf241d';
     ctx.beginPath();
     ctx.arc(0, 0, r0, Math.PI * 0.5, Math.PI * 1.5);
@@ -601,7 +703,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Inner cream-ivory Bakelite flipper core
     ctx.fillStyle = '#faf0d2';
     ctx.beginPath();
     ctx.arc(0, 0, r0 - 2.3, Math.PI * 0.5, Math.PI * 1.5);
@@ -610,7 +711,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.closePath();
     ctx.fill();
 
-    // Chrome pivot post
     ctx.fillStyle = '#cfd8e0';
     ctx.beginPath();
     ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
@@ -743,7 +843,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.restore();
     ctx.restore();
 
-    // Apron Rule Cards
     for (const card of physics.apronCards) {
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -778,7 +877,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // One-Way Spring Gate
     ctx.save();
     ctx.translate(g.LANE_X, g.GATE_PIVOT_Y);
     ctx.fillStyle = '#d4a64a';
@@ -804,7 +902,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.restore();
 
-    // Star Rollover Targets
     for (const st of physics.starTargets) {
       const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
       ctx.save();
@@ -837,12 +934,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // Mechanical Flippers (drawn when table has flippers)
     for (const fl of physics.flippers) {
       drawFlipper(fl);
     }
 
-    // Settled Balls
     for (const sb of physics.settledBalls) {
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
@@ -875,7 +970,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
     }
 
-    // Calibrated Skill-Shot Plunger
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
     const gaugeTop = g.PF_H - 84;
