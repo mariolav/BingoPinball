@@ -122,6 +122,8 @@ const ITEM_DESCRIPTIONS = {
   wallCurve: 'Guide Line Curve Handle — drag to bend this chrome rail into a smooth curve!',
   coverPt: 'Apron Cover Corner — drag to sculpt the brass edge around your drain rails & outhole!',
   helpCard: 'Help / Instruction Card — drag anywhere on the apron, resize with ➖ / ➕, or align!',
+  bingoHole: 'Bingo Number Hole (1-25) — drag to rearrange, Arrow keys 1px, or ⊞ ALIGN! (Cannot delete; always 25 holes)',
+  returnHole: 'Ball Return / Outhole Pocket — drag to reposition anywhere on the lower playfield!',
   bgBottom: 'Bottom Apron Cover — drag UP/DOWN to adjust height, or toggle 🛡️ COVER: ON/OFF!'
 };
 
@@ -340,6 +342,34 @@ export function createTableEditor({
     return { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
   }
 
+
+  function ensureEditableHoles(g) {
+    if (!g) return [];
+    if (Array.isArray(g.holes) && g.holes.length > 0) return g.holes;
+    if (!Array.isArray(g.holeRows) || g.holeRows.length === 0) return [];
+    const list = [];
+    for (const row of g.holeRows) {
+      row.xs.forEach((x, idx) => {
+        list.push({
+          x,
+          y: row.y,
+          r: g.HOLE_R || 12.8,
+          num: row.nums[idx],
+          badgeColor: row.colors[idx] || 'red'
+        });
+      });
+    }
+    g.holes = list;
+    return g.holes;
+  }
+
+  function getHolesList(g) {
+    if (!g) return [];
+    if (Array.isArray(g.holes) && g.holes.length > 0) return g.holes;
+    if (!Array.isArray(g.holeRows) || g.holeRows.length === 0) return [];
+    return ensureEditableHoles(g);
+  }
+
   function getBgBottomY() {
     const pts = getCoverPts();
     return Math.round((pts[2].y + pts[3].y) / 2);
@@ -354,6 +384,8 @@ export function createTableEditor({
     if (ref.kind === 'wallCurve') return (g.wallSegments || [])[ref.index] || null;
     if (ref.kind === 'helpCard') return (g.apronCards || [])[ref.index] || null;
     if (ref.kind === 'flipper') return (g.flippers || [])[ref.index] || null;
+    if (ref.kind === 'bingoHole') return getHolesList(g)[ref.index] || null;
+    if (ref.kind === 'returnHole') return g.returnHole || null;
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
     if (ref.kind === 'popBumper') return (g.popBumpers || [])[ref.index] || null;
     if (ref.kind === 'dropTarget') return (g.dropTargets || [])[ref.index] || null;
@@ -518,6 +550,20 @@ export function createTableEditor({
       pctx.textAlign = 'center';
       pctx.textBaseline = 'middle';
       pctx.fillText(String(((item && item.id) ?? 0) + 1), cx, cy + 0.5);
+    } else if (mode === 'bingoHole' || mode === 'returnHole') {
+      pctx.fillStyle = '#f3d47d';
+      pctx.beginPath();
+      pctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#0c0806';
+      pctx.beginPath();
+      pctx.arc(cx, cy, 9.5, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#ffe588';
+      pctx.font = 'bold 10px Oswald, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.textBaseline = 'middle';
+      pctx.fillText(mode === 'bingoHole' ? String((item && item.num) || '16') : 'RET', cx, cy + 0.5);
     } else if (mode === 'saucer' || mode === 'addSaucer') {
       pctx.fillStyle = '#f3d47d';
       pctx.beginPath();
@@ -959,6 +1005,8 @@ export function createTableEditor({
       wallCurve: 'LINE CURVE',
       coverPt: 'COVER CORNER',
       helpCard: 'HELP CARD',
+      bingoHole: 'BINGO HOLE',
+      returnHole: 'RETURN / OUTHOLE',
       bgBottom: 'BOTTOM COVER'
     };
 
@@ -1284,6 +1332,18 @@ export function createTableEditor({
     for (let i = (g.posts || []).length - 1; i >= 0; i--) {
       const p = g.posts[i];
       if (Math.hypot(pt.x - p.x, pt.y - p.y) <= p.r + 7) return { kind: 'post', index: i };
+    }
+
+    // 8.5. Rearrangeable Bingo Holes (1-25) & Return / Outhole Pocket (movable, never deletable)
+    const bHoles = getHolesList(g);
+    for (let i = bHoles.length - 1; i >= 0; i--) {
+      const bh = bHoles[i];
+      if (Math.hypot(pt.x - bh.x, pt.y - bh.y) <= (bh.r || 12.8) + 5) {
+        return { kind: 'bingoHole', index: i };
+      }
+    }
+    if (g.returnHole && Math.hypot(pt.x - g.returnHole.x, pt.y - g.returnHole.y) <= (g.returnHole.r || 14.5) + 5) {
+      return { kind: 'returnHole', index: 0 };
     }
 
     // 9. Wall Segment Mid-Bodies
@@ -1695,7 +1755,10 @@ export function createTableEditor({
       else if (hit.kind === 'wallLine' || hit.kind === 'wallEnd') g.wallSegments.splice(hit.index, 1);
       else if (hit.kind === 'slingBody' || hit.kind === 'slingCorner') g.slingshots.splice(hit.index, 1);
       else if (hit.kind === 'flipper') g.flippers.splice(hit.index, 1);
-      else {
+      else if (hit.kind === 'bingoHole' || hit.kind === 'returnHole') {
+        backglass.setStatus('BINGO HOLES (1-25) & RETURN CAN BE MOVED OR ALIGNED, NOT DELETED!');
+        return true;
+      } else {
         backglass.setStatus('THAT CORE ELEMENT CAN BE MOVED, NOT DELETED.');
         return true;
       }
@@ -1842,6 +1905,15 @@ export function createTableEditor({
         fl.x = Math.round(Math.max(36, Math.min(392, dragging.origX + (pt.x - dragging.startX))));
         fl.y = Math.round(Math.max(120, Math.min(710, dragging.origY + (pt.y - dragging.startY))));
       }
+    } else if (dragging.kind === 'bingoHole') {
+      const bHoles = ensureEditableHoles(g);
+      if (bHoles[dragging.index]) {
+        bHoles[dragging.index].x = c.x;
+        bHoles[dragging.index].y = c.y;
+      }
+    } else if (dragging.kind === 'returnHole' && g.returnHole) {
+      g.returnHole.x = c.x;
+      g.returnHole.y = Math.round(Math.max(520, Math.min(726, pt.y)));
     } else if (dragging.kind === 'post') {
       g.posts[dragging.index].x = c.x;
       g.posts[dragging.index].y = c.y;
@@ -2226,6 +2298,8 @@ export function createTableEditor({
         wallCurve: '⌒ GUIDE LINE CURVE',
         coverPt: '🛡️ APRON COVER CORNER',
         helpCard: '📋 HELP / INSTRUCTION CARD',
+        bingoHole: `🕳️ BINGO HOLE #${selItem.num || ''}`,
+        returnHole: selItem.isOuthole ? '🕳️ OUTHOLE DRAIN' : '🕳️ BALL RETURN HOLE',
         bgBottom: '🛡️ BOTTOM APRON COVER'
       };
       const title = titleMap[selected.kind] || 'SELECTED';
@@ -2320,6 +2394,7 @@ export function createTableEditor({
     const geomPayload = JSON.parse(JSON.stringify(t.geometry));
     geomPayload._hideBgArt = Boolean(t.hideBgArt);
     geomPayload._customTheme = t.customTheme || null;
+    geomPayload._savedCredits = typeof state?.credits === 'number' ? state.credits : 15;
     const baseTableId = t._baseTableId || t.id;
 
     try {

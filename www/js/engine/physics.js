@@ -113,6 +113,68 @@ export function createPhysicsEngine({
     }
   }
 
+  // Build live holes array from custom per-hole coordinates (g.holes) or legacy g.holeRows
+  function syncHolesFromGeom(g, preserveOccupied = false) {
+    const prevOccupied = new Set();
+    if (preserveOccupied) {
+      for (const h of holes) {
+        if (h.occupied && !h.isReturn && !h.isOuthole) prevOccupied.add(h.num);
+      }
+    }
+    holes.length = 0;
+
+    if (Array.isArray(g.holes) && g.holes.length > 0) {
+      for (const ch of g.holes) {
+        holes.push({
+          x: ch.x,
+          y: ch.y,
+          r: ch.r || g.HOLE_R,
+          num: ch.num,
+          badgeColor: ch.badgeColor || 'red',
+          occupied: prevOccupied.has(ch.num),
+          isReturn: false,
+          isOuthole: false
+        });
+      }
+    } else if (Array.isArray(g.holeRows)) {
+      for (const row of g.holeRows) {
+        row.xs.forEach((x, idx) => {
+          const num = row.nums[idx];
+          holes.push({
+            x,
+            y: row.y,
+            r: g.HOLE_R,
+            num,
+            badgeColor: row.colors[idx],
+            occupied: prevOccupied.has(num),
+            isReturn: false,
+            isOuthole: false
+          });
+        });
+      }
+    }
+
+    if (g.returnHole) {
+      holes.push({
+        x: g.returnHole.x,
+        y: g.returnHole.y,
+        r: g.returnHole.r,
+        num: 0,
+        badgeColor: 'return',
+        occupied: false,
+        isReturn: !g.returnHole.isOuthole,
+        isOuthole: Boolean(g.returnHole.isOuthole)
+      });
+    }
+
+    if (preserveOccupied) {
+      settledBalls.length = 0;
+      for (const h of holes) {
+        if (h.occupied) settledBalls.push({ x: h.x, y: h.y, num: h.num });
+      }
+    }
+  }
+
   function loadTable(nextTable) {
     table = nextTable;
     const g = table.geometry;
@@ -200,6 +262,7 @@ export function createPhysicsEngine({
   function reloadGeometry(nextTable) {
     table = nextTable;
     const g = table.geometry;
+    syncHolesFromGeom(g, true);
     posts.length = 0;
     wallSegments.length = 0;
     popBumpers.length = 0;

@@ -74,7 +74,29 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
   }
 
+  function saveTableCredits(val) {
+    const t = getTable();
+    if (!t || !t.id) return;
+    const clean = Math.max(0, Math.min(999, Math.floor(val)));
+    if (t.geometry) t.geometry._savedCredits = clean;
+    try {
+      localStorage.setItem(`bingoPinballCredits_${t.id}`, String(clean));
+    } catch (_) {}
+  }
+
+  function setCreditsImmediate(val) {
+    const clean = Math.max(0, Math.min(999, Math.floor(val)));
+    if (creditAnimTimer) {
+      clearInterval(creditAnimTimer);
+      creditAnimTimer = null;
+    }
+    state.credits = clean;
+    state.displayedCredits = clean;
+    renderCreditWheels(clean);
+  }
+
   function animateCreditsTo(target, withSound = false) {
+    saveTableCredits(target);
     if (creditAnimTimer) clearInterval(creditAnimTimer);
     creditAnimTimer = setInterval(() => {
       if (state.displayedCredits === target) {
@@ -307,12 +329,13 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
             }
           } else {
             cell.classList.add('fixed-cross');
-            if (r === 2 && c === 2) cell.classList.add('center-16');
+            // center-16 applied to all Bingo tables below
           }
         } else if (c < 3 && table.features.magicLines) {
           cell.classList.add('magic-col');
         }
 
+        if (r === 2 && c === 2) cell.classList.add('center-16');
         if (!state.tilted && state.litNumbers.has(num)) cell.classList.add('lit');
         if (!state.tilted && state.winCells.has(`${r},${c}`)) cell.classList.add('win-line');
         if (!state.tilted && state.lastLitNumber === num) cell.classList.add('last-drop');
@@ -328,10 +351,11 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       }
     }
 
-    const dirLabels = ['UP', '↓1', '↓2', '↑2', '↑1'];
+    const dirLabels5 = ['UP', '↓1', '↓2', '↑2', '↑1'];
+    const dirLabels4 = ['UP', '↓1', '↓2', '↑1'];
     for (let c = 0; c < 3; c++) {
       const el = document.getElementById(`colDir${c}`);
-      if (el) el.textContent = dirLabels[state.colOffsets[c]];
+      if (el) el.textContent = (c === 2 ? dirLabels4 : dirLabels5)[state.colOffsets[c]] || 'UP';
     }
 
     const lampMagic = document.getElementById('lampMagicLines');
@@ -611,7 +635,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function slideMagicColumn(colIndex, dir) {
     const table = getTable();
     if (!areKnobsUnlocked(state, table)) return;
-    state.colOffsets[colIndex] = (state.colOffsets[colIndex] + dir + 5) % 5;
+    const mod = colIndex === 2 ? 4 : 5;
+    state.colOffsets[colIndex] = (state.colOffsets[colIndex] + dir + mod) % mod;
     audio.playKnobSlide();
     evaluateWins(state, table);
     updateUI();
@@ -629,6 +654,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   return {
     initCreditWheels,
     animateCreditsTo,
+    setCreditsImmediate,
+    saveTableCredits,
     setStatus,
     flushPendingBetFlash,
     applyTableTheme,

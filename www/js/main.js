@@ -347,8 +347,25 @@ backglass = createBackglassUI({
   onStartNewGame: startNewGame
 });
 
+function resolveTableCredits(tbl) {
+  if (!tbl || !tbl.id) return 15;
+  try {
+    const stored = localStorage.getItem(`bingoPinballCredits_${tbl.id}`);
+    if (stored !== null && stored !== '') {
+      const parsed = parseInt(stored, 10);
+      if (Number.isFinite(parsed) && parsed >= 0) return Math.min(999, parsed);
+    }
+  } catch (_) {}
+  if (tbl.geometry && typeof tbl.geometry._savedCredits === 'number' && Number.isFinite(tbl.geometry._savedCredits)) {
+    return Math.max(0, Math.min(999, Math.floor(tbl.geometry._savedCredits)));
+  }
+  return 15;
+}
+
 function loadActiveTable(tableId) {
   activeTable = getTableById(tableId);
+  const savedCr = resolveTableCredits(activeTable);
+  if (backglass.setCreditsImmediate) backglass.setCreditsImmediate(savedCr);
   backglass.applyTableTheme(activeTable);
   physics.loadTable(activeTable);
   renderer.loadTable(activeTable);
