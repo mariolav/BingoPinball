@@ -39,8 +39,8 @@ def write_text(rel_path: str, content: str) -> None:
 
 def patch_index_html() -> None:
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v2.1.1", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=2.1.1", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v2.1.2", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=2.1.2", html)
     write_text("index.html", html)
 
 
@@ -62,18 +62,18 @@ def patch_royal_tiger_config() -> None:
     if count_ol == 0:
         print("  [WARN] Could not locate outlanes block in royal-tiger-1977/config.js", file=sys.stderr)
 
-    # 2. Widen both Left & Right outlane chutes so balls drain smoothly under the flippers
+    # 2. Drop outer lower rails well below both flipper pivots (39px+ clearance) so balls never wedge
     new_walls = """    wallSegments: [
-      { x1: 24, y1: 205, x2: 24, y2: 572 },
-      { x1: 24, y1: 572, x2: 122, y2: 654 },
-      { x1: 122, y1: 654, x2: 200, y2: 690 },
-      { x1: 404, y1: 205, x2: 404, y2: 572 },
-      { x1: 404, y1: 572, x2: 306, y2: 654 },
-      { x1: 306, y1: 654, x2: 228, y2: 690 },
-      { x1: 56, y1: 468, x2: 56, y2: 552 },
-      { x1: 56, y1: 552, x2: 122, y2: 614 },
-      { x1: 372, y1: 468, x2: 372, y2: 552 },
-      { x1: 372, y1: 552, x2: 306, y2: 614 },
+      { x1: 24, y1: 205, x2: 24, y2: 594 },
+      { x1: 24, y1: 594, x2: 122, y2: 668 },
+      { x1: 122, y1: 668, x2: 198, y2: 694 },
+      { x1: 404, y1: 205, x2: 404, y2: 594 },
+      { x1: 404, y1: 594, x2: 306, y2: 668 },
+      { x1: 306, y1: 668, x2: 230, y2: 694 },
+      { x1: 56, y1: 468, x2: 56, y2: 548 },
+      { x1: 56, y1: 548, x2: 120, y2: 610 },
+      { x1: 372, y1: 468, x2: 372, y2: 548 },
+      { x1: 372, y1: 548, x2: 308, y2: 610 },
       { x1: 136, y1: 94, x2: 136, y2: 146 },
       { x1: 188, y1: 88, x2: 188, y2: 142 },
       { x1: 240, y1: 88, x2: 240, y2: 142 },
@@ -366,15 +366,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v2.1.1 — Widen Outlanes, Left Kickback Ejector & Royal Tiger Lights...")
+    print("Applying v2.1.2 — Wide Flipper Clearance, Left Kickback Ejector & Royal Tiger Lights...")
     patch_index_html()
     patch_royal_tiger_config()
     patch_physics_js()
     patch_renderer_js()
     patch_main_js()
 
-    print("\n✅ Updated to v2.1.1! Now run:")
-    print('  ./Deploy.sh push "v2.1.1: Widen outlanes, add left kickback ejector & enable Royal Tiger lights"')
+    print("\n✅ Updated to v2.1.2! Now run:")
+    print('  ./Deploy.sh push "v2.1.2: Wide outlane clearance past flippers, kickback & Royal Tiger lights"')
 
 
 if __name__ == "__main__":
