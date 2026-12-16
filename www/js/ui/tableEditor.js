@@ -117,6 +117,7 @@ const ITEM_DESCRIPTIONS = {
   wallEnd: 'Chrome guide rail endpoint — drag to change angle or length.',
   slingBody: 'Triangular slingshot kicker — snaps ball diagonally across the lower playfield.',
   slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.',
+  coverPt: 'Apron Cover Corner — drag to sculpt the brass edge around your drain rails & outhole!',
   bgBottom: 'Bottom Apron Cover — drag UP/DOWN to adjust height, or toggle 🛡️ COVER: ON/OFF!'
 };
 
@@ -194,26 +195,60 @@ export function createTableEditor({
     };
   }
 
+  function defaultCoverPts(baseY = null) {
+    if (typeof baseY === 'number') {
+      const notchY = Math.max(baseY + 42, 712);
+      const shoulderY = Math.min(baseY + 26, notchY - 6);
+      return [
+        { x: 22, y: baseY },
+        { x: 126, y: shoulderY },
+        { x: 192, y: notchY },
+        { x: 236, y: notchY },
+        { x: 302, y: shoulderY },
+        { x: 406, y: baseY }
+      ];
+    }
+    return [
+      { x: 22, y: 604 },
+      { x: 122, y: 670 },
+      { x: 192, y: 712 },
+      { x: 236, y: 712 },
+      { x: 306, y: 670 },
+      { x: 406, y: 604 }
+    ];
+  }
+
   function ensureBottomCover() {
     const g = getGeom();
     if (!g) return null;
     if (!g.bottomCover || typeof g.bottomCover !== 'object') {
-      g.bottomCover = { enabled: true, y: 658 };
+      g.bottomCover = { enabled: true, pts: defaultCoverPts() };
+    }
+    if (!Array.isArray(g.bottomCover.pts) || g.bottomCover.pts.length !== 6) {
+      g.bottomCover.pts = defaultCoverPts(typeof g.bottomCover.y === 'number' ? g.bottomCover.y : null);
     }
     return g.bottomCover;
   }
 
-  function getBgBottomY() {
+  function getCoverPts() {
     const g = getGeom();
-    if (!g) return 658;
-    if (g.bottomCover && typeof g.bottomCover.y === 'number') return g.bottomCover.y;
-    return 658;
+    if (!g) return defaultCoverPts();
+    if (g.bottomCover && Array.isArray(g.bottomCover.pts) && g.bottomCover.pts.length === 6) {
+      return g.bottomCover.pts;
+    }
+    return defaultCoverPts(g.bottomCover && typeof g.bottomCover.y === 'number' ? g.bottomCover.y : null);
+  }
+
+  function getBgBottomY() {
+    const pts = getCoverPts();
+    return Math.round((pts[2].y + pts[3].y) / 2);
   }
 
   function getItemByRef(ref) {
     const g = getGeom();
     if (!g || !ref) return null;
     if (ref.kind === 'bgBottom') return { y: getBgBottomY(), isBgBottom: true };
+    if (ref.kind === 'coverPt') return getCoverPts()[ref.index] || null;
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
     if (ref.kind === 'popBumper') return (g.popBumpers || [])[ref.index] || null;
     if (ref.kind === 'dropTarget') return (g.dropTargets || [])[ref.index] || null;
@@ -720,6 +755,7 @@ export function createTableEditor({
       wallEnd: 'GUIDE LINE',
       slingBody: 'SLINGSHOT',
       slingCorner: 'SLINGSHOT',
+      coverPt: 'COVER CORNER',
       bgBottom: 'BOTTOM COVER'
     };
 
@@ -770,8 +806,8 @@ export function createTableEditor({
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
     if (labelTextInput) {
-      labelTextInput.disabled = !hasSel || selected.kind === 'bgBottom';
-      if (!hasSel || selected.kind === 'bgBottom') {
+      labelTextInput.disabled = !hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt';
+      if (!hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt') {
         labelTextInput.value = '';
       } else if (selected.kind === 'textItem') {
         labelTextInput.value = item.text ?? '';
@@ -872,6 +908,17 @@ export function createTableEditor({
   function hitTest(pt) {
     const g = getGeom();
     if (!g) return null;
+
+    // -1. Bottom Apron Cover 6 Corner Handles (highest priority when cover is visible)
+    const covEnabled = !(g.bottomCover && g.bottomCover.enabled === false);
+    if (covEnabled) {
+      const cpts = getCoverPts();
+      for (let i = 0; i < cpts.length; i++) {
+        if (Math.hypot(pt.x - cpts[i].x, pt.y - cpts[i].y) <= 11) {
+          return { kind: 'coverPt', index: i };
+        }
+      }
+    }
 
     // 0. Slingshot Triangle Corners
     const slings = g.slingshots || [];
@@ -1088,7 +1135,7 @@ export function createTableEditor({
     // Multi-Select Same-Size Mode (works identically to Align: click any 2+ items)
     if (sizeMode) {
       const hit = hitTest(pt);
-      if (!hit || hit.kind === 'bgBottom') return true;
+      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
       const norm = {
         kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
         index: hit.index
@@ -1116,7 +1163,7 @@ export function createTableEditor({
     // Multi-Select Alignment Mode: click any 2+ items
     if (alignMode) {
       const hit = hitTest(pt);
-      if (!hit || hit.kind === 'bgBottom') return true;
+      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
       const norm = {
         kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
         index: hit.index
@@ -1285,7 +1332,7 @@ export function createTableEditor({
     const hit = hitTest(pt);
 
     if (activeTool === 'delete') {
-      if (!hit || hit.kind === 'bgBottom') return true;
+      if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt') return true;
       if (hit.kind === 'post') g.posts.splice(hit.index, 1);
       else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
       else if (hit.kind === 'dropTarget') {
@@ -1342,9 +1389,27 @@ export function createTableEditor({
     if (!g) return false;
     const c = clampPlayfield(pt.x, pt.y);
 
-    if (dragging.kind === 'bgBottom') {
+    if (dragging.kind === 'coverPt') {
       const bc = ensureBottomCover();
-      if (bc) { bc.enabled = true; bc.y = Math.round(Math.max(590, Math.min(736, pt.y))); }
+      if (bc && bc.pts[dragging.index]) {
+        const idx = dragging.index;
+        const ny = Math.round(Math.max(540, Math.min(752, pt.y)));
+        bc.pts[idx].y = ny;
+        // Outer left (0) and outer right (5) stay anchored to the cabinet walls; inner 4 corners move freely in X & Y
+        if (idx === 0) bc.pts[idx].x = 22;
+        else if (idx === 5) bc.pts[idx].x = 406;
+        else bc.pts[idx].x = Math.round(Math.max(30, Math.min(398, pt.x)));
+      }
+    } else if (dragging.kind === 'bgBottom') {
+      const bc = ensureBottomCover();
+      if (bc && dragging.origPts) {
+        const dy = Math.round(pt.y - dragging.startY);
+        const minOrig = Math.min(...dragging.origPts.map(p => p.y));
+        const maxOrig = Math.max(...dragging.origPts.map(p => p.y));
+        const clampedDy = Math.max(540 - minOrig, Math.min(754 - maxOrig, dy));
+        bc.enabled = true;
+        bc.pts = dragging.origPts.map(p => ({ x: p.x, y: p.y + clampedDy }));
+      }
     } else if (dragging.kind === 'slingCorner') {
       const sl = g.slingshots[dragging.index];
       if (sl) {
@@ -1499,6 +1564,25 @@ export function createTableEditor({
       }
     }
 
+    // Bottom Apron Cover 6 draggable corner handles (reshape to match any drain rails!)
+    const covOnNow = !(g.bottomCover && g.bottomCover.enabled === false);
+    if (covOnNow) {
+      const cpts = getCoverPts();
+      ctx.save();
+      for (let i = 0; i < cpts.length; i++) {
+        const cp = cpts[i];
+        const isPtSel = !alignMode && !sizeMode && selected && selected.kind === 'coverPt' && selected.index === i;
+        ctx.fillStyle = isPtSel ? '#38e8ff' : '#d946ef';
+        ctx.strokeStyle = '#faf5ff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, isPtSel ? 6.2 : 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Draggable Background Bottom Boundary Line (purple dashed guide + pill handle)
     const bgBotY = getBgBottomY();
     const isBgSel = !alignMode && !sizeMode && selected && selected.kind === 'bgBottom';
@@ -1571,7 +1655,7 @@ export function createTableEditor({
       });
     } else {
       const selItem = getSelectedItem();
-      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
+      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -1628,6 +1712,7 @@ export function createTableEditor({
         wallEnd: '📏 LINE END',
         slingBody: '📐 SLINGSHOT',
         slingCorner: '📐 SLINGSHOT',
+        coverPt: '🛡️ APRON COVER CORNER',
         bgBottom: '🛡️ BOTTOM APRON COVER'
       };
       const title = titleMap[selected.kind] || 'SELECTED';

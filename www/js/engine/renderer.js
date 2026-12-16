@@ -859,28 +859,51 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // Apron Rule Cards
-    // Bottom Apron Cover Plate (sits ON TOP of background art, UNDERNEATH the 2 Help Cards)
-    const coverCfg = g.bottomCover || { enabled: true, y: 658 };
+    // Bottom Apron Cover Plate (6-point reshapable polygon ON TOP of background art, UNDERNEATH Help Cards)
+    const coverCfg = g.bottomCover || { enabled: true };
     if (coverCfg.enabled !== false) {
-      const cy = typeof coverCfg.y === 'number' ? coverCfg.y : 658;
-      const notchY = Math.max(cy + 42, 714);
-      const shoulderY = Math.min(cy + 26, notchY - 6);
+      let pts = Array.isArray(coverCfg.pts) && coverCfg.pts.length === 6 ? coverCfg.pts : null;
+      if (!pts) {
+        if (typeof coverCfg.y === 'number') {
+          const cy = coverCfg.y;
+          const notchY = Math.max(cy + 42, 712);
+          const shoulderY = Math.min(cy + 26, notchY - 6);
+          pts = [
+            { x: 22, y: cy },
+            { x: 126, y: shoulderY },
+            { x: 192, y: notchY },
+            { x: 236, y: notchY },
+            { x: 302, y: shoulderY },
+            { x: 406, y: cy }
+          ];
+        } else {
+          // Default tight fit hugging the angled drain rails & outhole
+          pts = [
+            { x: 22, y: 604 },
+            { x: 122, y: 670 },
+            { x: 192, y: 712 },
+            { x: 236, y: 712 },
+            { x: 306, y: 670 },
+            { x: 406, y: 604 }
+          ];
+        }
+      }
+
+      const topY = Math.min(...pts.map(p => p.y));
       const accentGold = table.customTheme?.accent || '#e5bd62';
 
       ctx.save();
-      const apronGrad = ctx.createLinearGradient(0, cy, 0, g.PF_H);
+      const apronGrad = ctx.createLinearGradient(0, topY, 0, g.PF_H);
       apronGrad.addColorStop(0, '#3a1612');
       apronGrad.addColorStop(0.45, '#240d0a');
       apronGrad.addColorStop(1, '#140705');
       ctx.fillStyle = apronGrad;
 
       ctx.beginPath();
-      ctx.moveTo(22, cy);
-      ctx.lineTo(136, shoulderY);
-      ctx.lineTo(190, notchY);
-      ctx.lineTo(238, notchY);
-      ctx.lineTo(292, shoulderY);
-      ctx.lineTo(406, cy);
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
       ctx.lineTo(406, g.PF_H);
       ctx.lineTo(22, g.PF_H);
       ctx.closePath();
@@ -890,12 +913,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.strokeStyle = 'rgba(255, 224, 148, 0.14)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(24, cy + 5);
-      ctx.lineTo(136, shoulderY + 5);
-      ctx.lineTo(188, notchY + 5);
-      ctx.lineTo(240, notchY + 5);
-      ctx.lineTo(292, shoulderY + 5);
-      ctx.lineTo(404, cy + 5);
+      ctx.moveTo(pts[0].x + 2, pts[0].y + 5);
+      for (let i = 1; i < pts.length; i++) {
+        const ox = i === pts.length - 1 ? -2 : 0;
+        ctx.lineTo(pts[i].x + ox, pts[i].y + 5);
+      }
       ctx.stroke();
 
       // Crisp vintage brass trim along top edge of Bottom Cover
@@ -903,16 +925,20 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.lineWidth = 2.6;
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(22, cy);
-      ctx.lineTo(136, shoulderY);
-      ctx.lineTo(190, notchY);
-      ctx.lineTo(238, notchY);
-      ctx.lineTo(292, shoulderY);
-      ctx.lineTo(406, cy);
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
       ctx.stroke();
 
       // Corner brass rivets
-      for (const [rx, ry] of [[30, cy + 12], [398, cy + 12], [182, notchY + 12], [246, notchY + 12]]) {
+      const rivets = [
+        [pts[0].x + 8, pts[0].y + 12],
+        [pts[5].x - 8, pts[5].y + 12],
+        [pts[2].x - 8, pts[2].y + 12],
+        [pts[3].x + 8, pts[3].y + 12]
+      ];
+      for (const [rx, ry] of rivets) {
         ctx.fillStyle = '#f2cf78';
         ctx.beginPath();
         ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
