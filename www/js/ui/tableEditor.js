@@ -1,5 +1,3 @@
-const MAX_DROP_TARGETS = 8;
-
 function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
   const vy = y2 - y1;
@@ -19,13 +17,98 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
   return !(hasNeg && hasPos);
 }
 
+const MAX_DROP_TARGETS = 8;
+
+const PRESET_THEMES = [
+  { id: 'default', name: 'DEFAULT', customTheme: null, hideBgArt: false },
+  { id: 'clean', name: 'CLEAN', customTheme: null, hideBgArt: true },
+  {
+    id: 'cosmic',
+    name: 'COSMIC',
+    hideBgArt: false,
+    customTheme: {
+      name: 'COSMIC',
+      pattern: 'sunburst',
+      skyTop: '#0b0624', skyBot: '#311068',
+      bodyTop: '#160936', bodyMid: '#2e1163', bodyBot: '#e85d75',
+      accent: '#7df9ff',
+      glassBg: 'linear-gradient(180deg, #0d0726 0%, #2b1063 46%, #4a156e 78%, #140624 100%)',
+      marqueeBg: 'linear-gradient(180deg, #b81d68 0%, #6e0f4c 55%, #38072b 100%)'
+    }
+  },
+  {
+    id: 'vegas',
+    name: 'VEGAS',
+    hideBgArt: false,
+    customTheme: {
+      name: 'VEGAS',
+      pattern: 'diamonds',
+      skyTop: '#1c1204', skyBot: '#663c08',
+      bodyTop: '#291506', bodyMid: '#6e1414', bodyBot: '#f0b835',
+      accent: '#ffe57f',
+      glassBg: 'linear-gradient(180deg, #2e1206 0%, #751812 45%, #4a0e0a 78%, #1c0704 100%)',
+      marqueeBg: 'linear-gradient(180deg, #d98218 0%, #994d08 55%, #542603 100%)'
+    }
+  },
+  {
+    id: 'emerald',
+    name: 'EMERALD',
+    hideBgArt: false,
+    customTheme: {
+      name: 'EMERALD',
+      pattern: 'chevrons',
+      skyTop: '#041f18', skyBot: '#0f5c48',
+      bodyTop: '#072e24', bodyMid: '#12634d', bodyBot: '#d9b44a',
+      accent: '#6dffb3',
+      glassBg: 'linear-gradient(180deg, #05261e 0%, #0f5c47 45%, #093b2e 78%, #031712 100%)',
+      marqueeBg: 'linear-gradient(180deg, #1b8c5a 0%, #0f5c3a 55%, #06301d 100%)'
+    }
+  },
+  {
+    id: 'ocean',
+    name: 'OCEAN',
+    hideBgArt: false,
+    customTheme: {
+      name: 'OCEAN',
+      pattern: 'rings',
+      skyTop: '#051937', skyBot: '#004d7a',
+      bodyTop: '#072247', bodyMid: '#006d8f', bodyBot: '#4fd1c5',
+      accent: '#a8f9ff',
+      glassBg: 'linear-gradient(180deg, #051937 0%, #004d7a 48%, #003459 80%, #031124 100%)',
+      marqueeBg: 'linear-gradient(180deg, #0077b6 0%, #023e8a 55%, #03045e 100%)'
+    }
+  }
+];
+
+function generateProceduralTheme() {
+  const hue1 = Math.floor(Math.random() * 360);
+  const hue2 = (hue1 + 38 + Math.floor(Math.random() * 55)) % 360;
+  const accentHue = (hue1 + 165 + Math.floor(Math.random() * 40)) % 360;
+  const patterns = ['sunburst', 'diamonds', 'chevrons', 'rings'];
+  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+  const tag = `GEN-${String(hue1).padStart(3, '0')}`;
+
+  return {
+    name: tag,
+    pattern,
+    skyTop: `hsl(${hue1}, 62%, 11%)`,
+    skyBot: `hsl(${hue1}, 58%, 28%)`,
+    bodyTop: `hsl(${hue1}, 55%, 15%)`,
+    bodyMid: `hsl(${hue2}, 52%, 26%)`,
+    bodyBot: `hsl(${accentHue}, 64%, 48%)`,
+    accent: `hsl(${accentHue}, 92%, 74%)`,
+    glassBg: `linear-gradient(180deg, hsl(${hue1}, 60%, 14%) 0%, hsl(${hue2}, 54%, 26%) 46%, hsl(${hue1}, 58%, 18%) 80%, hsl(${hue1}, 65%, 9%) 100%)`,
+    marqueeBg: `linear-gradient(180deg, hsl(${hue2}, 70%, 38%) 0%, hsl(${hue2}, 72%, 24%) 55%, hsl(${hue2}, 75%, 14%) 100%)`
+  };
+}
+
 const ITEM_DESCRIPTIONS = {
   post: 'Deflection rubber post/pin. Bounces the ball and can award custom points.',
   popBumper: 'Active solenoid bumper — kicks ball hard in all directions & scores on hit.',
   dropTarget: 'Numbered drop target (max 8 to fit Backglass). Clear bank for 5,000 + Extra Ball!',
+  rolloverStar: 'Rollover Star — scores HIT points when unlit or LIT points when glowing!',
+  textItem: 'Playfield Text Decal — display-only by default (HIT: 0), or set HIT > 0 to score!',
   saucer: 'Kickout saucer hole — catches ball, awards points + bonus, then kicks back out.',
-  rolloverStar: 'Rollover Star (like Bingo 25/10) — scores HIT pts when off, LIT pts when glowing!',
-  textItem: 'Playfield Text Decal — display-only at 0 pts, or set HIT/LIT > 0 to score on rollover!',
   spinner: 'Whirring orbit spinner — spins fast when ripped and scores on every half-turn.',
   rollover: 'Top A-B-C lane rollover — light all 3 to boost your End-of-Ball Bonus Multiplier!',
   outlane: 'Side outlane rollover — Left outlane has a 1x-per-ball Kickback Ejector save!',
@@ -36,111 +119,6 @@ const ITEM_DESCRIPTIONS = {
   slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.',
   bgBottom: 'Background Bottom Boundary — drag UP or DOWN to control where painted art ends!'
 };
-
-const PRESET_THEMES = [
-  { id: 'default', name: 'DEFAULT', hideBgArt: false, customTheme: null },
-  { id: 'clean', name: 'CLEAN DARK', hideBgArt: true, customTheme: null },
-  {
-    id: 'cosmic-neon',
-    name: 'COSMIC NEON',
-    hideBgArt: false,
-    customTheme: {
-      name: 'COSMIC NEON',
-      pattern: 'sunburst',
-      skyTop: '#0b0624', skyMid: '#24105e', skyBot: '#7c1fa2',
-      bodyTop: '#160936', bodyMid: '#2e1163', bodyBot: '#e85d75',
-      accent: '#5ce1e6', ribbon: '#ff2e93',
-      glassBg: 'linear-gradient(180deg, #120836 0%, #2a1266 44%, #1a0b42 100%)',
-      marqueeBg: 'linear-gradient(180deg, #b81d78 0%, #6e0f4c 55%, #3d062a 100%)'
-    }
-  },
-  {
-    id: 'emerald-casino',
-    name: 'EMERALD GOLD',
-    hideBgArt: false,
-    customTheme: {
-      name: 'EMERALD GOLD',
-      pattern: 'diamonds',
-      skyTop: '#05261d', skyMid: '#0c523e', skyBot: '#c7922c',
-      bodyTop: '#09382a', bodyMid: '#125c45', bodyBot: '#e0b048',
-      accent: '#ffe285', ribbon: '#9e1924',
-      glassBg: 'linear-gradient(180deg, #062b20 0%, #0f5741 44%, #072e22 100%)',
-      marqueeBg: 'linear-gradient(180deg, #b87a14 0%, #7d4f0a 55%, #4a2d04 100%)'
-    }
-  },
-  {
-    id: 'sunset-mirage',
-    name: 'SUNSET MIRAGE',
-    hideBgArt: false,
-    customTheme: {
-      name: 'SUNSET MIRAGE',
-      pattern: 'rings',
-      skyTop: '#240b2e', skyMid: '#8a2346', skyBot: '#f07c3e',
-      bodyTop: '#3d102a', bodyMid: '#942834', bodyBot: '#f5be58',
-      accent: '#ffd978', ribbon: '#2b124c',
-      glassBg: 'linear-gradient(180deg, #330c29 0%, #7a1d3d 44%, #3d1220 100%)',
-      marqueeBg: 'linear-gradient(180deg, #d64924 0%, #942612 55%, #571207 100%)'
-    }
-  },
-  {
-    id: 'arctic-chrome',
-    name: 'ARCTIC CHROME',
-    hideBgArt: false,
-    customTheme: {
-      name: 'ARCTIC CHROME',
-      pattern: 'chevrons',
-      skyTop: '#071c33', skyMid: '#134678', skyBot: '#56b4d3',
-      bodyTop: '#0a2542', bodyMid: '#185082', bodyBot: '#b6d8eb',
-      accent: '#a6f0ff', ribbon: '#0f2c59',
-      glassBg: 'linear-gradient(180deg, #071e38 0%, #144d7d 44%, #092442 100%)',
-      marqueeBg: 'linear-gradient(180deg, #1b6ca8 0%, #0f446e 55%, #07233b 100%)'
-    }
-  }
-];
-
-function hslToHex(h, s, l) {
-  h = ((h % 360) + 360) % 360;
-  s /= 100;
-  l /= 100;
-  const k = n => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  return '#' + [f(0), f(8), f(4)].map(x => Math.round(255 * x).toString(16).padStart(2, '0')).join('');
-}
-
-function generateProceduralTheme() {
-  const baseHue = Math.floor(Math.random() * 360);
-  const compHue = (baseHue + 145 + Math.floor(Math.random() * 70)) % 360;
-  const warmHue = (baseHue + 32 + Math.floor(Math.random() * 28)) % 360;
-  const patterns = ['sunburst', 'diamonds', 'rings', 'chevrons', 'starfield'];
-  const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-
-  const skyTop = hslToHex(baseHue, 68, 12);
-  const skyMid = hslToHex(baseHue, 64, 28);
-  const skyBot = hslToHex(warmHue, 74, 48);
-  const bodyTop = hslToHex(baseHue, 62, 16);
-  const bodyMid = hslToHex(baseHue, 58, 26);
-  const bodyBot = hslToHex(warmHue, 76, 62);
-  const accent = hslToHex(warmHue, 92, 74);
-  const ribbon = hslToHex(compHue, 72, 34);
-
-  const g1 = hslToHex(baseHue, 64, 15);
-  const g2 = hslToHex(baseHue, 60, 29);
-  const g3 = hslToHex(baseHue, 66, 12);
-  const m1 = hslToHex(compHue, 72, 38);
-  const m2 = hslToHex(compHue, 75, 25);
-  const m3 = hslToHex(compHue, 78, 15);
-
-  return {
-    name: `GEN ${pattern.toUpperCase()}`,
-    pattern,
-    skyTop, skyMid, skyBot,
-    bodyTop, bodyMid, bodyBot,
-    accent, ribbon,
-    glassBg: `linear-gradient(180deg, ${g1} 0%, ${g2} 44%, ${g3} 100%)`,
-    marqueeBg: `linear-gradient(180deg, ${m1} 0%, ${m2} 55%, ${m3} 100%)`
-  };
-}
 
 export function createTableEditor({
   state,
@@ -164,28 +142,28 @@ export function createTableEditor({
   let pointerPt = { x: -999, y: -999 };
   let themePresetIdx = 0;
 
-  // Multi-select Alignment state
+  // Multi-select Alignment & Same-Size state
   let alignMode = false;
   let alignDir = 'top';
   let alignSelection = [];
+
   let sizeMode = false;
-  let sizeRule = 'first';
-  let sizeSelection = []; // Array of { kind, index }
+  let sizeRule = 'first'; // 'first' | 'avg' | 'min' | 'max'
+  let sizeSelection = [];
 
   const barEl = document.getElementById('tableEditorBar');
   const alignBarEl = document.getElementById('edAlignBar');
   const alignBtn = document.getElementById('edAlignBtn');
   const alignCountEl = document.getElementById('edAlignCount');
+  const sizeBarEl = document.getElementById('edSizeBar');
+  const sizeBtn = document.getElementById('edSizeBtn');
+  const sizeCountEl = document.getElementById('edSizeCount');
   const toggleBtn = document.getElementById('btnEditMode');
   const saveModal = document.getElementById('saveTableModal');
   const saveNameInput = document.getElementById('saveTableNameInput');
 
-  const selLabelEl = document.getElementById('edSelLabel');
   const previewCanvas = document.getElementById('edPreviewCanvas');
-  const previewKindEl = document.getElementById('edPreviewKind');
-  const sizeBarEl = document.getElementById('edSizeBar');
-  const sizeBtn = document.getElementById('edSizeBtn');
-  const sizeCountEl = document.getElementById('edSizeCount');
+  const selLabelEl = document.getElementById('edSelLabel');
   const dupBtn = document.getElementById('edDupBtn');
   const shrinkBtn = document.getElementById('edShrinkBtn');
   const growBtn = document.getElementById('edGrowBtn');
@@ -255,34 +233,41 @@ export function createTableEditor({
     if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
       return { x: (item.ax + item.bx + item.cx) / 3, y: (item.ay + item.by + item.cy) / 3, r: 18 };
     }
-    return { x: item.x, y: item.y, r: item.r || (item.size ? item.size * 0.9 : 12) };
+    return { x: item.x, y: item.y, r: item.r || 14 };
   }
 
   function moveItemByDelta(ref, dx, dy) {
     const g = getGeom();
     const item = getItemByRef(ref);
     if (!g || !item) return;
-    const rdx = Math.round(dx);
-    const rdy = Math.round(dy);
-    if (rdx === 0 && rdy === 0) return;
-
     if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
-      item.x1 += rdx; item.y1 += rdy;
-      item.x2 += rdx; item.y2 += rdy;
+      item.x1 = Math.round(item.x1 + dx);
+      item.y1 = Math.round(item.y1 + dy);
+      item.x2 = Math.round(item.x2 + dx);
+      item.y2 = Math.round(item.y2 + dy);
     } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
       const oldA = [item.ax, item.ay];
       const oldB = [item.bx, item.by];
       const oldC = [item.cx, item.cy];
-      item.ax += rdx; item.ay += rdy;
-      item.bx += rdx; item.by += rdy;
-      item.cx += rdx; item.cy += rdy;
+      item.ax = Math.round(item.ax + dx); item.ay = Math.round(item.ay + dy);
+      item.bx = Math.round(item.bx + dx); item.by = Math.round(item.by + dy);
+      item.cx = Math.round(item.cx + dx); item.cy = Math.round(item.cy + dy);
       moveAttachedWalls(g, oldA[0], oldA[1], item.ax, item.ay);
       moveAttachedWalls(g, oldB[0], oldB[1], item.bx, item.by);
       moveAttachedWalls(g, oldC[0], oldC[1], item.cx, item.cy);
-    } else {
-      item.x = Math.round(Math.max(24, Math.min(404, item.x + rdx)));
-      item.y = Math.round(Math.max(26, Math.min(710, item.y + rdy)));
+    } else if (typeof item.x === 'number' && typeof item.y === 'number') {
+      item.x = Math.round(item.x + dx);
+      item.y = Math.round(item.y + dy);
     }
+  }
+
+  function applyThemeToBackglass(t) {
+    if (!t) return;
+    const root = document.documentElement.style;
+    const glassBg = t.customTheme?.glassBg || t.theme?.glassBg;
+    const marqueeBg = t.customTheme?.marqueeBg || t.theme?.marqueeBg;
+    if (glassBg) root.setProperty('--glass-bg', glassBg);
+    if (marqueeBg) root.setProperty('--marquee-bg', marqueeBg);
   }
 
   function getMatchingToolForSelection(sel, item) {
@@ -290,205 +275,188 @@ export function createTableEditor({
     if (sel.kind === 'post') return item.color === 'red' ? 'addRedPin' : 'addYellowPin';
     if (sel.kind === 'popBumper') return 'addPop';
     if (sel.kind === 'dropTarget') return 'addDropTarget';
-    if (sel.kind === 'saucer') return 'addSaucer';
     if (sel.kind === 'rolloverStar') return 'addStar';
     if (sel.kind === 'textItem') return 'addText';
+    if (sel.kind === 'saucer') return 'addSaucer';
     if (sel.kind === 'slingBody' || sel.kind === 'slingCorner') return 'addSling';
     if (sel.kind === 'wallLine' || sel.kind === 'wallEnd') return 'addWall';
     return null;
   }
 
-  function drawPartPreview() {
+  function drawItemPreview() {
     if (!previewCanvas) return;
     const pctx = previewCanvas.getContext('2d');
-    if (!pctx) return;
     const W = previewCanvas.width;
     const H = previewCanvas.height;
-    const cx = W / 2;
-    const cy = H / 2;
-
     pctx.clearRect(0, 0, W, H);
-    pctx.fillStyle = '#181412';
+
+    pctx.fillStyle = '#14110f';
     pctx.fillRect(0, 0, W, H);
 
     const item = getSelectedItem();
-    const hasSel = Boolean(item && selected && activeTool === 'move' && !alignMode && !sizeMode);
+    let mode = null;
+    if (alignMode) mode = 'align';
+    else if (sizeMode) mode = 'size';
+    else if (selected && item) mode = selected.kind;
+    else if (activeTool && activeTool !== 'move') mode = activeTool;
 
-    // Determine what visual icon to draw: selected item on playfield, or active tool
-    let mode = activeTool;
-    let label = 'MOVE / SELECT';
-    let sub = 'ACTIVE TOOL';
+    const cx = W / 2;
+    const cy = H / 2;
 
-    // Multi-Select Same-Size Mode (works identically to Align: click any 2+ items)
-    if (sizeMode) {
-      const hit = hitTest(pt);
-      if (!hit || hit.kind === 'bgBottom') return true;
-      const norm = {
-        kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
-        index: hit.index
-      };
-      const existingIdx = sizeSelection.findIndex(s => s.kind === norm.kind && s.index === norm.index);
-      if (existingIdx >= 0) {
-        sizeSelection.splice(existingIdx, 1);
-        audio.playRelayClick(0.9);
-      } else {
-        sizeSelection.push(norm);
-        audio.playRelayClick(1.25);
+    const drawMiniStar = (rOut, rIn, fill, stroke) => {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / 5;
+      pctx.beginPath();
+      pctx.moveTo(cx, cy - rOut);
+      for (let i = 0; i < 5; i++) {
+        pctx.lineTo(cx + Math.cos(rot) * rOut, cy + Math.sin(rot) * rOut);
+        rot += step;
+        pctx.lineTo(cx + Math.cos(rot) * rIn, cy + Math.sin(rot) * rIn);
+        rot += step;
       }
-      updateSizeBarUI();
-      const summary = sizeSelection
-        .map((ref, idx) => `#${idx + 1}:${Math.round(getItemSizeMetric(ref) || 0)}px`)
-        .join(' ');
-      backglass.setStatus(
-        sizeSelection.length > 0
-          ? `📏 =SIZE (${sizeSelection.length} SEL): ${summary} — CLICK MORE ITEMS OR PRESS ✓ OK!`
-          : '📏 =SIZE: CLICK 2+ ITEMS ON THE TABLE, THEN PRESS ✓ OK!'
-      );
-      return true;
-    }
+      pctx.closePath();
+      pctx.fillStyle = fill;
+      pctx.fill();
+      pctx.strokeStyle = stroke;
+      pctx.lineWidth = 1.6;
+      pctx.stroke();
+    };
 
-    if (alignMode) {
-      mode = 'align';
-      label = `ALIGN (${alignDir.toUpperCase()})`;
-      sub = 'MULTI-SELECT';
-    } else if (sizeMode) {
-      mode = 'sameSize';
-      label = `=SIZE (${sizeRule.toUpperCase()})`;
-      sub = 'MULTI-SELECT';
-    } else if (hasSel) {
-      sub = 'SELECTED ITEM';
-      const k = selected.kind;
-      if (k === 'post') { mode = item.color === 'red' ? 'addRedPin' : 'addYellowPin'; label = item.color === 'red' ? 'RED PIN' : 'YELLOW PIN'; }
-      else if (k === 'popBumper') { mode = 'addPop'; label = 'POP BUMPER'; }
-      else if (k === 'dropTarget') { mode = 'addDropTarget'; label = `DROP TARGET #${(item.id ?? selected.index) + 1}`; }
-      else if (k === 'saucer') { mode = 'addSaucer'; label = 'SAUCER HOLE'; }
-      else if (k === 'rolloverStar' || k === 'star') { mode = 'addStar'; label = 'ROLLOVER STAR'; }
-      else if (k === 'textItem') { mode = 'addText'; label = 'TEXT DECAL'; }
-      else if (k === 'slingBody' || k === 'slingCorner') { mode = 'addSling'; label = 'SLINGSHOT'; }
-      else if (k === 'wallLine' || k === 'wallEnd') { mode = 'addWall'; label = 'GUIDE LINE'; }
-      else if (k === 'bgBottom') { mode = 'bgBottom'; label = `BG BOTTOM (${Math.round(getBgBottomY())})`; }
-      else if (k === 'spinner') { mode = 'spinner'; label = 'SPINNER'; }
-      else if (k === 'rollover') { mode = 'rollover'; label = `LANE ${item.label || ''}`; }
-      else if (k === 'outlane') { mode = 'outlane'; label = 'OUTLANE'; }
-    } else {
-      const toolNames = {
-        move: 'MOVE / SELECT',
-        addRedPin: 'ADD RED PIN',
-        addYellowPin: 'ADD YELLOW PIN',
-        addPop: 'ADD POP BUMPER',
-        addDropTarget: 'ADD DROP TARGET',
-        addSaucer: 'ADD SAUCER HOLE',
-        addStar: 'ADD STAR TARGET',
-        addText: 'ADD TEXT DECAL',
-        addSling: 'ADD SLINGSHOT',
-        addWall: 'ADD GUIDE LINE',
-        delete: 'DELETE PART',
-        dropBall: 'HOLD / DROP BALL'
-      };
-      label = toolNames[activeTool] || 'EDITOR';
-    }
-
-    if (previewKindEl) previewKindEl.textContent = sub;
-    if (selLabelEl) selLabelEl.textContent = label;
-
-    pctx.save();
-    if (mode === 'addRedPin' || mode === 'addYellowPin') {
+    if (mode === 'post' || mode === 'addRedPin' || mode === 'addYellowPin') {
+      const isRed = mode === 'addRedPin' || (item && item.color === 'red');
       pctx.fillStyle = '#f8f0d8';
-      pctx.beginPath(); pctx.arc(cx, cy, 12, 0, Math.PI * 2); pctx.fill();
-      pctx.strokeStyle = '#5c3114'; pctx.lineWidth = 1.5; pctx.stroke();
-      pctx.fillStyle = mode === 'addRedPin' ? '#e02822' : '#f5c22e';
-      pctx.beginPath(); pctx.arc(cx, cy, 7.8, 0, Math.PI * 2); pctx.fill();
+      pctx.beginPath();
+      pctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.strokeStyle = '#5c3416';
+      pctx.lineWidth = 1.6;
+      pctx.stroke();
+      pctx.fillStyle = isRed ? '#e02820' : '#f5be2e';
+      pctx.beginPath();
+      pctx.arc(cx, cy, 7.6, 0, Math.PI * 2);
+      pctx.fill();
       pctx.fillStyle = 'rgba(255,255,255,0.75)';
-      pctx.beginPath(); pctx.arc(cx - 2.8, cy - 2.8, 2.4, 0, Math.PI * 2); pctx.fill();
-    } else if (mode === 'addPop') {
+      pctx.beginPath();
+      pctx.arc(cx - 2.6, cy - 2.6, 2.4, 0, Math.PI * 2);
+      pctx.fill();
+    } else if (mode === 'popBumper' || mode === 'addPop') {
       pctx.fillStyle = '#fff5d8';
-      pctx.beginPath(); pctx.arc(cx, cy, 14.5, 0, Math.PI * 2); pctx.fill();
-      pctx.fillStyle = '#e62e24';
-      pctx.beginPath(); pctx.arc(cx, cy, 11.5, 0, Math.PI * 2); pctx.fill();
-      pctx.fillStyle = '#fff5c2';
       pctx.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const ang = (i * Math.PI) / 8;
-        const rr = i % 2 === 0 ? 9 : 4.8;
-        const px = cx + Math.cos(ang) * rr;
-        const py = cy + Math.sin(ang) * rr;
-        if (i === 0) pctx.moveTo(px, py); else pctx.lineTo(px, py);
-      }
-      pctx.closePath(); pctx.fill();
-      pctx.fillStyle = '#4a0c06'; pctx.font = 'bold 7.5px Oswald, sans-serif';
-      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
-      pctx.fillText('100', cx, cy + 0.5);
-    } else if (mode === 'addDropTarget') {
-      pctx.fillStyle = '#ffe36e'; pctx.strokeStyle = '#8f1414'; pctx.lineWidth = 2;
-      pctx.beginPath(); pctx.roundRect(cx - 8, cy - 12, 16, 24, 3); pctx.fill(); pctx.stroke();
-      pctx.fillStyle = '#8f1414'; pctx.font = 'bold 12px Oswald, sans-serif';
-      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
-      pctx.fillText('1', cx, cy + 0.5);
-    } else if (mode === 'addSaucer') {
+      pctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = (item && item.color) || '#e62e24';
+      pctx.beginPath();
+      pctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      pctx.fill();
+      drawMiniStar(8.5, 4.5, '#fff5c2', '#4a0c06');
+    } else if (mode === 'dropTarget' || mode === 'addDropTarget') {
+      pctx.fillStyle = '#ffe36e';
+      pctx.strokeStyle = '#8f1414';
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.roundRect(cx - 7, cy - 12, 14, 24, 3);
+      pctx.fill();
+      pctx.stroke();
+      pctx.fillStyle = '#8f1414';
+      pctx.font = 'bold 12px Oswald, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.textBaseline = 'middle';
+      pctx.fillText(String(((item && item.id) ?? 0) + 1), cx, cy + 0.5);
+    } else if (mode === 'saucer' || mode === 'addSaucer') {
       pctx.fillStyle = '#f3d47d';
-      pctx.beginPath(); pctx.arc(cx, cy, 13.5, 0, Math.PI * 2); pctx.fill();
-      pctx.fillStyle = '#090706';
-      pctx.beginPath(); pctx.arc(cx, cy, 10, 0, Math.PI * 2); pctx.fill();
-      pctx.strokeStyle = '#ffcf54'; pctx.lineWidth = 1.4; pctx.stroke();
-    } else if (mode === 'addStar') {
-      pctx.fillStyle = '#ffe875'; pctx.strokeStyle = '#9e1924'; pctx.lineWidth = 1.6;
       pctx.beginPath();
-      let rot = -Math.PI / 2;
-      for (let i = 0; i < 10; i++) {
-        const rr = i % 2 === 0 ? 13 : 5.8;
-        const px = cx + Math.cos(rot) * rr;
-        const py = cy + Math.sin(rot) * rr;
-        if (i === 0) pctx.moveTo(px, py); else pctx.lineTo(px, py);
-        rot += Math.PI / 5;
-      }
-      pctx.closePath(); pctx.fill(); pctx.stroke();
-    } else if (mode === 'addText') {
-      pctx.fillStyle = '#5eead4'; pctx.font = 'bold 13px Oswald, sans-serif';
-      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+      pctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.fillStyle = '#0c0806';
+      pctx.beginPath();
+      pctx.arc(cx, cy, 9.5, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.strokeStyle = '#ffcf54';
+      pctx.lineWidth = 1.4;
+      pctx.stroke();
+    } else if (mode === 'rolloverStar' || mode === 'star' || mode === 'addStar') {
+      drawMiniStar(13.5, 6.2, (item && item.lit) ? '#fff199' : '#f2c94c', '#8f241e');
+    } else if (mode === 'textItem' || mode === 'addText') {
+      pctx.fillStyle = '#ffe88a';
+      pctx.font = 'bold 13px Oswald, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.textBaseline = 'middle';
       pctx.fillText('ABC', cx, cy + 1);
-    } else if (mode === 'addSling') {
-      pctx.fillStyle = '#c9221c'; pctx.strokeStyle = '#faf0d2'; pctx.lineWidth = 2.4;
-      pctx.beginPath(); pctx.moveTo(10, 6); pctx.lineTo(28, 29); pctx.lineTo(10, 26); pctx.closePath();
-      pctx.fill(); pctx.stroke();
-    } else if (mode === 'addWall') {
-      pctx.strokeStyle = '#eef2f6'; pctx.lineWidth = 3.5; pctx.lineCap = 'round';
-      pctx.beginPath(); pctx.moveTo(7, 27); pctx.lineTo(29, 9); pctx.stroke();
-      pctx.fillStyle = '#ffcf54';
-      pctx.beginPath(); pctx.arc(7, 27, 3.2, 0, Math.PI * 2); pctx.arc(29, 9, 3.2, 0, Math.PI * 2); pctx.fill();
-    } else if (mode === 'dropBall') {
-      const grad = pctx.createRadialGradient(cx - 4, cy - 4, 1.5, cx, cy, 12);
-      grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.4, '#dce3ea'); grad.addColorStop(1, '#333d47');
-      pctx.fillStyle = grad;
-      pctx.beginPath(); pctx.arc(cx, cy, 11.5, 0, Math.PI * 2); pctx.fill();
-    } else if (mode === 'bgBottom') {
-      pctx.strokeStyle = '#c084fc'; pctx.lineWidth = 2.2; pctx.setLineDash([4, 2]);
-      pctx.beginPath(); pctx.moveTo(4, cy); pctx.lineTo(32, cy); pctx.stroke();
-      pctx.setLineDash([]);
-      pctx.fillStyle = '#e9d5ff'; pctx.font = 'bold 9px Oswald, sans-serif';
-      pctx.textAlign = 'center'; pctx.fillText('↕ BG', cx, cy - 5);
-    } else if (mode === 'align') {
-      pctx.strokeStyle = '#a3e635'; pctx.lineWidth = 2;
-      pctx.beginPath(); pctx.moveTo(5, 8); pctx.lineTo(31, 8); pctx.stroke();
-      pctx.fillStyle = '#a3e635';
-      pctx.fillRect(7, 11, 7, 16); pctx.fillRect(16, 11, 7, 10); pctx.fillRect(25, 11, 6, 13);
-    } else if (mode === 'sameSize') {
-      pctx.strokeStyle = '#fbbf24'; pctx.lineWidth = 3; pctx.lineCap = 'round';
+    } else if (mode === 'slingBody' || mode === 'slingCorner' || mode === 'addSling') {
+      pctx.fillStyle = '#c9221c';
+      pctx.strokeStyle = '#faf0d2';
+      pctx.lineWidth = 2.6;
+      pctx.lineJoin = 'round';
       pctx.beginPath();
-      pctx.moveTo(7, 10); pctx.lineTo(29, 10);
-      pctx.moveTo(7, 18); pctx.lineTo(29, 18);
-      pctx.moveTo(7, 26); pctx.lineTo(29, 26);
+      pctx.moveTo(cx - 8, cy - 12);
+      pctx.lineTo(cx + 11, cy + 12);
+      pctx.lineTo(cx - 8, cy + 8);
+      pctx.closePath();
+      pctx.fill();
+      pctx.stroke();
+    } else if (mode === 'wallLine' || mode === 'wallEnd' || mode === 'addWall') {
+      pctx.strokeStyle = '#eef2f6';
+      pctx.lineWidth = 4;
+      pctx.lineCap = 'round';
+      pctx.beginPath();
+      pctx.moveTo(8, H - 8);
+      pctx.lineTo(W - 8, 8);
+      pctx.stroke();
+      pctx.fillStyle = '#ffcf54';
+      pctx.beginPath();
+      pctx.arc(8, H - 8, 3.2, 0, Math.PI * 2);
+      pctx.arc(W - 8, 8, 3.2, 0, Math.PI * 2);
+      pctx.fill();
+    } else if (mode === 'dropBall') {
+      const gBall = pctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 12);
+      gBall.addColorStop(0, '#ffffff');
+      gBall.addColorStop(0.4, '#cfd8e0');
+      gBall.addColorStop(1, '#3b444d');
+      pctx.fillStyle = gBall;
+      pctx.beginPath();
+      pctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      pctx.fill();
+    } else if (mode === 'bgBottom') {
+      pctx.strokeStyle = '#c084fc';
+      pctx.lineWidth = 2.5;
+      pctx.setLineDash([4, 3]);
+      pctx.beginPath();
+      pctx.moveTo(4, cy);
+      pctx.lineTo(W - 4, cy);
+      pctx.stroke();
+      pctx.setLineDash([]);
+    } else if (mode === 'align') {
+      pctx.strokeStyle = '#a3e635';
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.moveTo(6, 8); pctx.lineTo(W - 6, 8);
+      pctx.stroke();
+      pctx.fillStyle = '#a3e635';
+      pctx.fillRect(8, 12, 7, 16);
+      pctx.fillRect(21, 12, 7, 11);
+    } else if (mode === 'size') {
+      pctx.strokeStyle = '#fbbf24';
+      pctx.lineWidth = 3;
+      pctx.beginPath();
+      pctx.moveTo(10, 7); pctx.lineTo(10, 29);
+      pctx.moveTo(18, 7); pctx.lineTo(18, 29);
+      pctx.moveTo(26, 7); pctx.lineTo(26, 29);
       pctx.stroke();
     } else if (mode === 'delete') {
-      pctx.strokeStyle = '#fb7185'; pctx.lineWidth = 3; pctx.lineCap = 'round';
-      pctx.beginPath(); pctx.moveTo(10, 10); pctx.lineTo(26, 26); pctx.moveTo(26, 10); pctx.lineTo(10, 26); pctx.stroke();
+      pctx.strokeStyle = '#fb7185';
+      pctx.lineWidth = 3;
+      pctx.beginPath();
+      pctx.moveTo(9, 9); pctx.lineTo(W - 9, H - 9);
+      pctx.moveTo(W - 9, 9); pctx.lineTo(9, H - 9);
+      pctx.stroke();
     } else {
-      // Move / Select crosshair
-      pctx.strokeStyle = '#38e8ff'; pctx.lineWidth = 2;
-      pctx.beginPath(); pctx.moveTo(cx, 7); pctx.lineTo(cx, 29); pctx.moveTo(7, cy); pctx.lineTo(29, cy); pctx.stroke();
-      pctx.fillStyle = '#38e8ff';
-      pctx.beginPath(); pctx.arc(cx, cy, 3, 0, Math.PI * 2); pctx.fill();
+      pctx.strokeStyle = '#38e8ff';
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.moveTo(cx, 7); pctx.lineTo(cx, H - 7);
+      pctx.moveTo(7, cy); pctx.lineTo(W - 7, cy);
+      pctx.stroke();
     }
-    pctx.restore();
   }
 
   function updateToolButtonHighlights() {
@@ -521,41 +489,15 @@ export function createTableEditor({
       sizeBtn.classList.toggle('ring-amber-200', sizeMode);
       sizeBtn.classList.toggle('bg-stone-800', !sizeMode);
     }
-    drawPartPreview();
   }
 
-  function applyThemeToTable(t, customTheme, hideBgArt) {
-    if (!t) return;
-    if (!t._origTheme) {
-      t._origTheme = JSON.parse(JSON.stringify(t.theme || {}));
-    }
-    t.hideBgArt = Boolean(hideBgArt);
-    t.customTheme = customTheme ? JSON.parse(JSON.stringify(customTheme)) : null;
-
-    if (t.customTheme) {
-      t.theme = {
-        ...t._origTheme,
-        glassBg: t.customTheme.glassBg,
-        marqueeBg: t.customTheme.marqueeBg
-      };
-    } else {
-      t.theme = JSON.parse(JSON.stringify(t._origTheme));
-    }
-    if (backglass && backglass.applyTableTheme) {
-      backglass.applyTableTheme(t);
-    }
-  }
-
-  function updateThemeButtonLabel() {
+  function updateThemeButton() {
     const t = resolveTable();
     if (!cycleThemeBtn || !t) return;
-    if (t.hideBgArt) {
-      cycleThemeBtn.textContent = '🎨 BG: CLEAN DARK';
-    } else if (t.customTheme && t.customTheme.name) {
-      cycleThemeBtn.textContent = `🎨 BG: ${t.customTheme.name}`;
-    } else {
-      cycleThemeBtn.textContent = '🎨 BG: DEFAULT';
-    }
+    let lbl = 'DEFAULT';
+    if (t.hideBgArt) lbl = 'CLEAN';
+    else if (t.customTheme?.name) lbl = t.customTheme.name;
+    cycleThemeBtn.textContent = `🎨 BG: ${lbl}`;
   }
 
   function updateAlignBarUI() {
@@ -576,6 +518,7 @@ export function createTableEditor({
       btn.classList.toggle('border-stone-600', !isSel);
     });
     updateToolButtonHighlights();
+    drawItemPreview();
   }
 
   function exitAlignMode(msg = null) {
@@ -583,6 +526,37 @@ export function createTableEditor({
     alignSelection = [];
     updateAlignBarUI();
     if (msg) backglass.setStatus(msg);
+  }
+
+  function applyAlignment() {
+    if (alignSelection.length < 2) {
+      backglass.setStatus('ALIGN: CLICK AT LEAST 2 ITEMS ON THE PLAYFIELD FIRST!');
+      return;
+    }
+    const pts = alignSelection.map(ref => ({ ref, c: getItemCenter(ref) })).filter(x => x.c);
+    if (pts.length < 2) return;
+
+    const xs = pts.map(p => p.c.x);
+    const ys = pts.map(p => p.c.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const avgY = ys.reduce((a, b) => a + b, 0) / ys.length;
+
+    for (const { ref, c } of pts) {
+      if (alignDir === 'top') moveItemByDelta(ref, 0, minY - c.y);
+      else if (alignDir === 'bottom') moveItemByDelta(ref, 0, maxY - c.y);
+      else if (alignDir === 'left') moveItemByDelta(ref, minX - c.x, 0);
+      else if (alignDir === 'right') moveItemByDelta(ref, maxX - c.x, 0);
+      else if (alignDir === 'centerX') moveItemByDelta(ref, avgX - c.x, 0);
+      else if (alignDir === 'centerY') moveItemByDelta(ref, 0, avgY - c.y);
+    }
+
+    audio.playWinChime();
+    syncLiveTable();
+    exitAlignMode(`ALIGNED ${pts.length} ITEMS (${alignDir.toUpperCase()})!`);
   }
 
   function updateSizeBarUI() {
@@ -603,7 +577,7 @@ export function createTableEditor({
       btn.classList.toggle('border-stone-600', !isSel);
     });
     updateToolButtonHighlights();
-    drawPartPreview();
+    drawItemPreview();
   }
 
   function exitSizeMode(msg = null) {
@@ -686,7 +660,7 @@ export function createTableEditor({
 
   function applySameSize() {
     if (sizeSelection.length < 2) {
-      backglass.setStatus('SAME SIZE: CLICK AT LEAST 2 LINES OR PARTS ON THE PLAYFIELD FIRST!');
+      backglass.setStatus('SAME SIZE: CLICK AT LEAST 2 ITEMS ON THE PLAYFIELD FIRST!');
       return;
     }
     const entries = sizeSelection
@@ -708,39 +682,10 @@ export function createTableEditor({
     exitSizeMode(`MATCHED ${entries.length} ITEMS TO SAME SIZE (${Math.round(target)}px)!`);
   }
 
-
-  function applyAlignment() {
-    if (alignSelection.length < 2) {
-      backglass.setStatus('ALIGN: CLICK AT LEAST 2 ITEMS ON THE PLAYFIELD FIRST!');
-      return;
-    }
-    const pts = alignSelection.map(ref => ({ ref, c: getItemCenter(ref) })).filter(x => x.c);
-    if (pts.length < 2) return;
-
-    const minX = Math.min(...pts.map(p => p.c.x));
-    const maxX = Math.max(...pts.map(p => p.c.x));
-    const minY = Math.min(...pts.map(p => p.c.y));
-    const maxY = Math.max(...pts.map(p => p.c.y));
-    const avgX = pts.reduce((acc, p) => acc + p.c.x, 0) / pts.length;
-    const avgY = pts.reduce((acc, p) => acc + p.c.y, 0) / pts.length;
-
-    for (const { ref, c } of pts) {
-      if (alignDir === 'top') moveItemByDelta(ref, 0, minY - c.y);
-      else if (alignDir === 'bottom') moveItemByDelta(ref, 0, maxY - c.y);
-      else if (alignDir === 'left') moveItemByDelta(ref, minX - c.x, 0);
-      else if (alignDir === 'right') moveItemByDelta(ref, maxX - c.x, 0);
-      else if (alignDir === 'centerX') moveItemByDelta(ref, avgX - c.x, 0);
-      else if (alignDir === 'centerY') moveItemByDelta(ref, 0, avgY - c.y);
-    }
-
-    audio.playWinChime();
-    syncLiveTable();
-    exitAlignMode(`ALIGNED ${pts.length} ITEMS (${alignDir.toUpperCase()})!`);
-  }
-
   function updateInspectorUI() {
-    updateThemeButtonLabel();
+    updateThemeButton();
     updateToolButtonHighlights();
+    drawItemPreview();
     const item = getSelectedItem();
     const hasSel = Boolean(item && selected);
     const kindNames = {
@@ -757,11 +702,30 @@ export function createTableEditor({
       wallLine: 'GUIDE LINE',
       wallEnd: 'GUIDE LINE',
       slingBody: 'SLINGSHOT',
-      slingCorner: 'SLINGSHOT'
+      slingCorner: 'SLINGSHOT',
+      bgBottom: 'BG BOTTOM'
+    };
+
+    const toolNames = {
+      move: 'MOVE / SELECT',
+      addRedPin: 'ADD RED PIN',
+      addYellowPin: 'ADD YELLOW PIN',
+      addPop: 'ADD POP BUMPER',
+      addDropTarget: 'ADD DROP TARGET',
+      addSaucer: 'ADD SAUCER HOLE',
+      addStar: 'ADD ROLLOVER STAR',
+      addText: 'ADD TEXT DECAL',
+      addSling: 'ADD SLINGSHOT',
+      addWall: 'ADD GUIDE LINE',
+      delete: 'DELETE PART',
+      dropBall: 'TEST BALL'
     };
 
     if (selLabelEl) {
-      selLabelEl.textContent = hasSel ? (kindNames[selected.kind] || 'SELECTED') : 'NONE SELECTED';
+      if (alignMode) selLabelEl.textContent = 'ALIGN MODE';
+      else if (sizeMode) selLabelEl.textContent = 'SAME SIZE MODE';
+      else if (hasSel) selLabelEl.textContent = kindNames[selected.kind] || 'SELECTED';
+      else selLabelEl.textContent = toolNames[activeTool] || 'NONE SELECTED';
     }
 
     const canDup = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
@@ -788,14 +752,16 @@ export function createTableEditor({
         ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-amber-300 text-stone-950 border border-white hover:brightness-110'
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
-    drawPartPreview();
     if (labelTextInput) {
-      labelTextInput.disabled = !hasSel;
-      if (selected?.kind === 'textItem') {
-        labelTextInput.value = item?.text ?? '';
+      labelTextInput.disabled = !hasSel || selected.kind === 'bgBottom';
+      if (!hasSel || selected.kind === 'bgBottom') {
+        labelTextInput.value = '';
+      } else if (selected.kind === 'textItem') {
+        labelTextInput.value = item.text ?? '';
+      } else if (selected.kind === 'saucer') {
+        labelTextInput.value = item.label ?? 'SAUCER 1000';
       } else {
-        const defaultLbl = selected?.kind === 'saucer' ? (item.label ?? 'SAUCER 1000') : (item?.label ?? '');
-        labelTextInput.value = hasSel ? defaultLbl : '';
+        labelTextInput.value = item.label ?? '';
       }
     }
   }
@@ -803,6 +769,7 @@ export function createTableEditor({
   function syncLiveTable() {
     const t = resolveTable();
     if (!t) return;
+    applyThemeToBackglass(t);
     if (physics.reloadGeometry) physics.reloadGeometry(t);
     renderer.loadTable(t);
     updateInspectorUI();
@@ -811,24 +778,23 @@ export function createTableEditor({
   function setTool(tool) {
     if (!tool) return;
     if (alignMode) exitAlignMode();
-    exitSizeMode();
     if (sizeMode) exitSizeMode();
     activeTool = tool;
     wallStart = null;
-    updateToolButtonHighlights();
+    updateInspectorUI();
     const labels = {
-      move: 'MOVE: CLICK ITEM TO INSPECT/DRAG — USE ALIGN FOR MULTI-ITEM SNAP!',
+      move: 'MOVE: DRAG ITEMS OR THE PURPLE BG-BOTTOM LINE — LABELS HIDE WHILE MOVING & SHOW ON DROP.',
       addRedPin: 'CLICK PLAYFIELD TO PLACE A RED REBOUND PIN.',
       addYellowPin: 'CLICK PLAYFIELD TO PLACE A YELLOW GUIDE PIN.',
       addPop: 'CLICK PLAYFIELD TO PLACE AN ACTIVE POP BUMPER (100 PTS).',
       addDropTarget: `CLICK PLAYFIELD TO PLACE A DROP TARGET (MAX ${MAX_DROP_TARGETS} TO FIT BACKGLASS).`,
       addSaucer: 'CLICK PLAYFIELD TO PLACE A KICKOUT SAUCER HOLE (SAUCER 1000).',
-      addStar: 'CLICK PLAYFIELD TO PLACE A ROLLOVER STAR (OFF: 100 PTS / LIT: 1,000 PTS).',
-      addText: 'CLICK PLAYFIELD TO PLACE A TEXT DECAL (DISPLAY ONLY, OR SET HIT > 0 TO SCORE).',
+      addStar: 'CLICK PLAYFIELD TO PLACE A ROLLOVER STAR (100 PTS OFF / 1,000 PTS WHEN LIT).',
+      addText: 'CLICK PLAYFIELD TO PLACE A TEXT DECAL (0 PTS DISPLAY-ONLY BY DEFAULT, OR SET HIT > 0).',
       addSling: 'CLICK PLAYFIELD TO PLACE A TRIANGULAR SLINGSHOT KICKER.',
       addWall: 'CLICK START POINT, THEN CLICK END POINT TO DRAW A CHROME GUIDE LINE.',
       delete: 'CLICK ANY PIN, BUMPER, DROP TARGET, STAR, TEXT, SAUCER, SLINGSHOT, OR LINE TO DELETE.',
-      dropBall: 'HOLD BUTTON TO DRAG BALL & TEST TOUCHING TARGETS/SCORE — RELEASE TO DROP BALL!'
+      dropBall: 'HOLD BUTTON TO DRAG STEEL BALL & TEST TOUCHING TARGETS/SCORE — RELEASE TO DROP!'
     };
     backglass.setStatus(`🛠️ EDIT — ${labels[tool] || ''}`);
   }
@@ -847,6 +813,7 @@ export function createTableEditor({
     window.__tableEditorDraggingItem = null;
     wallStart = null;
     exitAlignMode();
+    exitSizeMode();
     if (!active) selected = null;
     if (barEl) {
       barEl.classList.toggle('hidden', !active);
@@ -918,10 +885,17 @@ export function createTableEditor({
       if (Math.hypot(pt.x - dt.x, pt.y - dt.y) <= (dt.r || 10) + 6) return { kind: 'dropTarget', index: i };
     }
 
-    // 4. Custom Rollover Stars
+    // 4. Custom Rollover Stars & Text Decals
     for (let i = (g.rolloverStars || []).length - 1; i >= 0; i--) {
       const rs = g.rolloverStars[i];
-      if (Math.hypot(pt.x - rs.x, pt.y - rs.y) <= (rs.r || 16) + 5) return { kind: 'rolloverStar', index: i };
+      if (Math.hypot(pt.x - rs.x, pt.y - rs.y) <= (rs.r || 16) + 6) return { kind: 'rolloverStar', index: i };
+    }
+    for (let i = (g.textItems || []).length - 1; i >= 0; i--) {
+      const ti = g.textItems[i];
+      const halfW = Math.max(22, (ti.text || 'TEXT').length * (ti.size || 12) * 0.36);
+      if (Math.abs(pt.x - ti.x) <= halfW && Math.abs(pt.y - ti.y) <= (ti.size || 12) + 6) {
+        return { kind: 'textItem', index: i };
+      }
     }
 
     // 5. Saucer & Spinner
@@ -954,17 +928,7 @@ export function createTableEditor({
       if (Math.hypot(pt.x - p.x, pt.y - p.y) <= p.r + 7) return { kind: 'post', index: i };
     }
 
-    // 9. Custom Text Items
-    for (let i = (g.textItems || []).length - 1; i >= 0; i--) {
-      const ti = g.textItems[i];
-      const halfW = Math.max(22, (ti.text || 'TEXT').length * (ti.size || 12) * 0.34);
-      const halfH = Math.max(10, (ti.size || 12) * 0.75);
-      if (Math.abs(pt.x - ti.x) <= halfW && Math.abs(pt.y - ti.y) <= halfH) {
-        return { kind: 'textItem', index: i };
-      }
-    }
-
-    // 10. Wall Segment Mid-Bodies
+    // 9. Wall Segment Mid-Bodies
     for (let i = walls.length - 1; i >= 0; i--) {
       const w = walls[i];
       if (distToSegment(pt.x, pt.y, w.x1, w.y1, w.x2, w.y2) <= 8) {
@@ -972,7 +936,7 @@ export function createTableEditor({
       }
     }
 
-    // 11. Slingshot Triangle Interior
+    // 10. Slingshot Triangle Interior
     for (let i = slings.length - 1; i >= 0; i--) {
       const sl = slings[i];
       if (pointInTriangle(pt.x, pt.y, sl.ax, sl.ay, sl.bx, sl.by, sl.cx, sl.cy)) {
@@ -980,24 +944,19 @@ export function createTableEditor({
       }
     }
 
-    return null;
-  }
+    // 11. Background Bottom Boundary Line
+    const bgBotY = getBgBottomY();
+    if (Math.abs(pt.y - bgBotY) <= 10 && pt.x >= 24 && pt.x <= 404) {
+      return { kind: 'bgBottom', index: 0 };
+    }
 
-  function renumberDropTargets(g) {
-    if (!g || !Array.isArray(g.dropTargets)) return;
-    g.dropTargets.forEach((dt, idx) => { dt.id = idx; });
+    return null;
   }
 
   function duplicateSelected() {
     const g = getGeom();
     const item = getSelectedItem();
     if (!g || !item || !selected) return;
-
-    if (selected.kind === 'dropTarget' && (g.dropTargets || []).length >= MAX_DROP_TARGETS) {
-      audio.playRelayClick(0.7);
-      backglass.setStatus(`MAX ${MAX_DROP_TARGETS} DROP TARGETS ALLOWED SO ALL FIT ON THE BACKGLASS (1–8)!`);
-      return;
-    }
 
     const copy = JSON.parse(JSON.stringify(item));
     const offset = 22;
@@ -1014,13 +973,17 @@ export function createTableEditor({
       g.popBumpers.push(copy);
       selected = { kind: 'popBumper', index: g.popBumpers.length - 1 };
     } else if (selected.kind === 'dropTarget') {
+      if ((g.dropTargets || []).length >= MAX_DROP_TARGETS) {
+        backglass.setStatus(`MAX ${MAX_DROP_TARGETS} DROP TARGETS ALLOWED SO THEY FIT ON THE BACKGLASS!`);
+        return;
+      }
+      copy.id = g.dropTargets.length;
       copy.x = Math.min(385, copy.x + offset);
       copy.y = Math.min(640, copy.y + offset);
       g.dropTargets.push(copy);
-      renumberDropTargets(g);
       selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
     } else if (selected.kind === 'rolloverStar') {
-      copy.id = `star_${Date.now()}`;
+      copy.id = `rstar_${Date.now()}`;
       copy.x = Math.min(385, copy.x + offset);
       copy.y = Math.min(640, copy.y + offset);
       g.rolloverStars.push(copy);
@@ -1066,7 +1029,7 @@ export function createTableEditor({
     } else if (selected.kind === 'dropTarget') {
       item.r = Math.round(Math.max(6, Math.min(18, (item.r || 10) * factor)) * 10) / 10;
     } else if (selected.kind === 'rolloverStar') {
-      item.r = Math.round(Math.max(10, Math.min(28, (item.r || 16) * factor)) * 10) / 10;
+      item.r = Math.round(Math.max(9, Math.min(28, (item.r || 16) * factor)) * 10) / 10;
     } else if (selected.kind === 'textItem') {
       item.size = Math.round(Math.max(8, Math.min(28, (item.size || 13) * factor)));
     } else if (selected.kind === 'saucer' || selected.kind === 'rollover' || selected.kind === 'outlane') {
@@ -1104,6 +1067,446 @@ export function createTableEditor({
     pointerPt = pt;
     const g = getGeom();
     if (!g) return false;
+
+    // Multi-Select Same-Size Mode (works identically to Align: click any 2+ items)
+    if (sizeMode) {
+      const hit = hitTest(pt);
+      if (!hit || hit.kind === 'bgBottom') return true;
+      const norm = {
+        kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
+        index: hit.index
+      };
+      const existingIdx = sizeSelection.findIndex(s => s.kind === norm.kind && s.index === norm.index);
+      if (existingIdx >= 0) {
+        sizeSelection.splice(existingIdx, 1);
+        audio.playRelayClick(0.9);
+      } else {
+        sizeSelection.push(norm);
+        audio.playRelayClick(1.25);
+      }
+      updateSizeBarUI();
+      const summary = sizeSelection
+        .map((ref, idx) => `#${idx + 1}:${Math.round(getItemSizeMetric(ref) || 0)}px`)
+        .join(' ');
+      backglass.setStatus(
+        sizeSelection.length > 0
+          ? `📏 =SIZE (${sizeSelection.length} SEL): ${summary} — CLICK MORE ITEMS OR PRESS ✓ OK!`
+          : '📏 =SIZE: CLICK 2+ ITEMS ON THE TABLE, THEN PRESS ✓ OK!'
+      );
+      return true;
+    }
+
+    // Multi-Select Alignment Mode: click any 2+ items
+    if (alignMode) {
+      const hit = hitTest(pt);
+      if (!hit || hit.kind === 'bgBottom') return true;
+      const norm = {
+        kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
+        index: hit.index
+      };
+      const existingIdx = alignSelection.findIndex(s => s.kind === norm.kind && s.index === norm.index);
+      if (existingIdx >= 0) {
+        alignSelection.splice(existingIdx, 1);
+        audio.playRelayClick(0.9);
+      } else {
+        alignSelection.push(norm);
+        audio.playRelayClick(1.25);
+      }
+      updateAlignBarUI();
+      return true;
+    }
+
+    // Hold-to-Test & Release-to-Drop Steel Ball
+    if (activeTool === 'dropBall') {
+      holdingTestBall = true;
+      if (physics.holdTestBallAt) physics.holdTestBallAt(pt.x, pt.y);
+      else if (physics.dropLiveTestBallAt) physics.dropLiveTestBallAt(pt.x, pt.y);
+      return true;
+    }
+
+    if (activeTool === 'addRedPin' || activeTool === 'addYellowPin') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.posts) g.posts = [];
+      g.posts.push({
+        x: c.x, y: c.y,
+        r: activeTool === 'addRedPin' ? 7.8 : 5.6,
+        color: activeTool === 'addRedPin' ? 'red' : 'yellow',
+        points: 10, litPoints: 100, lit: false, label: ''
+      });
+      selected = { kind: 'post', index: g.posts.length - 1 };
+      audio.playRelayClick(1.2);
+      syncLiveTable();
+      backglass.setStatus(`ADDED ${activeTool === 'addRedPin' ? 'RED' : 'YELLOW'} PIN AT (${c.x}, ${c.y}).`);
+      return true;
+    }
+
+    if (activeTool === 'addPop') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.popBumpers) g.popBumpers = [];
+      g.popBumpers.push({
+        id: `pb_${Date.now()}`,
+        x: c.x, y: c.y, r: 20,
+        color: '#e62e24', cap: '#fff5c2',
+        points: 100, litPoints: 1000, lit: false, label: ''
+      });
+      selected = { kind: 'popBumper', index: g.popBumpers.length - 1 };
+      audio.playRelayClick(1.3);
+      syncLiveTable();
+      backglass.setStatus(`ADDED POP BUMPER AT (${c.x}, ${c.y}).`);
+      return true;
+    }
+
+    if (activeTool === 'addDropTarget') {
+      if (!g.dropTargets) g.dropTargets = [];
+      if (g.dropTargets.length >= MAX_DROP_TARGETS) {
+        audio.playRelayClick(0.7);
+        backglass.setStatus(`MAX ${MAX_DROP_TARGETS} DROP TARGETS REACHED (FITS 1-8 ON THE BACKGLASS)!`);
+        return true;
+      }
+      const c = clampPlayfield(pt.x, pt.y);
+      const nextId = g.dropTargets.length;
+      g.dropTargets.push({
+        id: nextId,
+        bank: c.x < 214 ? 'left' : 'right',
+        x: c.x, y: c.y, r: 9.8,
+        points: 500, litPoints: 1000, lit: false, label: ''
+      });
+      selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
+      audio.playRelayClick(1.25);
+      syncLiveTable();
+      backglass.setStatus(`ADDED DROP TARGET #${nextId + 1} OF ${MAX_DROP_TARGETS} AT (${c.x}, ${c.y}).`);
+      return true;
+    }
+
+    if (activeTool === 'addStar') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.rolloverStars) g.rolloverStars = [];
+      g.rolloverStars.push({
+        id: `rstar_${Date.now()}`,
+        x: c.x, y: c.y, r: 16,
+        points: 100, litPoints: 1000, lit: false, label: 'STAR'
+      });
+      selected = { kind: 'rolloverStar', index: g.rolloverStars.length - 1 };
+      audio.playRelayClick(1.3);
+      syncLiveTable();
+      backglass.setStatus(`ADDED ROLLOVER STAR AT (${c.x}, ${c.y}) — OFF: 100 PTS | LIT: 1,000 PTS!`);
+      return true;
+    }
+
+    if (activeTool === 'addText') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.textItems) g.textItems = [];
+      g.textItems.push({
+        id: `txt_${Date.now()}`,
+        x: c.x, y: c.y,
+        text: 'BONUS X2',
+        size: 13,
+        color: '#ffe88a',
+        points: 0, litPoints: 100, lit: false
+      });
+      selected = { kind: 'textItem', index: g.textItems.length - 1 };
+      audio.playRelayClick(1.2);
+      syncLiveTable();
+      backglass.setStatus('ADDED TEXT DECAL (DISPLAY-ONLY BY DEFAULT — EDIT IN "TEXT" OR SET HIT > 0 TO SCORE).');
+      return true;
+    }
+
+    if (activeTool === 'addSaucer') {
+      const c = clampPlayfield(pt.x, pt.y);
+      g.saucer = {
+        x: c.x, y: c.y, r: 15.0,
+        points: 1000, litPoints: 2000, lit: false,
+        label: 'SAUCER 1000',
+        ejectVx: c.x > 214 ? -5.4 : 5.4,
+        ejectVy: 2.6
+      };
+      selected = { kind: 'saucer', index: 0 };
+      audio.playRelayClick(1.3);
+      syncLiveTable();
+      backglass.setStatus(`PLACED KICKOUT SAUCER AT (${c.x}, ${c.y}) — EDIT ITS TEXT IN THE "TEXT" BOX!`);
+      return true;
+    }
+
+    if (activeTool === 'addSling') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.slingshots) g.slingshots = [];
+      if (!g.wallSegments) g.wallSegments = [];
+      const isRight = c.x > 214;
+      const sl = isRight
+        ? { side: 'right', ax: c.x + 16, ay: c.y - 34, bx: c.x - 20, by: c.y + 34, cx: c.x + 16, cy: c.y + 24, kickX: -5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false, label: '' }
+        : { side: 'left', ax: c.x - 16, ay: c.y - 34, bx: c.x + 20, by: c.y + 34, cx: c.x - 16, cy: c.y + 24, kickX: 5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false, label: '' };
+      g.slingshots.push(sl);
+      g.wallSegments.push(
+        { x1: sl.ax, y1: sl.ay, x2: sl.cx, y2: sl.cy },
+        { x1: sl.cx, y1: sl.cy, x2: sl.bx, y2: sl.by }
+      );
+      selected = { kind: 'slingBody', index: g.slingshots.length - 1 };
+      audio.playRelayClick(1.3);
+      syncLiveTable();
+      backglass.setStatus(`ADDED SLINGSHOT AT (${c.x}, ${c.y}).`);
+      return true;
+    }
+
+    if (activeTool === 'addWall') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!wallStart) {
+        wallStart = c;
+        audio.playRelayClick(1.1);
+        backglass.setStatus(`WALL START (${c.x}, ${c.y}) — CLICK END POINT.`);
+      } else {
+        if (!g.wallSegments) g.wallSegments = [];
+        g.wallSegments.push({ x1: wallStart.x, y1: wallStart.y, x2: c.x, y2: c.y, label: '' });
+        selected = { kind: 'wallLine', index: g.wallSegments.length - 1 };
+        wallStart = null;
+        audio.playRelayClick(1.35);
+        syncLiveTable();
+        backglass.setStatus('ADDED CHROME GUIDE LINE.');
+      }
+      return true;
+    }
+
+    const hit = hitTest(pt);
+
+    if (activeTool === 'delete') {
+      if (!hit || hit.kind === 'bgBottom') return true;
+      if (hit.kind === 'post') g.posts.splice(hit.index, 1);
+      else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
+      else if (hit.kind === 'dropTarget') {
+        g.dropTargets.splice(hit.index, 1);
+        g.dropTargets.forEach((dt, idx) => { dt.id = idx; });
+      }
+      else if (hit.kind === 'rolloverStar') g.rolloverStars.splice(hit.index, 1);
+      else if (hit.kind === 'textItem') g.textItems.splice(hit.index, 1);
+      else if (hit.kind === 'saucer') g.saucer = null;
+      else if (hit.kind === 'wallLine' || hit.kind === 'wallEnd') g.wallSegments.splice(hit.index, 1);
+      else if (hit.kind === 'slingBody' || hit.kind === 'slingCorner') g.slingshots.splice(hit.index, 1);
+      else {
+        backglass.setStatus('THAT CORE ELEMENT CAN BE MOVED, NOT DELETED.');
+        return true;
+      }
+      selected = null;
+      audio.playRelayClick(0.8);
+      syncLiveTable();
+      backglass.setStatus('REMOVED ELEMENT FROM PLAYFIELD.');
+      return true;
+    }
+
+    // Default MOVE / SELECT
+    selected = hit;
+    updateInspectorUI();
+    if (!hit) return true;
+
+    window.__tableEditorDraggingItem = getSelectedItem();
+
+    if (hit.kind === 'wallLine') {
+      const w = g.wallSegments[hit.index];
+      dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
+    } else if (hit.kind === 'slingBody') {
+      const sl = g.slingshots[hit.index];
+      dragging = { ...hit, lastX: pt.x, lastY: pt.y, orig: { ...sl } };
+    } else {
+      dragging = { ...hit };
+    }
+    audio.playRelayClick(1.05);
+    return true;
+  }
+
+  function onPointerMove(pt) {
+    pointerPt = pt;
+    if (!active) return false;
+
+    if (holdingTestBall && activeTool === 'dropBall') {
+      if (physics.holdTestBallAt) physics.holdTestBallAt(pt.x, pt.y);
+      return true;
+    }
+
+    if (!dragging) return false;
+    const g = getGeom();
+    if (!g) return false;
+    const c = clampPlayfield(pt.x, pt.y);
+
+    if (dragging.kind === 'bgBottom') {
+      g.bgBottomY = Math.round(Math.max(400, Math.min(756, pt.y)));
+    } else if (dragging.kind === 'slingCorner') {
+      const sl = g.slingshots[dragging.index];
+      if (sl) {
+        const xKey = `${dragging.corner}x`;
+        const yKey = `${dragging.corner}y`;
+        const oldX = sl[xKey];
+        const oldY = sl[yKey];
+        sl[xKey] = c.x;
+        sl[yKey] = c.y;
+        moveAttachedWalls(g, oldX, oldY, c.x, c.y);
+      }
+    } else if (dragging.kind === 'slingBody') {
+      const sl = g.slingshots[dragging.index];
+      if (sl) {
+        const dx = Math.round(pt.x - dragging.lastX);
+        const dy = Math.round(pt.y - dragging.lastY);
+        if (dx !== 0 || dy !== 0) {
+          dragging.lastX += dx;
+          dragging.lastY += dy;
+          const oldA = [sl.ax, sl.ay];
+          const oldB = [sl.bx, sl.by];
+          const oldC = [sl.cx, sl.cy];
+          sl.ax += dx; sl.ay += dy;
+          sl.bx += dx; sl.by += dy;
+          sl.cx += dx; sl.cy += dy;
+          moveAttachedWalls(g, oldA[0], oldA[1], sl.ax, sl.ay);
+          moveAttachedWalls(g, oldB[0], oldB[1], sl.bx, sl.by);
+          moveAttachedWalls(g, oldC[0], oldC[1], sl.cx, sl.cy);
+        }
+      }
+    } else if (dragging.kind === 'post') {
+      g.posts[dragging.index].x = c.x;
+      g.posts[dragging.index].y = c.y;
+    } else if (dragging.kind === 'popBumper') {
+      g.popBumpers[dragging.index].x = c.x;
+      g.popBumpers[dragging.index].y = c.y;
+    } else if (dragging.kind === 'dropTarget') {
+      g.dropTargets[dragging.index].x = c.x;
+      g.dropTargets[dragging.index].y = c.y;
+    } else if (dragging.kind === 'rolloverStar') {
+      g.rolloverStars[dragging.index].x = c.x;
+      g.rolloverStars[dragging.index].y = c.y;
+    } else if (dragging.kind === 'textItem') {
+      g.textItems[dragging.index].x = c.x;
+      g.textItems[dragging.index].y = c.y;
+    } else if (dragging.kind === 'rollover') {
+      g.rolloverLanes[dragging.index].x = c.x;
+      g.rolloverLanes[dragging.index].y = c.y;
+    } else if (dragging.kind === 'outlane') {
+      g.outlanes[dragging.index].x = c.x;
+      g.outlanes[dragging.index].y = c.y;
+    } else if (dragging.kind === 'star') {
+      g.starTargets[dragging.index].x = c.x;
+      g.starTargets[dragging.index].y = c.y;
+    } else if (dragging.kind === 'saucer' && g.saucer) {
+      g.saucer.x = c.x;
+      g.saucer.y = c.y;
+    } else if (dragging.kind === 'spinner' && g.spinner) {
+      g.spinner.x = c.x;
+      g.spinner.y = c.y;
+    } else if (dragging.kind === 'wallEnd') {
+      const w = g.wallSegments[dragging.index];
+      if (dragging.end === 1) { w.x1 = c.x; w.y1 = c.y; }
+      else { w.x2 = c.x; w.y2 = c.y; }
+    } else if (dragging.kind === 'wallLine') {
+      const w = g.wallSegments[dragging.index];
+      const dx = Math.round(pt.x - dragging.startX);
+      const dy = Math.round(pt.y - dragging.startY);
+      w.x1 = dragging.orig.x1 + dx;
+      w.y1 = dragging.orig.y1 + dy;
+      w.x2 = dragging.orig.x2 + dx;
+      w.y2 = dragging.orig.y2 + dy;
+    }
+
+    syncLiveTable();
+    return true;
+  }
+
+  function onPointerUp() {
+    if (holdingTestBall) {
+      holdingTestBall = false;
+      if (physics.releaseHeldTestBall) {
+        physics.releaseHeldTestBall(pointerPt.x, pointerPt.y);
+      }
+      return true;
+    }
+    if (!dragging) return false;
+    dragging = null;
+    window.__tableEditorDraggingItem = null;
+    syncLiveTable();
+    return true;
+  }
+
+  function drawOverlay(ctx) {
+    if (!active) return;
+    const g = getGeom();
+    if (!g) return;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    for (let gx = 40; gx <= 400; gx += 20) {
+      for (let gy = 40; gy <= 700; gy += 20) {
+        ctx.fillRect(gx - 0.8, gy - 0.8, 1.6, 1.6);
+      }
+    }
+
+    // Wall handles
+    for (let i = 0; i < (g.wallSegments || []).length; i++) {
+      const w = g.wallSegments[i];
+      const isSel = !alignMode && !sizeMode && selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd') && selected.index === i;
+      if (isSel) {
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+      }
+      for (const [ex, ey] of [[w.x1, w.y1], [w.x2, w.y2]]) {
+        ctx.fillStyle = isSel ? '#38e8ff' : '#ffcf54';
+        ctx.strokeStyle = '#140c06';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Slingshot handles
+    for (let i = 0; i < (g.slingshots || []).length; i++) {
+      const sl = g.slingshots[i];
+      const isSel = !alignMode && !sizeMode && selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner') && selected.index === i;
+      if (isSel) {
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sl.ax, sl.ay);
+        ctx.lineTo(sl.bx, sl.by);
+        ctx.lineTo(sl.cx, sl.cy);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      for (const [sx, sy] of [[sl.ax, sl.ay], [sl.bx, sl.by], [sl.cx, sl.cy]]) {
+        ctx.fillStyle = isSel ? '#38e8ff' : '#ff7b47';
+        ctx.strokeStyle = '#140c06';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Draggable Background Bottom Boundary Line (purple dashed guide + pill handle)
+    const bgBotY = getBgBottomY();
+    const isBgSel = !alignMode && !sizeMode && selected && selected.kind === 'bgBottom';
+    ctx.save();
+    ctx.strokeStyle = isBgSel ? '#38e8ff' : '#c084fc';
+    ctx.lineWidth = isBgSel ? 2.6 : 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(24, bgBotY);
+    ctx.lineTo(404, bgBotY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = isBgSel ? '#38e8ff' : '#9333ea';
+    ctx.strokeStyle = '#faf5ff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(172, bgBotY - 8, 84, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isBgSel ? '#0c0a09' : '#ffffff';
+    ctx.font = 'bold 8.5px Oswald, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`↕ BG BOT (${Math.round(bgBotY)})`, 214, bgBotY + 0.5);
+    ctx.restore();
 
     // Multi-Select Alignment (lime) or Same-Size (amber) numbered badges (1, 2, 3, 4...)
     if (alignMode || sizeMode) {
@@ -1147,33 +1550,9 @@ export function createTableEditor({
         ctx.textBaseline = 'middle';
         ctx.fillText(String(idx + 1), c.x + c.r + 4, c.y - c.r - 1.5);
       });
-    }
-
-    // Multi-Select Alignment rings (1, 2, 3...)
-    if (alignMode) {
-      alignSelection.forEach((ref, idx) => {
-        const c = getItemCenter(ref);
-        if (!c) return;
-        ctx.strokeStyle = '#a3e635';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r + 7, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#a3e635';
-        ctx.beginPath();
-        ctx.arc(c.x + c.r + 4, c.y - c.r - 2, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#142605';
-        ctx.font = 'bold 9px Oswald, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(idx + 1), c.x + c.r + 4, c.y - c.r - 1.5);
-      });
     } else {
-      // Single-selection ring around selected part
       const selItem = getSelectedItem();
-      if (selItem && selected && !sizeMode && !alignMode && !sizeMode && !alignMode && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
+      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -1198,7 +1577,7 @@ export function createTableEditor({
       ctx.setLineDash([]);
     }
 
-    // High Crown Info Banner (y = -30..0, sits cleanly above the playfield arch without covering table)
+    // High Crown Info Banner (y = -30..0, stays clear of working playfield)
     const selItem = getSelectedItem();
     if (!alignMode && !sizeMode && holdingTestBall) {
       ctx.fillStyle = 'rgba(10, 26, 20, 0.94)';
@@ -1225,15 +1604,16 @@ export function createTableEditor({
         spinner: '🌀 SPINNER',
         rollover: `🅰️ LANE ${selItem.label || ''}`,
         outlane: '⚡ OUTLANE',
-        star: `★ BINGO STAR`,
+        star: '★ BINGO STAR',
         wallLine: '📏 GUIDE LINE',
         wallEnd: '📏 LINE END',
         slingBody: '📐 SLINGSHOT',
-        slingCorner: '📐 SLINGSHOT'
+        slingCorner: '📐 SLINGSHOT',
+        bgBottom: '↕ BACKGROUND BOTTOM BOUNDARY'
       };
       const title = titleMap[selected.kind] || 'SELECTED';
       const ptsInfo = (selItem.points !== undefined)
-        ? ` • OFF: ${selItem.points} | LIT: ${selItem.litPoints ?? selItem.points * 2}${selItem.lit ? ' (LIT!)' : ''}`
+        ? ` • HIT:${selItem.points} LIT:${selItem.litPoints ?? selItem.points * 2}${selItem.lit ? ' (LIT)' : ''}`
         : '';
       const desc = ITEM_DESCRIPTIONS[selected.kind] || '';
 
@@ -1241,7 +1621,7 @@ export function createTableEditor({
       ctx.strokeStyle = '#38e8ff';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(10, -31, 440, 30, 6);
+      ctx.roundRect(14, -30, 432, 29, 6);
       ctx.fill();
       ctx.stroke();
 
@@ -1259,6 +1639,7 @@ export function createTableEditor({
     ctx.restore();
   }
 
+  // Load saved custom & modified tables from persistent SQLite (/api/tables)
   async function loadSavedTables(tableList = tables) {
     try {
       const resp = await fetch('/api/tables');
@@ -1269,19 +1650,16 @@ export function createTableEditor({
 
       for (const row of rows) {
         if (!row || !row.id || !row.geometry) continue;
-        const savedTheme = row.geometry._customTheme || null;
-        const savedHideBg = Boolean(row.geometry._hideBgArt);
         const idx = targetList.findIndex(t => t.id === row.id);
         if (idx >= 0) {
           targetList[idx].geometry = row.geometry;
-          targetList[idx].hideBgArt = savedHideBg;
-          targetList[idx].customTheme = savedTheme;
-          if (savedTheme) {
-            targetList[idx]._origTheme = targetList[idx]._origTheme || JSON.parse(JSON.stringify(targetList[idx].theme || {}));
+          targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);
+          if (row.geometry._customTheme) {
+            targetList[idx].customTheme = row.geometry._customTheme;
             targetList[idx].theme = {
-              ...targetList[idx]._origTheme,
-              glassBg: savedTheme.glassBg,
-              marqueeBg: savedTheme.marqueeBg
+              ...(targetList[idx].theme || {}),
+              glassBg: row.geometry._customTheme.glassBg,
+              marqueeBg: row.geometry._customTheme.marqueeBg
             };
           }
           targetList[idx]._hasSavedMod = true;
@@ -1294,14 +1672,13 @@ export function createTableEditor({
           clone.manufacturer = 'CUSTOM SQLITE';
           clone.description = row.description || `Custom mod based on ${base.name}.`;
           clone.geometry = row.geometry;
-          clone.hideBgArt = savedHideBg;
-          clone.customTheme = savedTheme;
-          if (savedTheme) {
-            clone._origTheme = JSON.parse(JSON.stringify(base.theme || {}));
+          clone.hideBgArt = Boolean(row.geometry._hideBgArt);
+          if (row.geometry._customTheme) {
+            clone.customTheme = row.geometry._customTheme;
             clone.theme = {
-              ...clone._origTheme,
-              glassBg: savedTheme.glassBg,
-              marqueeBg: savedTheme.marqueeBg
+              ...(clone.theme || {}),
+              glassBg: row.geometry._customTheme.glassBg,
+              marqueeBg: row.geometry._customTheme.marqueeBg
             };
           }
           clone._isCustom = true;
@@ -1316,13 +1693,14 @@ export function createTableEditor({
     }
   }
 
+  // Save current table geometry (+ hideBgArt + customTheme + bgBottomY) to server.py SQLite API
   async function saveToServer(targetId, targetName, isCustom = false) {
     const t = resolveTable();
     if (!t) return;
 
     const geomPayload = JSON.parse(JSON.stringify(t.geometry));
     geomPayload._hideBgArt = Boolean(t.hideBgArt);
-    geomPayload._customTheme = t.customTheme ? JSON.parse(JSON.stringify(t.customTheme)) : null;
+    geomPayload._customTheme = t.customTheme || null;
     const baseTableId = t._baseTableId || t.id;
 
     try {
@@ -1351,7 +1729,7 @@ export function createTableEditor({
         clone.description = `Custom table based on ${t.name} (SQLite).`;
         clone.geometry = geomPayload;
         clone.hideBgArt = Boolean(t.hideBgArt);
-        clone.customTheme = geomPayload._customTheme;
+        clone.customTheme = t.customTheme || null;
         clone._isCustom = true;
         clone._baseTableId = baseTableId;
         if (existingIdx >= 0) tables[existingIdx] = clone;
@@ -1362,7 +1740,7 @@ export function createTableEditor({
       }
 
       audio.playWinChime();
-      backglass.setStatus(`💾 SAVED "${targetName}" + THEME TO PERSISTENT SQLITE!`);
+      backglass.setStatus(`💾 SAVED "${targetName}" TO PERSISTENT SQLITE!`);
       if (onTablesChanged) await onTablesChanged(targetId);
     } catch (err) {
       backglass.setStatus(`SAVE ERROR: ${err.message}`);
@@ -1399,7 +1777,7 @@ export function createTableEditor({
     });
   });
 
-  // Align button & top-of-table Align Popup handlers
+  // Align button & Bottom Align Bar handlers
   if (alignBtn) {
     alignBtn.addEventListener('click', () => {
       audio.playRelayClick(1.2);
@@ -1434,9 +1812,8 @@ export function createTableEditor({
       } else {
         sizeMode = true;
         sizeSelection = [];
-        selected = null;
         updateSizeBarUI();
-        backglass.setStatus('📏 =SIZE: CLICK 2+ LINES OR PARTS ON TABLE, PICK 1ST/AVG/MIN/MAX, THEN CLICK ✓ OK!');
+        backglass.setStatus('📏 =SIZE: CLICK 2+ ITEMS ON THE TABLE, PICK 1ST/AVG/MIN/MAX, THEN CLICK ✓ OK!');
       }
     });
   }
@@ -1450,7 +1827,6 @@ export function createTableEditor({
   document.getElementById('edSizeOkBtn')?.addEventListener('click', applySameSize);
   document.getElementById('edSizeCancelBtn')?.addEventListener('click', () => exitSizeMode('SAME-SIZE CANCELLED.'));
 
-
   if (dupBtn) dupBtn.addEventListener('click', duplicateSelected);
   if (shrinkBtn) shrinkBtn.addEventListener('click', () => resizeSelected(0.85));
   if (growBtn) growBtn.addEventListener('click', () => resizeSelected(1.18));
@@ -1461,7 +1837,7 @@ export function createTableEditor({
       if (!item) return;
       item.points = Math.max(0, parseInt(hitPtsInput.value, 10) || 0);
       syncLiveTable();
-      backglass.setStatus(`SET HIT (OFF) VALUE TO ${item.points} PTS.`);
+      backglass.setStatus(`SET HIT VALUE TO ${item.points} PTS.`);
     });
   }
 
@@ -1489,12 +1865,10 @@ export function createTableEditor({
   if (labelTextInput) {
     labelTextInput.addEventListener('input', () => {
       const item = getSelectedItem();
-      if (!item) return;
-      if (selected?.kind === 'textItem') {
-        item.text = labelTextInput.value.toUpperCase();
-      } else {
-        item.label = labelTextInput.value.toUpperCase();
-      }
+      if (!item || !selected) return;
+      const val = labelTextInput.value.toUpperCase();
+      if (selected.kind === 'textItem') item.text = val;
+      else item.label = val;
       syncLiveTable();
     });
   }
@@ -1503,11 +1877,11 @@ export function createTableEditor({
     genThemeBtn.addEventListener('click', () => {
       const t = resolveTable();
       if (!t) return;
-      const gen = generateProceduralTheme();
-      applyThemeToTable(t, gen, false);
-      audio.playStarSpot();
+      t.hideBgArt = false;
+      t.customTheme = generateProceduralTheme();
+      audio.playWinChime();
       syncLiveTable();
-      backglass.setStatus(`🎲 GENERATED "${gen.name}" PLAYFIELD + MATCHING BACKGLASS — CLICK 💾 SAVE!`);
+      backglass.setStatus(`🎲 GENERATED MATCHING PLAYFIELD & BACKGLASS THEME "${t.customTheme.name}" — CLICK SAVE TO KEEP IT!`);
     });
   }
 
@@ -1517,10 +1891,11 @@ export function createTableEditor({
       if (!t) return;
       themePresetIdx = (themePresetIdx + 1) % PRESET_THEMES.length;
       const preset = PRESET_THEMES[themePresetIdx];
-      applyThemeToTable(t, preset.customTheme, preset.hideBgArt);
+      t.hideBgArt = preset.hideBgArt;
+      t.customTheme = preset.customTheme ? JSON.parse(JSON.stringify(preset.customTheme)) : null;
       audio.playRelayClick(1.15);
       syncLiveTable();
-      backglass.setStatus(`🎨 THEME SET TO "${preset.name}" — CLICK 💾 SAVE TO KEEP!`);
+      backglass.setStatus(`🎨 THEME SET TO "${preset.name}" (MATCHING PLAYFIELD + GLASS).`);
     });
   }
 
