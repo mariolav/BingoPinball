@@ -451,8 +451,12 @@
 
         <!-- 5x5 Bingo Card Wrapper with Border-Only Mechanical Credits Counter perched above Top-Right -->
         <div class="bingo-card-sizer flex flex-col">
-          <!-- 1950s Border-Only Mechanical Credits Counter (no text label) -->
-          <div class="flex justify-end mb-1 pr-0.5">
+          <!-- Version Badge (Left) & 1950s Border-Only Mechanical Credits Counter (Right) -->
+          <div class="flex items-end justify-between mb-1 px-0.5">
+            <span id="appVersionBadge" title="App Version"
+              class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
+              v1.2.0
+            </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
                 <div class="credit-wheel"><div class="credit-strip" id="creditWheel0"></div></div>
