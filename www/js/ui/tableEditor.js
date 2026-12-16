@@ -609,6 +609,8 @@ export function createTableEditor({
     if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
       const curLen = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
       if (curLen < 0.001) return;
+      const oldX1 = item.x1, oldY1 = item.y1;
+      const oldX2 = item.x2, oldY2 = item.y2;
       const mx = (item.x1 + item.x2) / 2;
       const my = (item.y1 + item.y2) / 2;
       const ux = (item.x2 - item.x1) / curLen;
@@ -618,6 +620,17 @@ export function createTableEditor({
       item.y1 = Math.round(my - uy * half);
       item.x2 = Math.round(mx + ux * half);
       item.y2 = Math.round(my + uy * half);
+
+      // Keep any cap pins/posts seated on this line's endpoints attached to the resized line
+      for (const p of (g.posts || [])) {
+        if (Math.hypot(p.x - oldX1, p.y - oldY1) <= 4.5) {
+          p.x = item.x1;
+          p.y = item.y1;
+        } else if (Math.hypot(p.x - oldX2, p.y - oldY2) <= 4.5) {
+          p.x = item.x2;
+          p.y = item.y2;
+        }
+      }
     } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
       const curPerim = getItemSizeMetric(ref);
       if (!curPerim || curPerim < 1) return;
@@ -1566,7 +1579,7 @@ export function createTableEditor({
     } else {
       // Single-selection ring around selected part
       const selItem = getSelectedItem();
-      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
+      if (selItem && selected && !sizeMode && !alignMode && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -1827,6 +1840,7 @@ export function createTableEditor({
       } else {
         sizeMode = true;
         sizeSelection = [];
+        selected = null;
         updateSizeBarUI();
         backglass.setStatus('📏 =SIZE: CLICK 2+ LINES OR PARTS ON TABLE, PICK 1ST/AVG/MIN/MAX, THEN CLICK ✓ OK!');
       }
