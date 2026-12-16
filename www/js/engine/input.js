@@ -107,7 +107,10 @@ export function bindInputs({
     }
 
     if (isDraggingPlunger) {
-      physics.setPlungerPull((pt.y - dragStartY) / 70);
+      const pullVal = Math.max(0, Math.min(1, (pt.y - dragStartY) / 95));
+      physics.setPlungerPull(pullVal);
+      const btnLaunch = document.getElementById('btnLaunch');
+      if (btnLaunch) btnLaunch.textContent = pullVal > 0.01 ? `PULL: ${Math.round(pullVal * 100)}%` : 'PULL & LAUNCH';
     }
   });
 

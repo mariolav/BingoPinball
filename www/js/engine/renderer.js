@@ -411,7 +411,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.save();
     const stopperX = 35;
     const stopperY = 178;
-    const softness = state.leftArchRubber ?? 0.65;
+    const softness = state.leftArchRubber ?? 0.90;
     const stopperR = 12.2 + (1 - softness) * 1.4 + leftRubberFlash * 1.2;
 
     // Subtle drop shadow
@@ -531,67 +531,50 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ctx.fillStyle = st.id === 'spot25' ? 'rgba(255, 190, 59, 0.38)' : 'rgba(255, 77, 59, 0.38)';
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r + 7 + st.flash * 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      drawStarOn(ctx, st.x, st.y, 5, st.r, st.r * 0.48);
-      ctx.fillStyle = isLit ? (st.id === 'spot25' ? '#fff099' : '#ff9a8a') : '#e3c766';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#8f241e';
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255, 248, 210, 0.92)';
-      ctx.font = 'bold 9.5px Oswald, sans-serif';
-      ctx.strokeText('HIT WHEN LIT', st.x, st.y - 36);
-      ctx.fillStyle = '#24140a';
-      ctx.fillText('HIT WHEN LIT', st.x, st.y - 36);
-      ctx.font = 'bold 11px Oswald, sans-serif';
-      ctx.strokeText(st.label, st.x, st.y - 24);
-      ctx.fillStyle = '#b81d18';
-      ctx.fillText(st.label, st.x, st.y - 24);
-      ctx.restore();
-    }
-
-    // Highlight hovered hole in Glass-Off Test Mode
-    if (state.testMode && hoveredHoleNum !== null) {
-      const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
-      if (hh) {
-        ctx.save();
-        ctx.strokeStyle = state.heldBall ? '#42e87a' : '#ffcf54';
-        ctx.lineWidth = 3.5;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(hh.x, hh.y, hh.r + 6, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    for (const sb of physics.settledBalls) {
-      if (!state.tilted && state.lastLitNumber === sb.num) {
-        const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
-        ctx.save();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(sb.x, sb.y, g.HOLE_R + 3.5 + pulse * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = '#ff251a';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(sb.x, sb.y, g.HOLE_R + 6 + pulse * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-      drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
-    }
-
-    const rodTopY = g.PF_H - 84 + plungerPull * 38;
+    const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
+    // Calibrated brass skill-shot gauge ticks along the shooter lane (0% to 100%)
+    const gaugeTop = g.PF_H - 84;
+    const gaugeBot = g.PF_H - 38;
+    for (let i = 0; i <= 10; i++) {
+      const ty = gaugeTop + (i / 10) * (gaugeBot - gaugeTop);
+      const isMajor = i % 2 === 0;
+      ctx.strokeStyle = isMajor ? 'rgba(255, 224, 130, 0.9)' : 'rgba(255, 224, 130, 0.45)';
+      ctx.lineWidth = isMajor ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(g.LANE_X + 3, ty);
+      ctx.lineTo(g.LANE_X + (isMajor ? 9 : 6.5), ty);
+      ctx.stroke();
+    }
+
+    // Active pull power highlight bar inside the shooter lane
+    if (plungerPull > 0.01) {
+      const fillH = plungerPull * (gaugeBot - gaugeTop);
+      const barGrad = ctx.createLinearGradient(0, gaugeTop, 0, gaugeBot);
+      barGrad.addColorStop(0, '#42e87a');
+      barGrad.addColorStop(0.55, '#ffcf54');
+      barGrad.addColorStop(1, '#ff3b2f');
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(g.LANE_X + 3, gaugeTop, 4, fillH);
+    }
+
+    // Coiled compression spring visible around the plunger rod
+    ctx.strokeStyle = '#9aa6b2';
+    ctx.lineWidth = 1.6;
+    const springTop = rodTopY + 10;
+    const springBot = g.PF_H - 42;
+    const coils = 7;
+    if (springBot > springTop + 4) {
+      ctx.beginPath();
+      for (let i = 0; i <= coils; i++) {
+        const sy = springTop + (i / coils) * (springBot - springTop);
+        const sx = g.LANE_CENTER + (i % 2 === 0 ? -5.5 : 5.5);
+        if (i === 0) ctx.moveTo(g.LANE_CENTER, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+    }
+
     ctx.fillStyle = '#d4dce3';
     ctx.fillRect(g.LANE_CENTER - 3, rodTopY + 8, 6, g.PF_H - rodTopY);
     ctx.fillStyle = '#242220';
@@ -605,6 +588,23 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#e3b859';
     ctx.lineWidth = 1.8;
     ctx.stroke();
+
+    // Crisp live percentage badge while pulling or dragging the plunger
+    if (plungerPull > 0.01) {
+      const pct = Math.round(plungerPull * 100);
+      ctx.fillStyle = 'rgba(18, 12, 6, 0.9)';
+      ctx.strokeStyle = '#ffcf54';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(g.LANE_X - 36, rodTopY - 12, 34, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff0b3';
+      ctx.font = 'bold 10px Share Tech Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pct}%`, g.LANE_X - 19, rodTopY - 3);
+    }
     ctx.restore();
 
     if (physics.ball.active) {

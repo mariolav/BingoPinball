@@ -43,7 +43,7 @@ INDEX_HTML = r"""
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.1" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.2" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -140,7 +140,7 @@ INDEX_HTML = r"""
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.3.1
+              v1.3.2
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -389,14 +389,14 @@ INDEX_HTML = r"""
       <div class="mb-4 border-t border-amber-500/30 pt-3">
         <div class="flex justify-between items-center text-xs font-oswald tracking-wider mb-1">
           <span class="text-amber-200">UPPER-LEFT RUBBER STOPPER (SCREW TENSION)</span>
-          <span id="leftRubberReadout" class="text-amber-300 text-sm font-bold">65%</span>
+          <span id="leftRubberReadout" class="text-amber-300 text-sm font-bold">90%</span>
         </div>
-        <p class="text-[11px] text-stone-400 mb-1.5">Loosening the top screw (higher %) makes the rubber softer so it holds the ball and drops it down the left/center instead of bouncing right.</p>
-        <input id="leftRubberSlider" type="range" min="0" max="100" step="5" value="65" class="w-full accent-amber-400 cursor-pointer" />
+        <p class="text-[11px] text-stone-400 mb-1.5">Loosening the top screw (higher %) makes the rubber softer so it cushions the ball and drops it down the left/center instead of bouncing right.</p>
+        <input id="leftRubberSlider" type="range" min="0" max="100" step="5" value="90" class="w-full accent-amber-400 cursor-pointer" />
         <div class="grid grid-cols-3 gap-1.5 mt-2">
           <button data-rubber="20" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">20% Tight (Bouncy)</button>
-          <button data-rubber="65" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">65% Classic</button>
-          <button data-rubber="95" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">95% Loose (Soft)</button>
+          <button data-rubber="65" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">65% Medium</button>
+          <button data-rubber="90" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">90% Loose (Default)</button>
         </div>
       </div>
 
@@ -458,7 +458,7 @@ INDEX_HTML = r"""
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.3.1"></script>
+  <script type="module" src="./js/main.js?v=1.3.2"></script>
 </body>
 </html>
 """
@@ -491,7 +491,7 @@ export function createGameState() {
     tilted: false,
     tiltMeter: 0,
     inclinationDeg: 0.7,
-    leftArchRubber: 0.65,     // 0.0 (bouncy) .. 1.0 (soft hold on upper-left arch)
+    leftArchRubber: 0.90,     // 0.0 (tight/bouncy) .. 1.0 (loose/soft billiard rebound)
     testMode: false,          // "Glass Off" operator test mode
     heldBall: false,          // True when user picked up a ball from a hole in test mode
     stopWhenMaxed: true,
@@ -696,11 +696,15 @@ export function createPhysicsEngine({
   function releasePlunger() {
     if (!ball.active || !ball.inLane) return;
     if (onBeforeLaunch) onBeforeLaunch();
-    const p = Math.max(0.28, plungerPull);
-    ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.45);
-    ball.vx = (Math.random() - 0.5) * 0.22;
+    // Quick click defaults to ~28% (middle); intentional pull/drag gives full 15%-100% skill control
+    const p = plungerPull < 0.12 ? 0.28 : Math.max(0.15, Math.min(1, plungerPull));
+    // Minimal mechanical variance so players can learn and repeat exact skill shots
+    ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.08);
+    ball.vx = (Math.random() - 0.5) * 0.05;
     plungerPull = 0;
     isPullingPlunger = false;
+    const btnLaunch = document.getElementById('btnLaunch');
+    if (btnLaunch) btnLaunch.textContent = 'PULL & LAUNCH';
     audio.playLaunch(p);
     onUiUpdate();
   }
@@ -731,7 +735,10 @@ export function createPhysicsEngine({
     const g = table.geometry;
 
     if (isPullingPlunger && ball.active && ball.inLane) {
-      plungerPull = Math.min(1, plungerPull + dt * 1.45);
+      // Smooth ~1.5s sweep from 0% to 100% so you can easily stop on any skill-shot mark
+      plungerPull = Math.min(1, plungerPull + dt * 0.65);
+      const btnLaunch = document.getElementById('btnLaunch');
+      if (btnLaunch) btnLaunch.textContent = `PULL: ${Math.round(plungerPull * 100)}%`;
     }
 
     gateOpen = Math.max(0, gateOpen - dt * 3.5);
@@ -760,7 +767,7 @@ export function createPhysicsEngine({
     const gravity = 0.048 + Math.sin(rad) * 1.65;
     const subGravity = gravity / SUBSTEPS;
     const subDamp = Math.pow(0.9965, 1 / SUBSTEPS);
-    const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.65));
+    const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.90));
 
     for (let step = 0; step < SUBSTEPS; step++) {
       if (!ball.active) return;
@@ -1423,7 +1430,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.save();
     const stopperX = 35;
     const stopperY = 178;
-    const softness = state.leftArchRubber ?? 0.65;
+    const softness = state.leftArchRubber ?? 0.90;
     const stopperR = 12.2 + (1 - softness) * 1.4 + leftRubberFlash * 1.2;
 
     // Subtle drop shadow
@@ -1543,67 +1550,50 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ctx.fillStyle = st.id === 'spot25' ? 'rgba(255, 190, 59, 0.38)' : 'rgba(255, 77, 59, 0.38)';
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r + 7 + st.flash * 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      drawStarOn(ctx, st.x, st.y, 5, st.r, st.r * 0.48);
-      ctx.fillStyle = isLit ? (st.id === 'spot25' ? '#fff099' : '#ff9a8a') : '#e3c766';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#8f241e';
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255, 248, 210, 0.92)';
-      ctx.font = 'bold 9.5px Oswald, sans-serif';
-      ctx.strokeText('HIT WHEN LIT', st.x, st.y - 36);
-      ctx.fillStyle = '#24140a';
-      ctx.fillText('HIT WHEN LIT', st.x, st.y - 36);
-      ctx.font = 'bold 11px Oswald, sans-serif';
-      ctx.strokeText(st.label, st.x, st.y - 24);
-      ctx.fillStyle = '#b81d18';
-      ctx.fillText(st.label, st.x, st.y - 24);
-      ctx.restore();
-    }
-
-    // Highlight hovered hole in Glass-Off Test Mode
-    if (state.testMode && hoveredHoleNum !== null) {
-      const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
-      if (hh) {
-        ctx.save();
-        ctx.strokeStyle = state.heldBall ? '#42e87a' : '#ffcf54';
-        ctx.lineWidth = 3.5;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(hh.x, hh.y, hh.r + 6, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    for (const sb of physics.settledBalls) {
-      if (!state.tilted && state.lastLitNumber === sb.num) {
-        const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
-        ctx.save();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(sb.x, sb.y, g.HOLE_R + 3.5 + pulse * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = '#ff251a';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(sb.x, sb.y, g.HOLE_R + 6 + pulse * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-      drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
-    }
-
-    const rodTopY = g.PF_H - 84 + plungerPull * 38;
+    const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
+    // Calibrated brass skill-shot gauge ticks along the shooter lane (0% to 100%)
+    const gaugeTop = g.PF_H - 84;
+    const gaugeBot = g.PF_H - 38;
+    for (let i = 0; i <= 10; i++) {
+      const ty = gaugeTop + (i / 10) * (gaugeBot - gaugeTop);
+      const isMajor = i % 2 === 0;
+      ctx.strokeStyle = isMajor ? 'rgba(255, 224, 130, 0.9)' : 'rgba(255, 224, 130, 0.45)';
+      ctx.lineWidth = isMajor ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(g.LANE_X + 3, ty);
+      ctx.lineTo(g.LANE_X + (isMajor ? 9 : 6.5), ty);
+      ctx.stroke();
+    }
+
+    // Active pull power highlight bar inside the shooter lane
+    if (plungerPull > 0.01) {
+      const fillH = plungerPull * (gaugeBot - gaugeTop);
+      const barGrad = ctx.createLinearGradient(0, gaugeTop, 0, gaugeBot);
+      barGrad.addColorStop(0, '#42e87a');
+      barGrad.addColorStop(0.55, '#ffcf54');
+      barGrad.addColorStop(1, '#ff3b2f');
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(g.LANE_X + 3, gaugeTop, 4, fillH);
+    }
+
+    // Coiled compression spring visible around the plunger rod
+    ctx.strokeStyle = '#9aa6b2';
+    ctx.lineWidth = 1.6;
+    const springTop = rodTopY + 10;
+    const springBot = g.PF_H - 42;
+    const coils = 7;
+    if (springBot > springTop + 4) {
+      ctx.beginPath();
+      for (let i = 0; i <= coils; i++) {
+        const sy = springTop + (i / coils) * (springBot - springTop);
+        const sx = g.LANE_CENTER + (i % 2 === 0 ? -5.5 : 5.5);
+        if (i === 0) ctx.moveTo(g.LANE_CENTER, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+    }
+
     ctx.fillStyle = '#d4dce3';
     ctx.fillRect(g.LANE_CENTER - 3, rodTopY + 8, 6, g.PF_H - rodTopY);
     ctx.fillStyle = '#242220';
@@ -1617,6 +1607,23 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#e3b859';
     ctx.lineWidth = 1.8;
     ctx.stroke();
+
+    // Crisp live percentage badge while pulling or dragging the plunger
+    if (plungerPull > 0.01) {
+      const pct = Math.round(plungerPull * 100);
+      ctx.fillStyle = 'rgba(18, 12, 6, 0.9)';
+      ctx.strokeStyle = '#ffcf54';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(g.LANE_X - 36, rodTopY - 12, 34, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff0b3';
+      ctx.font = 'bold 10px Share Tech Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pct}%`, g.LANE_X - 19, rodTopY - 3);
+    }
     ctx.restore();
 
     if (physics.ball.active) {
@@ -1781,7 +1788,10 @@ export function bindInputs({
     }
 
     if (isDraggingPlunger) {
-      physics.setPlungerPull((pt.y - dragStartY) / 70);
+      const pullVal = Math.max(0, Math.min(1, (pt.y - dragStartY) / 95));
+      physics.setPlungerPull(pullVal);
+      const btnLaunch = document.getElementById('btnLaunch');
+      if (btnLaunch) btnLaunch.textContent = pullVal > 0.01 ? `PULL: ${Math.round(pullVal * 100)}%` : 'PULL & LAUNCH';
     }
   });
 
@@ -2634,7 +2644,7 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v1.3.1 (Billiard-Bounce Left Rubber Stopper + Glass-Off Test Mode)...")
+    print("Applying v1.3.2 (90% Default Rubber Stopper + Calibrated Skill-Shot Plunger)...")
     write_file("index.html", INDEX_HTML)
     write_file("js/engine/bingoRules.js", BINGO_RULES_JS)
     write_file("js/engine/physics.js", PHYSICS_JS)
@@ -2643,8 +2653,8 @@ def main() -> None:
     write_file("js/ui/backglass.js", BACKGLASS_JS)
     write_file("js/main.js", MAIN_JS)
 
-    print("\n✅ Updated to v1.3.1! Now run:")
-    print('  ./Deploy.sh push "v1.3.1: Billiard-bounce physics on upper-left rubber stopper"')
+    print("\n✅ Updated to v1.3.2! Now run:")
+    print('  ./Deploy.sh push "v1.3.2: 90% rubber default and calibrated skill-shot plunger"')
 
 
 if __name__ == "__main__":

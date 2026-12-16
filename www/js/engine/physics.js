@@ -112,11 +112,15 @@ export function createPhysicsEngine({
   function releasePlunger() {
     if (!ball.active || !ball.inLane) return;
     if (onBeforeLaunch) onBeforeLaunch();
-    const p = Math.max(0.28, plungerPull);
-    ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.45);
-    ball.vx = (Math.random() - 0.5) * 0.22;
+    // Quick click defaults to ~28% (middle); intentional pull/drag gives full 15%-100% skill control
+    const p = plungerPull < 0.12 ? 0.28 : Math.max(0.15, Math.min(1, plungerPull));
+    // Minimal mechanical variance so players can learn and repeat exact skill shots
+    ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.08);
+    ball.vx = (Math.random() - 0.5) * 0.05;
     plungerPull = 0;
     isPullingPlunger = false;
+    const btnLaunch = document.getElementById('btnLaunch');
+    if (btnLaunch) btnLaunch.textContent = 'PULL & LAUNCH';
     audio.playLaunch(p);
     onUiUpdate();
   }
@@ -147,7 +151,10 @@ export function createPhysicsEngine({
     const g = table.geometry;
 
     if (isPullingPlunger && ball.active && ball.inLane) {
-      plungerPull = Math.min(1, plungerPull + dt * 1.45);
+      // Smooth ~1.5s sweep from 0% to 100% so you can easily stop on any skill-shot mark
+      plungerPull = Math.min(1, plungerPull + dt * 0.65);
+      const btnLaunch = document.getElementById('btnLaunch');
+      if (btnLaunch) btnLaunch.textContent = `PULL: ${Math.round(plungerPull * 100)}%`;
     }
 
     gateOpen = Math.max(0, gateOpen - dt * 3.5);
@@ -176,7 +183,7 @@ export function createPhysicsEngine({
     const gravity = 0.048 + Math.sin(rad) * 1.65;
     const subGravity = gravity / SUBSTEPS;
     const subDamp = Math.pow(0.9965, 1 / SUBSTEPS);
-    const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.65));
+    const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.90));
 
     for (let step = 0; step < SUBSTEPS; step++) {
       if (!ball.active) return;

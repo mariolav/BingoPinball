@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.1" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.2" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -105,7 +105,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.3.1
+              v1.3.2
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -354,14 +354,14 @@
       <div class="mb-4 border-t border-amber-500/30 pt-3">
         <div class="flex justify-between items-center text-xs font-oswald tracking-wider mb-1">
           <span class="text-amber-200">UPPER-LEFT RUBBER STOPPER (SCREW TENSION)</span>
-          <span id="leftRubberReadout" class="text-amber-300 text-sm font-bold">65%</span>
+          <span id="leftRubberReadout" class="text-amber-300 text-sm font-bold">90%</span>
         </div>
-        <p class="text-[11px] text-stone-400 mb-1.5">Loosening the top screw (higher %) makes the rubber softer so it holds the ball and drops it down the left/center instead of bouncing right.</p>
-        <input id="leftRubberSlider" type="range" min="0" max="100" step="5" value="65" class="w-full accent-amber-400 cursor-pointer" />
+        <p class="text-[11px] text-stone-400 mb-1.5">Loosening the top screw (higher %) makes the rubber softer so it cushions the ball and drops it down the left/center instead of bouncing right.</p>
+        <input id="leftRubberSlider" type="range" min="0" max="100" step="5" value="90" class="w-full accent-amber-400 cursor-pointer" />
         <div class="grid grid-cols-3 gap-1.5 mt-2">
           <button data-rubber="20" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">20% Tight (Bouncy)</button>
-          <button data-rubber="65" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">65% Classic</button>
-          <button data-rubber="95" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">95% Loose (Soft)</button>
+          <button data-rubber="65" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">65% Medium</button>
+          <button data-rubber="90" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">90% Loose (Default)</button>
         </div>
       </div>
 
@@ -423,6 +423,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.3.1"></script>
+  <script type="module" src="./js/main.js?v=1.3.2"></script>
 </body>
 </html>

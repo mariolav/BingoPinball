@@ -22,7 +22,7 @@ export function createGameState() {
     tilted: false,
     tiltMeter: 0,
     inclinationDeg: 0.7,
-    leftArchRubber: 0.65,     // 0.0 (bouncy) .. 1.0 (soft hold on upper-left arch)
+    leftArchRubber: 0.90,     // 0.0 (tight/bouncy) .. 1.0 (loose/soft billiard rebound)
     testMode: false,          // "Glass Off" operator test mode
     heldBall: false,          // True when user picked up a ball from a hole in test mode
     stopWhenMaxed: true,
