@@ -116,6 +116,7 @@ const ITEM_DESCRIPTIONS = {
   wallLine: 'Chrome guide rail — directs the ball cleanly along lanes and funnels.',
   wallEnd: 'Chrome guide rail endpoint — drag to change angle or length.',
   slingBody: 'Triangular slingshot kicker — snaps ball diagonally across the lower playfield.',
+  flipper: 'Mechanical Flipper — drag anywhere to move, use ➖ / ➕ to resize length, or Align & =Size!',
   slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.',
   coverPt: 'Apron Cover Corner — drag to sculpt the brass edge around your drain rails & outhole!',
   helpCard: 'Help / Instruction Card — drag anywhere on the apron, resize with ➖ / ➕, or align!',
@@ -257,6 +258,7 @@ export function createTableEditor({
     if (ref.kind === 'bgBottom') return { y: getBgBottomY(), isBgBottom: true };
     if (ref.kind === 'coverPt') return getCoverPts()[ref.index] || null;
     if (ref.kind === 'helpCard') return (g.apronCards || [])[ref.index] || null;
+    if (ref.kind === 'flipper') return (g.flippers || [])[ref.index] || null;
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
     if (ref.kind === 'popBumper') return (g.popBumpers || [])[ref.index] || null;
     if (ref.kind === 'dropTarget') return (g.dropTargets || [])[ref.index] || null;
@@ -284,6 +286,11 @@ export function createTableEditor({
     }
     if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
       return { x: (item.ax + item.bx + item.cx) / 3, y: (item.ay + item.by + item.cy) / 3, r: 18 };
+    }
+    if (ref.kind === 'flipper') {
+      const len = item.length || 66;
+      const ang = item.restAngle ?? (item.side === 'right' ? Math.PI - 0.44 : 0.44);
+      return { x: item.x + Math.cos(ang) * len * 0.5, y: item.y + Math.sin(ang) * len * 0.5, r: 16 };
     }
     if (ref.kind === 'helpCard') return { x: item.x + item.w / 2, y: item.y + item.h / 2, r: Math.max(item.w, item.h) * 0.42 };
     return { x: item.x, y: item.y, r: item.r || 14 };
@@ -331,6 +338,7 @@ export function createTableEditor({
     if (sel.kind === 'rolloverStar') return 'addStar';
     if (sel.kind === 'textItem') return 'addText';
     if (sel.kind === 'saucer') return 'addSaucer';
+    if (sel.kind === 'flipper') return 'addFlipper';
     if (sel.kind === 'slingBody' || sel.kind === 'slingCorner') return 'addSling';
     if (sel.kind === 'wallLine' || sel.kind === 'wallEnd') return 'addWall';
     return null;
@@ -447,6 +455,29 @@ export function createTableEditor({
       pctx.textAlign = 'center';
       pctx.textBaseline = 'middle';
       pctx.fillText('ABC', cx, cy + 1);
+    } else if (mode === 'flipper' || mode === 'addFlipper') {
+      pctx.save();
+      pctx.translate(8, cy - 3);
+      pctx.rotate(0.32);
+      pctx.fillStyle = '#cf241d';
+      pctx.beginPath();
+      pctx.arc(0, 0, 5.5, Math.PI * 0.5, Math.PI * 1.5);
+      pctx.lineTo(22, -3.2);
+      pctx.arc(22, 0, 3.2, -Math.PI * 0.5, Math.PI * 0.5);
+      pctx.closePath();
+      pctx.fill();
+      pctx.fillStyle = '#faf0d2';
+      pctx.beginPath();
+      pctx.arc(0, 0, 3.5, Math.PI * 0.5, Math.PI * 1.5);
+      pctx.lineTo(21, -1.8);
+      pctx.arc(21, 0, 1.8, -Math.PI * 0.5, Math.PI * 0.5);
+      pctx.closePath();
+      pctx.fill();
+      pctx.fillStyle = '#cfd8e0';
+      pctx.beginPath();
+      pctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.restore();
     } else if (mode === 'slingBody' || mode === 'slingCorner' || mode === 'addSling') {
       pctx.fillStyle = '#c9221c';
       pctx.strokeStyle = '#faf0d2';
@@ -694,6 +725,7 @@ export function createTableEditor({
       const d3 = Math.hypot(item.ax - item.cx, item.ay - item.cy);
       return d1 + d2 + d3;
     }
+    if (ref.kind === 'flipper') return item.length || 66;
     if (ref.kind === 'textItem') return item.size || 13;
     return item.r || 12;
   }
@@ -746,6 +778,8 @@ export function createTableEditor({
       moveAttachedWalls(g, oldA[0], oldA[1], item.ax, item.ay);
       moveAttachedWalls(g, oldB[0], oldB[1], item.bx, item.by);
       moveAttachedWalls(g, oldC[0], oldC[1], item.cx, item.cy);
+    } else if (ref.kind === 'flipper') {
+      item.length = Math.round(Math.max(36, Math.min(100, targetVal)));
     } else if (ref.kind === 'textItem') {
       item.size = Math.round(Math.max(8, Math.min(28, targetVal)));
     } else if (typeof item.r === 'number' || ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(ref.kind)) {
@@ -797,6 +831,7 @@ export function createTableEditor({
       wallLine: 'GUIDE LINE',
       wallEnd: 'GUIDE LINE',
       slingBody: 'SLINGSHOT',
+      flipper: 'FLIPPER',
       slingCorner: 'SLINGSHOT',
       coverPt: 'COVER CORNER',
       helpCard: 'HELP CARD',
@@ -812,6 +847,7 @@ export function createTableEditor({
       addSaucer: 'ADD SAUCER HOLE',
       addStar: 'ADD ROLLOVER STAR',
       addText: 'ADD TEXT DECAL',
+      addFlipper: 'ADD FLIPPER',
       addSling: 'ADD SLINGSHOT',
       addWall: 'ADD GUIDE LINE',
       delete: 'DELETE PART',
@@ -825,8 +861,8 @@ export function createTableEditor({
       else selLabelEl.textContent = toolNames[activeTool] || 'NONE SELECTED';
     }
 
-    const canDup = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
-    const canResize = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'helpCard', 'saucer', 'rollover', 'outlane', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
+    const canDup = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'flipper'].includes(selected.kind);
+    const canResize = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'helpCard', 'flipper', 'saucer', 'rollover', 'outlane', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
     const canScore = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'rollover', 'outlane', 'saucer', 'spinner', 'slingBody', 'slingCorner'].includes(selected.kind);
 
     if (dupBtn) dupBtn.disabled = !canDup;
@@ -866,24 +902,44 @@ export function createTableEditor({
   }
 
 
-  function sanitizeApronCards(g) {
-    if (!g || !Array.isArray(g.apronCards)) return;
+  function sanitizeApronCards(g, tbl = null) {
+    if (!g) return;
     const defaults = [
-      { x: 28, y: 698, w: 122, h: 58 },
-      { x: 278, y: 698, w: 122, h: 58 }
+      {
+        id: 'magic', x: 28, y: 698, w: 122, h: 58,
+        title: `${(tbl && tbl.name) || 'PINBALL'} • RULES`,
+        lines: ['HIT TARGETS & BUMPERS', 'TO BUILD BONUS!', 'KEEP BALL IN PLAY', 'Z / SHIFT TO FLIP'],
+        cta: 'CLICK FOR RULES', accent: '#9e1924'
+      },
+      {
+        id: 'stars', x: 278, y: 698, w: 122, h: 58,
+        title: 'LIGHTS & BONUS',
+        lines: ['POP BUMPERS: 100 PTS', 'SAUCER: 1,000 + BONUS', 'OUTLANES: 1,000 PTS', 'Z / SHIFT TO FLIP'],
+        cta: 'CLICK FOR RULES', accent: '#b83214'
+      }
     ];
+    if (!Array.isArray(g.apronCards) || g.apronCards.length === 0) {
+      g.apronCards = defaults.map(d => ({ ...d, lines: [...d.lines] }));
+    }
     g.apronCards.forEach((card, i) => {
       const def = defaults[i] || defaults[0];
+      if (!card || typeof card !== 'object') {
+        g.apronCards[i] = { ...def, lines: [...def.lines] };
+        return;
+      }
       if (!Number.isFinite(card.w) || card.w < 60 || card.w > 220) card.w = def.w;
       if (!Number.isFinite(card.h) || card.h < 36 || card.h > 130) card.h = def.h;
       if (!Number.isFinite(card.x) || card.x < 10 || card.x > 406 - card.w) card.x = def.x;
       if (!Number.isFinite(card.y) || card.y < 10 || card.y > 758 - card.h) card.y = def.y;
+      if (!Array.isArray(card.lines)) card.lines = [...def.lines];
+      if (!card.title) card.title = def.title;
+      if (!card.cta) card.cta = def.cta;
+      if (!card.accent) card.accent = def.accent;
     });
-    // If both cards got stacked on top of each other near the top edge, restore clean bottom layout
     if (g.apronCards.length >= 2) {
       const c0 = g.apronCards[0];
       const c1 = g.apronCards[1];
-      if (Math.hypot(c0.x - c1.x, c0.y - c1.y) < 12 && c0.y < 80) {
+      if (Math.hypot(c0.x - c1.x, c0.y - c1.y) < 16 && c0.y < 160) {
         c0.x = defaults[0].x; c0.y = defaults[0].y; c0.w = defaults[0].w; c0.h = defaults[0].h;
         c1.x = defaults[1].x; c1.y = defaults[1].y; c1.w = defaults[1].w; c1.h = defaults[1].h;
       }
@@ -916,6 +972,7 @@ export function createTableEditor({
       addSaucer: 'CLICK PLAYFIELD TO PLACE A KICKOUT SAUCER HOLE (SAUCER 1000).',
       addStar: 'CLICK PLAYFIELD TO PLACE A ROLLOVER STAR (100 PTS OFF / 1,000 PTS WHEN LIT).',
       addText: 'CLICK PLAYFIELD TO PLACE A TEXT DECAL (0 PTS DISPLAY-ONLY BY DEFAULT, OR SET HIT > 0).',
+      addFlipper: 'CLICK PLAYFIELD TO PLACE A LEFT OR RIGHT MECHANICAL FLIPPER.',
       addSling: 'CLICK PLAYFIELD TO PLACE A TRIANGULAR SLINGSHOT KICKER.',
       addWall: 'CLICK START POINT, THEN CLICK END POINT TO DRAW A CHROME GUIDE LINE.',
       delete: 'CLICK ANY PIN, BUMPER, DROP TARGET, STAR, TEXT, SAUCER, SLINGSHOT, OR LINE TO DELETE.',
@@ -1151,6 +1208,13 @@ export function createTableEditor({
       copy.x2 += offset; copy.y2 += offset;
       g.wallSegments.push(copy);
       selected = { kind: 'wallLine', index: g.wallSegments.length - 1 };
+    } else if (selected.kind === 'flipper') {
+      copy.x = Math.min(392, copy.x + offset);
+      copy.y = Math.max(120, copy.y - offset);
+      g.flippers.push(copy);
+      selected = { kind: 'flipper', index: g.flippers.length - 1 };
+    } else if (selected.kind === 'flipper') {
+      item.length = Math.round(Math.max(36, Math.min(100, (item.length || 66) * factor)));
     } else if (selected.kind === 'slingBody' || selected.kind === 'slingCorner') {
       copy.ax += offset; copy.ay += offset;
       copy.bx += offset; copy.by += offset;
@@ -1388,6 +1452,30 @@ export function createTableEditor({
       return true;
     }
 
+    if (activeTool === 'addFlipper') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.flippers) g.flippers = [];
+      const isRight = c.x >= 214;
+      g.flippers.push({
+        side: isRight ? 'right' : 'left',
+        x: c.x,
+        y: c.y,
+        length: 66,
+        restAngle: isRight ? Math.PI - 0.44 : 0.44,
+        activeAngle: isRight ? Math.PI + 0.52 : -0.52
+      });
+      const t = resolveTable();
+      if (t) {
+        if (!t.features) t.features = {};
+        t.features.flippers = true;
+      }
+      selected = { kind: 'flipper', index: g.flippers.length - 1 };
+      audio.playRelayClick(1.3);
+      syncLiveTable();
+      backglass.setStatus(`ADDED ${isRight ? 'RIGHT' : 'LEFT'} FLIPPER AT (${c.x}, ${c.y}) — USE ➖/➕ TO RESIZE!`);
+      return true;
+    }
+
     if (activeTool === 'addSling') {
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.slingshots) g.slingshots = [];
@@ -1441,6 +1529,7 @@ export function createTableEditor({
       else if (hit.kind === 'saucer') g.saucer = null;
       else if (hit.kind === 'wallLine' || hit.kind === 'wallEnd') g.wallSegments.splice(hit.index, 1);
       else if (hit.kind === 'slingBody' || hit.kind === 'slingCorner') g.slingshots.splice(hit.index, 1);
+      else if (hit.kind === 'flipper') g.flippers.splice(hit.index, 1);
       else {
         backglass.setStatus('THAT CORE ELEMENT CAN BE MOVED, NOT DELETED.');
         return true;
@@ -1468,6 +1557,9 @@ export function createTableEditor({
       if (card) {
         dragging = { ...hit, startX: pt.x, startY: pt.y, origX: card.x, origY: card.y };
       }
+    } else if (hit.kind === 'flipper') {
+      const fl = g.flippers[hit.index];
+      if (fl) dragging = { ...hit, startX: pt.x, startY: pt.y, origX: fl.x, origY: fl.y };
     } else if (hit.kind === 'wallLine') {
       const w = g.wallSegments[hit.index];
       dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
@@ -1555,6 +1647,12 @@ export function createTableEditor({
           card.x = Math.round(Math.max(22, Math.min(406 - card.w, nextX)));
           card.y = Math.round(Math.max(40, Math.min(758 - card.h, nextY)));
         }
+      }
+    } else if (dragging.kind === 'flipper') {
+      const fl = (g.flippers || [])[dragging.index];
+      if (fl && Number.isFinite(dragging.origX) && Number.isFinite(dragging.origY)) {
+        fl.x = Math.round(Math.max(36, Math.min(392, dragging.origX + (pt.x - dragging.startX))));
+        fl.y = Math.round(Math.max(120, Math.min(710, dragging.origY + (pt.y - dragging.startY))));
       }
     } else if (dragging.kind === 'post') {
       g.posts[dragging.index].x = c.x;
@@ -1699,6 +1797,34 @@ export function createTableEditor({
       ctx.restore();
     }
 
+    // Flipper edit pivot handles & selection outline
+    for (let i = 0; i < (g.flippers || []).length; i++) {
+      const fl = g.flippers[i];
+      const len = fl.length || 66;
+      const ang = fl.restAngle ?? (fl.side === 'right' ? Math.PI - 0.44 : 0.44);
+      const tx = fl.x + Math.cos(ang) * len;
+      const ty = fl.y + Math.sin(ang) * len;
+      const isFlSel = !alignMode && !sizeMode && selected && selected.kind === 'flipper' && selected.index === i;
+      ctx.save();
+      if (isFlSel) {
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fl.x, fl.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
+      ctx.fillStyle = isFlSel ? '#38e8ff' : '#ffcf54';
+      ctx.strokeStyle = '#140c06';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, isFlSel ? 6.2 : 5.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Moveable Help Cards edit outline (click & drag to reposition anywhere)
     for (let i = 0; i < (g.apronCards || []).length; i++) {
       const card = g.apronCards[i];
@@ -1778,7 +1904,7 @@ export function createTableEditor({
       });
     } else {
       const selItem = getSelectedItem();
-      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt', 'helpCard'].includes(selected.kind)) {
+      if (selItem && selected && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt', 'helpCard', 'flipper'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -1834,6 +1960,7 @@ export function createTableEditor({
         wallLine: '📏 GUIDE LINE',
         wallEnd: '📏 LINE END',
         slingBody: '📐 SLINGSHOT',
+        flipper: `⚡ ${(selItem.side || 'left').toUpperCase()} FLIPPER (LEN:${Math.round(selItem.length || 66)})`,
         slingCorner: '📐 SLINGSHOT',
         coverPt: '🛡️ APRON COVER CORNER',
         helpCard: '📋 HELP / INSTRUCTION CARD',

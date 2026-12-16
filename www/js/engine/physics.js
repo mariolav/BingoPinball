@@ -47,6 +47,52 @@ export function createPhysicsEngine({
   let nudgeShakeY = 0;
   let releasePlateAlign = 0;
 
+
+  function normalizeApronCards(g, tbl) {
+    if (!g) return [];
+    const defaults = [
+      {
+        id: 'magic', x: 28, y: 698, w: 122, h: 58,
+        title: `${(tbl && tbl.name) || 'PINBALL'} • RULES`,
+        lines: ['HIT TARGETS & BUMPERS', 'TO BUILD BONUS!', 'KEEP BALL IN PLAY', 'Z / SHIFT TO FLIP'],
+        cta: 'CLICK FOR RULES', accent: '#9e1924'
+      },
+      {
+        id: 'stars', x: 278, y: 698, w: 122, h: 58,
+        title: 'LIGHTS & BONUS',
+        lines: ['POP BUMPERS: 100 PTS', 'SAUCER: 1,000 + BONUS', 'OUTLANES: 1,000 PTS', 'Z / SHIFT TO FLIP'],
+        cta: 'CLICK FOR RULES', accent: '#b83214'
+      }
+    ];
+    if (!Array.isArray(g.apronCards) || g.apronCards.length === 0) {
+      g.apronCards = defaults.map(d => ({ ...d, lines: [...d.lines] }));
+    }
+    g.apronCards.forEach((card, i) => {
+      const def = defaults[i] || defaults[0];
+      if (!card || typeof card !== 'object') {
+        g.apronCards[i] = { ...def, lines: [...def.lines] };
+        return;
+      }
+      if (!Number.isFinite(card.w) || card.w < 60 || card.w > 220) card.w = def.w;
+      if (!Number.isFinite(card.h) || card.h < 36 || card.h > 130) card.h = def.h;
+      if (!Number.isFinite(card.x) || card.x < 10 || card.x > 406 - card.w) card.x = def.x;
+      if (!Number.isFinite(card.y) || card.y < 10 || card.y > 758 - card.h) card.y = def.y;
+      if (!Array.isArray(card.lines)) card.lines = [...def.lines];
+      if (!card.title) card.title = def.title;
+      if (!card.cta) card.cta = def.cta;
+      if (!card.accent) card.accent = def.accent;
+    });
+    if (g.apronCards.length >= 2) {
+      const c0 = g.apronCards[0];
+      const c1 = g.apronCards[1];
+      if (Math.hypot(c0.x - c1.x, c0.y - c1.y) < 16 && c0.y < 160) {
+        c0.x = defaults[0].x; c0.y = defaults[0].y; c0.w = defaults[0].w; c0.h = defaults[0].h;
+        c1.x = defaults[1].x; c1.y = defaults[1].y; c1.w = defaults[1].w; c1.h = defaults[1].h;
+      }
+    }
+    return g.apronCards;
+  }
+
   function loadTable(nextTable) {
     table = nextTable;
     const g = table.geometry;
@@ -97,7 +143,7 @@ export function createPhysicsEngine({
     for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
     for (const p of (g.posts || [])) posts.push({ ...p });
     for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
-    for (const card of (g.apronCards || [])) apronCards.push({ ...card, hover: false });
+    for (const card of normalizeApronCards(g, nextTable)) apronCards.push({ ...card, hover: false });
     for (const fl of (g.flippers || [])) flippers.push({ ...fl, angle: fl.restAngle, pressed: false, omega: 0 });
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
@@ -111,7 +157,7 @@ export function createPhysicsEngine({
   }
 
   function setFlipper(side, pressed) {
-    if (!table?.features?.flippers || state.tilted) return;
+    if ((!table?.features?.flippers && flippers.length === 0) || state.tilted) return;
     for (const fl of flippers) {
       if (fl.side === side && fl.pressed !== pressed) {
         fl.pressed = pressed;
