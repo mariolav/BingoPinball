@@ -1065,6 +1065,18 @@ export function createTableEditor({
       }
     }
 
+    // 0.2. Mechanical Flippers (click pivot or anywhere along the bat)
+    for (let i = (g.flippers || []).length - 1; i >= 0; i--) {
+      const fl = g.flippers[i];
+      const len = fl.length || 66;
+      const ang = fl.restAngle ?? (fl.side === 'right' ? Math.PI - 0.44 : 0.44);
+      const tx = fl.x + Math.cos(ang) * len;
+      const ty = fl.y + Math.sin(ang) * len;
+      if (distToSegment(pt.x, pt.y, fl.x, fl.y, tx, ty) <= 14) {
+        return { kind: 'flipper', index: i };
+      }
+    }
+
     // 0. Slingshot Triangle Corners
     const slings = g.slingshots || [];
     for (let i = slings.length - 1; i >= 0; i--) {
