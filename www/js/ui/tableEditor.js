@@ -21,6 +21,16 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
 }
 
+
+function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
+  const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
+  const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
+  const d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
+  const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+  const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+  return !(hasNeg && hasPos);
+}
+
 export function createTableEditor({
   state,
   tables,
@@ -62,6 +72,15 @@ export function createTableEditor({
   function hitTest(pt) {
     const g = getGeom();
     if (!g) return null;
+
+    // 0. Slingshot Triangle Corners (highest priority so triangle + attached walls move together)
+    const slings = g.slingshots || [];
+    for (let i = slings.length - 1; i >= 0; i--) {
+      const sl = slings[i];
+      if (Math.hypot(pt.x - sl.ax, pt.y - sl.ay) <= 12) return { kind: 'slingCorner', index: i, corner: 'a' };
+      if (Math.hypot(pt.x - sl.bx, pt.y - sl.by) <= 12) return { kind: 'slingCorner', index: i, corner: 'b' };
+      if (Math.hypot(pt.x - sl.cx, pt.y - sl.cy) <= 12) return { kind: 'slingCorner', index: i, corner: 'c' };
+    }
 
     // 1. Wall line endpoints (priority so endpoints are easy to grab)
     const walls = g.wallSegments || [];
@@ -133,7 +152,28 @@ export function createTableEditor({
       }
     }
 
+    // 9. Slingshot Triangle Interior (drag whole slingshot + attached back walls)
+    for (let i = slings.length - 1; i >= 0; i--) {
+      const sl = slings[i];
+      if (pointInTriangle(pt.x, pt.y, sl.ax, sl.ay, sl.bx, sl.by, sl.cx, sl.cy)) {
+        return { kind: 'slingBody', index: i };
+      }
+    }
+
     return null;
+  }
+
+  function moveAttachedWalls(g, oldX, oldY, newX, newY) {
+    for (const w of (g.wallSegments || [])) {
+      if (Math.hypot(w.x1 - oldX, w.y1 - oldY) <= 3.5) {
+        w.x1 = newX;
+        w.y1 = newY;
+      }
+      if (Math.hypot(w.x2 - oldX, w.y2 - oldY) <= 3.5) {
+        w.x2 = newX;
+        w.y2 = newY;
+      }
+    }
   }
 
   function clampPlayfield(x, y) {
@@ -237,6 +277,7 @@ export function createTableEditor({
       else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
       else if (hit.kind === 'dropTarget') g.dropTargets.splice(hit.index, 1);
       else if (hit.kind === 'wallLine' || hit.kind === 'wallEnd') g.wallSegments.splice(hit.index, 1);
+      else if (hit.kind === 'slingBody' || hit.kind === 'slingCorner') g.slingshots.splice(hit.index, 1);
       else {
         backglass.setStatus('THAT CORE ELEMENT CAN BE MOVED, NOT DELETED.');
         return;
@@ -255,6 +296,9 @@ export function createTableEditor({
     if (hit.kind === 'wallLine') {
       const w = g.wallSegments[hit.index];
       dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
+    } else if (hit.kind === 'slingBody') {
+      const sl = g.slingshots[hit.index];
+      dragging = { ...hit, lastX: pt.x, lastY: pt.y, orig: { ...sl } };
     } else {
       dragging = { ...hit };
     }
@@ -268,7 +312,37 @@ export function createTableEditor({
     if (!g) return;
     const c = clampPlayfield(pt.x, pt.y);
 
-    if (dragging.kind === 'post') {
+    if (dragging.kind === 'slingCorner') {
+      const sl = g.slingshots[dragging.index];
+      if (sl) {
+        const xKey = `${dragging.corner}x`;
+        const yKey = `${dragging.corner}y`;
+        const oldX = sl[xKey];
+        const oldY = sl[yKey];
+        sl[xKey] = c.x;
+        sl[yKey] = c.y;
+        moveAttachedWalls(g, oldX, oldY, c.x, c.y);
+      }
+    } else if (dragging.kind === 'slingBody') {
+      const sl = g.slingshots[dragging.index];
+      if (sl) {
+        const dx = Math.round(pt.x - dragging.lastX);
+        const dy = Math.round(pt.y - dragging.lastY);
+        if (dx !== 0 || dy !== 0) {
+          dragging.lastX += dx;
+          dragging.lastY += dy;
+          const oldA = [sl.ax, sl.ay];
+          const oldB = [sl.bx, sl.by];
+          const oldC = [sl.cx, sl.cy];
+          sl.ax += dx; sl.ay += dy;
+          sl.bx += dx; sl.by += dy;
+          sl.cx += dx; sl.cy += dy;
+          moveAttachedWalls(g, oldA[0], oldA[1], sl.ax, sl.ay);
+          moveAttachedWalls(g, oldB[0], oldB[1], sl.bx, sl.by);
+          moveAttachedWalls(g, oldC[0], oldC[1], sl.cx, sl.cy);
+        }
+      }
+    } else if (dragging.kind === 'post') {
       g.posts[dragging.index].x = c.x;
       g.posts[dragging.index].y = c.y;
     } else if (dragging.kind === 'popBumper') {
@@ -350,6 +424,32 @@ export function createTableEditor({
         ctx.stroke();
       }
     }
+
+    // Slingshot triangle draggable corner handles
+    for (let i = 0; i < (g.slingshots || []).length; i++) {
+      const sl = g.slingshots[i];
+      const isSel = selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner') && selected.index === i;
+      if (isSel) {
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sl.ax, sl.ay);
+        ctx.lineTo(sl.bx, sl.by);
+        ctx.lineTo(sl.cx, sl.cy);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      for (const [sx, sy] of [[sl.ax, sl.ay], [sl.bx, sl.by], [sl.cx, sl.cy]]) {
+        ctx.fillStyle = isSel ? '#38e8ff' : '#ff7b47';
+        ctx.strokeStyle = '#140c06';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
 
     // Highlight selected part with glowing cyan ring
     if (selected && selected.kind !== 'wallLine' && selected.kind !== 'wallEnd') {

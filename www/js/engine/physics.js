@@ -131,6 +131,7 @@ export function createPhysicsEngine({
     posts.length = 0;
     wallSegments.length = 0;
     popBumpers.length = 0;
+    slingshots.length = 0;
     dropTargets.length = 0;
     rolloverLanes.length = 0;
     outlanes.length = 0;
@@ -139,6 +140,7 @@ export function createPhysicsEngine({
     for (const p of (g.posts || [])) posts.push({ ...p });
     for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
+    for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
