@@ -870,7 +870,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // Apron Rule Cards
-    // Bottom Apron Cover Plate (6-point reshapable polygon ON TOP of background art, UNDERNEATH Help Cards)
+    // Bottom Apron Cover Plate (6-point reshapable polygon with Colors, Matching Theme & Stars)
     const coverCfg = g.bottomCover || { enabled: true };
     if (coverCfg.enabled !== false) {
       let pts = Array.isArray(coverCfg.pts) && coverCfg.pts.length === 6 ? coverCfg.pts : null;
@@ -888,7 +888,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
             { x: 406, y: cy }
           ];
         } else {
-          // Default tight fit hugging the angled drain rails & outhole
           pts = [
             { x: 22, y: 604 },
             { x: 122, y: 670 },
@@ -900,28 +899,138 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         }
       }
 
+      const styleId = coverCfg.style || 'classic';
       const topY = Math.min(...pts.map(p => p.y));
-      const accentGold = table.customTheme?.accent || '#e5bd62';
+      const th = table.customTheme || null;
+
+      // Resolve color palette & decorative motif by apron style
+      let c0 = '#3a1612', c1 = '#240d0a', c2 = '#140705';
+      let trimColor = th?.accent || '#e5bd62';
+      let starColor = '#ffe588';
+      let showStars = false;
+      let showSunburst = false;
+      let showDiamonds = false;
+
+      if (styleId === 'match') {
+        if (th) {
+          c0 = th.bodyMid || '#2e1163';
+          c1 = th.bodyTop || '#160936';
+          c2 = th.skyTop || '#0b0624';
+          trimColor = th.accent || '#ffe588';
+          starColor = th.accent || '#ffe588';
+        } else if (table.artStyle === 'starlight') {
+          c0 = '#253b80'; c1 = '#162454'; c2 = '#0b1230'; trimColor = '#f5d27a'; starColor = '#fff3b0';
+        } else if (table.artStyle === 'arcade') {
+          c0 = '#176652'; c1 = '#0e4235'; c2 = '#07241c'; trimColor = '#f2cf78'; starColor = '#ffe875';
+        } else if (table.artStyle === 'royalTiger' || table.artStyle === 'pinball70s') {
+          c0 = '#6e121f'; c1 = '#3b0912'; c2 = '#1a0408'; trimColor = '#f2c96b'; starColor = '#ffe36e';
+        } else {
+          c0 = '#247870'; c1 = '#164d47'; c2 = '#0b2b28'; trimColor = '#e5bd62'; starColor = '#fff2b0';
+        }
+        showStars = true;
+        showSunburst = true;
+      } else if (styleId === 'stars') {
+        c0 = '#1e2f6e'; c1 = '#111b45'; c2 = '#070b21';
+        trimColor = '#ffd966'; starColor = '#fff3a8';
+        showStars = true;
+        showSunburst = true;
+      } else if (styleId === 'ruby') {
+        c0 = '#8f1622'; c1 = '#570c14'; c2 = '#290509';
+        trimColor = '#f5d27a'; starColor = '#ffe88a';
+        showStars = true;
+        showDiamonds = true;
+      } else if (styleId === 'emerald') {
+        c0 = '#145c43'; c1 = '#0b3b2a'; c2 = '#051f16';
+        trimColor = '#e8c468'; starColor = '#fff0a6';
+        showStars = true;
+      } else if (styleId === 'chrome') {
+        c0 = '#5c6670'; c1 = '#323940'; c2 = '#171b1f';
+        trimColor = '#e2e8f0'; starColor = '#ff594d';
+        showStars = true;
+        showDiamonds = true;
+      }
 
       ctx.save();
-      const apronGrad = ctx.createLinearGradient(0, topY, 0, g.PF_H);
-      apronGrad.addColorStop(0, '#3a1612');
-      apronGrad.addColorStop(0.45, '#240d0a');
-      apronGrad.addColorStop(1, '#140705');
-      ctx.fillStyle = apronGrad;
+      // Define apron polygon path
+      const traceApron = () => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.lineTo(406, g.PF_H);
+        ctx.lineTo(22, g.PF_H);
+        ctx.closePath();
+      };
 
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x, pts[i].y);
-      }
-      ctx.lineTo(406, g.PF_H);
-      ctx.lineTo(22, g.PF_H);
-      ctx.closePath();
+      const apronGrad = ctx.createLinearGradient(0, topY, 0, g.PF_H);
+      apronGrad.addColorStop(0, c0);
+      apronGrad.addColorStop(0.5, c1);
+      apronGrad.addColorStop(1, c2);
+      ctx.fillStyle = apronGrad;
+      traceApron();
       ctx.fill();
 
+      // Clip inside the apron polygon for starbursts, art-deco diamonds & stars
+      ctx.save();
+      traceApron();
+      ctx.clip();
+
+      if (showSunburst) {
+        ctx.save();
+        ctx.translate(214, g.PF_H + 10);
+        for (let i = 0; i < 18; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 240, 185, 0.09)' : 'rgba(0, 0, 0, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 260, Math.PI + (i * Math.PI) / 18, Math.PI + ((i + 1) * Math.PI) / 18);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (showDiamonds) {
+        ctx.strokeStyle = 'rgba(255, 232, 168, 0.16)';
+        ctx.lineWidth = 1.2;
+        for (let dx = 34; dx <= 394; dx += 28) {
+          for (let dy = Math.max(580, topY + 12); dy <= g.PF_H - 8; dy += 26) {
+            ctx.beginPath();
+            ctx.moveTo(dx, dy - 8);
+            ctx.lineTo(dx + 8, dy);
+            ctx.lineTo(dx, dy + 8);
+            ctx.lineTo(dx - 8, dy);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      }
+
+      if (showStars) {
+        const starSpots = [
+          [48, pts[0].y + 24, 6.2],
+          [82, pts[0].y + 42, 4.4],
+          [112, pts[1].y + 20, 5.2],
+          [166, pts[2].y + 20, 4.8],
+          [214, pts[2].y + 22, 6.6],
+          [262, pts[3].y + 20, 4.8],
+          [316, pts[4].y + 20, 5.2],
+          [346, pts[5].y + 42, 4.4],
+          [380, pts[5].y + 24, 6.2],
+          [158, g.PF_H - 14, 4.2],
+          [270, g.PF_H - 14, 4.2]
+        ];
+        for (const [sx, sy, sr] of starSpots) {
+          ctx.fillStyle = starColor;
+          ctx.globalAlpha = 0.82;
+          drawStarOn(ctx, sx, sy, 5, sr, sr * 0.44);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore(); // end apron interior clip
+
       // Subtle brushed metallic pinstripe sheen
-      ctx.strokeStyle = 'rgba(255, 224, 148, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 224, 148, 0.18)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(pts[0].x + 2, pts[0].y + 5);
@@ -931,8 +1040,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
       ctx.stroke();
 
-      // Crisp vintage brass trim along top edge of Bottom Cover
-      ctx.strokeStyle = accentGold;
+      // Crisp vintage trim along top edge of Bottom Cover
+      ctx.strokeStyle = trimColor;
       ctx.lineWidth = 2.6;
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -950,7 +1059,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         [pts[3].x + 8, pts[3].y + 12]
       ];
       for (const [rx, ry] of rivets) {
-        ctx.fillStyle = '#f2cf78';
+        ctx.fillStyle = trimColor;
         ctx.beginPath();
         ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
         ctx.fill();
