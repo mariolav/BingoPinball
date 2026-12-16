@@ -7,6 +7,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
   let table = null;
   let customPlayfieldImg = null;
+  let pointerPos = { x: -999, y: -999 };
+  let hoveredHoleNum = null;
 
   function drawStarOn(targetCtx, cx, cy, spikes, outerR, innerR) {
     let rot = (Math.PI / 2) * 3;
@@ -315,8 +317,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     return { scale, offsetX, offsetY };
   }
 
-  function drawSteelBall(x, y, r) {
+  function drawSteelBall(x, y, r, alpha = 1) {
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
     ctx.beginPath();
     ctx.arc(x + 2, y + 2.5, r, 0, Math.PI * 2);
@@ -338,7 +341,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     if (!table) return;
     const g = table.geometry;
     const { scale, offsetX, offsetY } = getCanvasTransform();
-    const { plungerPull, gateOpen, gateSpringAnim, nudgeShakeX, nudgeShakeY } = physics.getRenderState();
+    const { plungerPull, gateOpen, gateSpringAnim, leftRubberFlash, nudgeShakeX, nudgeShakeY } = physics.getRenderState();
 
     const topExtra = offsetY / scale;
     const bottomExtra = (canvas.height - (offsetY + g.PF_H * scale)) / scale;
@@ -403,6 +406,36 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
+
+    // Adjustable Upper-Left Arch Rubber Rebound Pad (visual indicator + impact flex)
+    ctx.save();
+    const padWidth = 7 + (state.leftArchRubber ?? 0.65) * 4.5 + leftRubberFlash * 1.5;
+    ctx.strokeStyle = leftRubberFlash > 0.1 ? '#ffcf54' : '#26221e';
+    ctx.lineWidth = padWidth;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(234, 212, 208, Math.PI * 1.03, Math.PI * 1.32, false);
+    ctx.stroke();
+
+    // Inner amber rubber trim + 2 brass adjustment screws
+    ctx.strokeStyle = '#d4a64a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(234, 212, 208, Math.PI * 1.05, Math.PI * 1.30, false);
+    ctx.stroke();
+
+    [Math.PI * 1.06, Math.PI * 1.29].forEach(ang => {
+      const sx = 234 + Math.cos(ang) * 208;
+      const sy = 212 + Math.sin(ang) * 208;
+      ctx.fillStyle = '#f2cf78';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b2410';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    ctx.restore();
 
     for (const card of physics.apronCards) {
       ctx.save();
@@ -495,6 +528,21 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
+    // Highlight hovered hole in Glass-Off Test Mode
+    if (state.testMode && hoveredHoleNum !== null) {
+      const hh = physics.holes.find(h => !h.isReturn && h.num === hoveredHoleNum);
+      if (hh) {
+        ctx.save();
+        ctx.strokeStyle = state.heldBall ? '#42e87a' : '#ffcf54';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(hh.x, hh.y, hh.r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     for (const sb of physics.settledBalls) {
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
@@ -535,8 +583,46 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }
 
+    // Glass-Off Operator Test Mode Banner & Floating Held Ball
+    if (state.testMode) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 12, 6, 0.86)';
+      ctx.strokeStyle = state.heldBall ? '#42e87a' : '#ffcf54';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(44, 8, 340, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = state.heldBall ? '#8affb0' : '#ffdf78';
+      ctx.font = 'bold 11px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        state.heldBall
+          ? 'HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR OUTSIDE TO REMOVE)'
+          : 'GLASS OFF (TEST) — CLICK ANY HOLE TO DROP OR PICK UP A BALL',
+        214,
+        21
+      );
+      ctx.restore();
+
+      if (state.heldBall && pointerPos.x > 0 && pointerPos.y > 0) {
+        drawSteelBall(pointerPos.x, pointerPos.y, g.BALL_R * 1.15, 0.92);
+      }
+    }
+
     ctx.restore();
   }
 
-  return { loadTable, resize, getCanvasTransform, draw };
+  return {
+    loadTable,
+    resize,
+    getCanvasTransform,
+    draw,
+    setPointerInfo: (pt, holeNum) => {
+      pointerPos = pt;
+      hoveredHoleNum = holeNum;
+    }
+  };
 }

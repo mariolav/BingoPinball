@@ -146,6 +146,15 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     document.getElementById('spiritBubble').style.left = `${Math.max(4, Math.min(84, pct))}%`;
   }
 
+  function applyLeftRubber(pctVal) {
+    const pct = Math.max(0, Math.min(100, parseInt(pctVal, 10) || 0));
+    state.leftArchRubber = pct / 100;
+    const slider = document.getElementById('leftRubberSlider');
+    const readout = document.getElementById('leftRubberReadout');
+    if (slider) slider.value = pct;
+    if (readout) readout.textContent = `${pct}%`;
+  }
+
   function updateUI() {
     const table = getTable();
     const grid = document.getElementById('bingoGrid');
@@ -168,6 +177,15 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     for (let c = 0; c < 3; c++) {
       const el = document.getElementById(`colDir${c}`);
       if (el) el.textContent = dirLabels[state.colOffsets[c]];
+    }
+
+    // Glass-Off Test Mode button styling
+    const btnTest = document.getElementById('btnTestMode');
+    if (btnTest) {
+      btnTest.textContent = state.testMode ? '🔧 GLASS OFF' : '🔧 TEST';
+      btnTest.className = state.testMode
+        ? 'px-2 py-1 rounded-md bg-gradient-to-b from-emerald-300 to-emerald-500 text-stone-950 font-oswald font-bold text-[11px] border border-emerald-100 shadow ring-2 ring-emerald-300/80'
+        : 'px-2 py-1 rounded-md bg-gradient-to-b from-stone-200 to-stone-400 text-stone-900 font-oswald font-bold text-[11px] border border-white shadow hover:brightness-105 active:translate-y-px';
     }
 
     const knobsOk = areKnobsUnlocked(state, table);
@@ -212,7 +230,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     btnExtra.disabled = !(state.phase === 'EXTRA_OR_COLLECT' && state.extraBallsAwarded < table.features.extraBallsMax && !state.tilted);
 
     const btnCollect = document.getElementById('btnCollect');
-    btnCollect.disabled = !(state.currentWin > 0 && state.phase === 'EXTRA_OR_COLLECT');
+    btnCollect.disabled = !(state.currentWin > 0 && (state.phase === 'EXTRA_OR_COLLECT' || state.testMode));
 
     const btnLaunch = document.getElementById('btnLaunch');
     btnLaunch.disabled = !(physics.ball.active && physics.ball.inLane);
@@ -445,6 +463,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     openModal,
     closeModal,
     applyInclination,
+    applyLeftRubber,
     updateUI,
     handleBetAdvance,
     handleExtraBall,

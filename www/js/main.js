@@ -102,6 +102,7 @@ function startNewGame(spendCredit = true) {
   state.lastLitNumber = null;
   state.winCells.clear();
   state.currentWin = 0;
+  state.heldBall = false;
   state.phase = 'BETTING';
   state.tilted = false;
   state.tiltMeter = 0;
@@ -131,6 +132,66 @@ function loadActiveTable(tableId) {
   startNewGame(false);
 }
 
+// Glass-Off Operator Test Mode handlers
+function handleToggleTestMode() {
+  state.testMode = !state.testMode;
+  state.heldBall = false;
+  audio.playRelayClick(state.testMode ? 1.25 : 0.9);
+  if (state.testMode) {
+    backglass.setStatus('GLASS OFF (TEST MODE): CLICK EMPTY HOLE TO DROP BALL, OR OCCUPIED HOLE TO PICK UP & MOVE!');
+  } else {
+    backglass.setStatus('GLASS BACK ON — NORMAL PLAY RESUMED.');
+  }
+  backglass.updateUI();
+}
+
+function handleTestHoleClick(hole) {
+  if (hole.occupied) {
+    // Pick up ball from this hole
+    physics.removeTestBallFromHole(hole);
+    state.litNumbers.delete(hole.num);
+    if (state.lastLitNumber === hole.num) state.lastLitNumber = null;
+    state.heldBall = true;
+    evaluateWins(state, activeTable);
+    audio.playRelayClick(1.1);
+    backglass.setStatus(`PICKED UP BALL FROM #${hole.num} — CLICK ANY EMPTY HOLE TO DROP IT (WIN: ${state.currentWin} CR).`);
+  } else {
+    // Drop held ball (or a fresh test ball) into this empty hole
+    const wasHeld = state.heldBall;
+    physics.placeTestBallInHole(hole);
+    state.litNumbers.add(hole.num);
+    state.lastLitNumber = hole.num;
+    state.heldBall = false;
+    evaluateWins(state, activeTable);
+    audio.playHoleDrop();
+    backglass.setStatus(
+      `${wasHeld ? 'MOVED' : 'DROPPED'} BALL INTO #${hole.num}! CURRENT WIN: ${state.currentWin} CR.`
+    );
+  }
+  backglass.updateUI();
+}
+
+function handleTestStarClick(st) {
+  if (state.litNumbers.has(st.num)) {
+    state.litNumbers.delete(st.num);
+    backglass.setStatus(`GLASS OFF: UN-SPOTTED #${st.num} (${st.label}).`);
+  } else {
+    state.litNumbers.add(st.num);
+    state.lastLitNumber = st.num;
+    audio.playStarSpot();
+    backglass.setStatus(`GLASS OFF: SPOTTED #${st.num} (${st.label})!`);
+  }
+  evaluateWins(state, activeTable);
+  backglass.updateUI();
+}
+
+function handleTestClearHand() {
+  state.heldBall = false;
+  audio.playRelayClick(0.85);
+  backglass.setStatus('GLASS OFF: BALL REMOVED FROM PLAYFIELD.');
+  backglass.updateUI();
+}
+
 initTableSelector({
   tables: TABLES,
   getActiveId: () => activeTable.id,
@@ -139,7 +200,18 @@ initTableSelector({
   closeModal: (id) => backglass.closeModal(id)
 });
 
-bindInputs({ canvas, audio, state, physics, renderer, backglass });
+bindInputs({
+  canvas,
+  audio,
+  state,
+  physics,
+  renderer,
+  backglass,
+  onTestHoleClick: handleTestHoleClick,
+  onTestStarClick: handleTestStarClick,
+  onTestClearHand: handleTestClearHand,
+  onToggleTestMode: handleToggleTestMode
+});
 
 let lastFrameTime = 0;
 let accumulator = 0;
@@ -163,6 +235,7 @@ function gameLoop(nowMs) {
 function boot() {
   backglass.initCreditWheels();
   backglass.applyInclination(state.inclinationDeg);
+  backglass.applyLeftRubber(Math.round(state.leftArchRubber * 100));
   loadActiveTable(activeTable.id);
 
   if (typeof ResizeObserver !== 'undefined') {

@@ -1,4 +1,15 @@
-export function bindInputs({ canvas, audio, state, physics, renderer, backglass }) {
+export function bindInputs({
+  canvas,
+  audio,
+  state,
+  physics,
+  renderer,
+  backglass,
+  onTestHoleClick,
+  onTestStarClick,
+  onTestClearHand,
+  onToggleTestMode
+}) {
   let isDraggingPlunger = false;
   let dragStartY = 0;
 
@@ -14,10 +25,48 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
     };
   }
 
+  function findHoleAt(pt) {
+    for (const h of physics.holes) {
+      if (h.isReturn) continue;
+      if (Math.hypot(pt.x - h.x, pt.y - h.y) <= h.r + 7) {
+        return h;
+      }
+    }
+    return null;
+  }
+
+  function findStarAt(pt) {
+    for (const st of physics.starTargets) {
+      if (Math.hypot(pt.x - st.x, pt.y - st.y) <= st.r + 6) {
+        return st;
+      }
+    }
+    return null;
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
     audio.ensureContext();
     const pt = getLogicalPointer(e);
 
+    // 1. Glass-Off Operator Test Mode: click holes to drop / pick up / move balls
+    if (state.testMode) {
+      const hole = findHoleAt(pt);
+      if (hole) {
+        onTestHoleClick(hole);
+        return;
+      }
+      const star = findStarAt(pt);
+      if (star) {
+        onTestStarClick(star);
+        return;
+      }
+      if (state.heldBall) {
+        onTestClearHand();
+        return;
+      }
+    }
+
+    // 2. Clickable Apron Rule Cards
     for (const card of physics.apronCards) {
       if (pt.x >= card.x && pt.x <= card.x + card.w && pt.y >= card.y && pt.y <= card.y + card.h) {
         audio.playRelayClick(1.2);
@@ -26,6 +75,7 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
       }
     }
 
+    // 3. Shooter Plunger Drag
     const g = physics.getTable().geometry;
     if (physics.ball.active && physics.ball.inLane && pt.x >= g.LANE_X - 8 && pt.y >= 460) {
       isDraggingPlunger = true;
@@ -42,9 +92,19 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
       if (card.hover) hoveringCard = true;
     }
 
+    const hoveredHole = state.testMode ? findHoleAt(pt) : null;
+    renderer.setPointerInfo(pt, hoveredHole ? hoveredHole.num : null);
+
     const g = physics.getTable().geometry;
     const hoveringPlunger = physics.ball.active && physics.ball.inLane && pt.x >= g.LANE_X - 8 && pt.y >= 460;
-    canvas.style.cursor = hoveringCard ? 'pointer' : (hoveringPlunger || isDraggingPlunger ? 'ns-resize' : 'default');
+
+    if (state.testMode && hoveredHole) {
+      canvas.style.cursor = state.heldBall ? 'grabbing' : 'pointer';
+    } else if (state.testMode && state.heldBall) {
+      canvas.style.cursor = 'grabbing';
+    } else {
+      canvas.style.cursor = hoveringCard ? 'pointer' : (hoveringPlunger || isDraggingPlunger ? 'ns-resize' : 'default');
+    }
 
     if (isDraggingPlunger) {
       physics.setPlungerPull((pt.y - dragStartY) / 70);
@@ -69,6 +129,14 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
     backglass.animateCreditsTo(state.credits, true);
     backglass.setStatus('+10 CREDITS ADDED! PRESS BET / ADVANCE OR LAUNCH!');
   });
+
+  const btnTestMode = document.getElementById('btnTestMode');
+  if (btnTestMode) {
+    btnTestMode.addEventListener('click', () => {
+      audio.ensureContext();
+      onToggleTestMode();
+    });
+  }
 
   const btnLaunch = document.getElementById('btnLaunch');
   btnLaunch.addEventListener('pointerdown', (e) => {
@@ -108,6 +176,15 @@ export function bindInputs({ canvas, audio, state, physics, renderer, backglass 
   document.querySelectorAll('.pitch-preset').forEach(btn => {
     btn.addEventListener('click', () => backglass.applyInclination(btn.dataset.pitch));
   });
+
+  const leftRubberSlider = document.getElementById('leftRubberSlider');
+  if (leftRubberSlider) {
+    leftRubberSlider.addEventListener('input', (e) => backglass.applyLeftRubber(e.target.value));
+  }
+  document.querySelectorAll('.rubber-preset').forEach(btn => {
+    btn.addEventListener('click', () => backglass.applyLeftRubber(btn.dataset.rubber));
+  });
+
   document.getElementById('chkStopWhenMaxed').addEventListener('change', (e) => {
     state.stopWhenMaxed = e.target.checked;
   });

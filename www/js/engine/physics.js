@@ -29,6 +29,7 @@ export function createPhysicsEngine({
   let isPullingPlunger = false;
   let gateOpen = 0;
   let gateSpringAnim = 0;
+  let leftRubberFlash = 0;
   let nudgeShakeX = 0;
   let nudgeShakeY = 0;
 
@@ -77,6 +78,22 @@ export function createPhysicsEngine({
   function resetBalls() {
     settledBalls.length = 0;
     holes.forEach(h => { h.occupied = false; });
+  }
+
+  // Operator Glass-Off Test helpers: place or remove a ball directly in a hole
+  function placeTestBallInHole(hole) {
+    if (!hole || hole.isReturn || hole.occupied) return false;
+    hole.occupied = true;
+    settledBalls.push({ x: hole.x, y: hole.y, num: hole.num });
+    return true;
+  }
+
+  function removeTestBallFromHole(hole) {
+    if (!hole || hole.isReturn || !hole.occupied) return false;
+    hole.occupied = false;
+    const idx = settledBalls.findIndex(sb => sb.num === hole.num);
+    if (idx !== -1) settledBalls.splice(idx, 1);
+    return true;
   }
 
   function spawnBallInLane() {
@@ -135,6 +152,7 @@ export function createPhysicsEngine({
 
     gateOpen = Math.max(0, gateOpen - dt * 3.5);
     gateSpringAnim = Math.max(0, gateSpringAnim - dt * 4.5);
+    leftRubberFlash = Math.max(0, leftRubberFlash - dt * 4.0);
     nudgeShakeX *= 0.82;
     nudgeShakeY *= 0.82;
 
@@ -158,6 +176,7 @@ export function createPhysicsEngine({
     const gravity = 0.048 + Math.sin(rad) * 1.65;
     const subGravity = gravity / SUBSTEPS;
     const subDamp = Math.pow(0.9965, 1 / SUBSTEPS);
+    const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.65));
 
     for (let step = 0; step < SUBSTEPS; step++) {
       if (!ball.active) return;
@@ -169,6 +188,7 @@ export function createPhysicsEngine({
       ball.x += ball.vx / SUBSTEPS;
       ball.y += ball.vy / SUBSTEPS;
 
+      // 1. Curved Top Arch with Adjustable Upper-Left Rubber Pad (eliminates rightward bias)
       const archCx = 234;
       const archCy = 212;
       const archR = 212;
@@ -183,10 +203,22 @@ export function createPhysicsEngine({
           ball.y = archCy + ny * (archR - g.BALL_R);
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot > 0) {
-            const archBounce = ball.inLane ? 1.06 : 1.76;
+            // Check if ball struck the adjustable Upper-Left Rubber Pad zone
+            const onLeftRubberPad = !ball.inLane && ball.x < 155 && ball.y < 212;
+            let archBounce = ball.inLane ? 1.06 : 1.58;
+            if (onLeftRubberPad) {
+              // Soft rubber absorbs rebound ("hold it a bit") so ball drops down left/center
+              archBounce = 1.0 + Math.max(0.08, 0.68 * (1 - rubberHold * 0.88));
+              leftRubberFlash = 1.0;
+            }
             ball.vx -= archBounce * dot * nx;
             ball.vy -= archBounce * dot * ny;
-            if (!ball.inLane && dot > 1.4) audio.playPostThud(dot / 7);
+            if (onLeftRubberPad) {
+              // Gently dampen rightward sling after hitting the left rubber pad
+              if (ball.vx > 0) ball.vx *= (1 - rubberHold * 0.42);
+              ball.vy = Math.max(ball.vy, 0.25);
+            }
+            if (!ball.inLane && dot > 1.4) audio.playPostThud((dot / 7) * (onLeftRubberPad ? 0.6 : 1));
           }
         }
       }
@@ -225,7 +257,7 @@ export function createPhysicsEngine({
       if (!ball.inLane && ball.y < g.GATE_PIVOT_Y + 8 && ball.x > gateLimitX) {
         ball.x = gateLimitX;
         if (ball.vx > -0.2) {
-          ball.vx = -Math.max(3.8, Math.abs(ball.vx) * 1.05);
+          ball.vx = -Math.max(3.4, Math.abs(ball.vx) * 0.95);
           ball.vy = Math.max(ball.vy * 0.82, 0.48);
           gateSpringAnim = 1.0;
           audio.playGateSpringBounce();
@@ -273,12 +305,20 @@ export function createPhysicsEngine({
             ball.y = p.y + ny * minDist;
             const dot = ball.vx * nx + ball.vy * ny;
             if (dot < 0) {
-              const bounce = p.color === 'red' ? 1.88 : 1.74;
+              // Upper-left corner cushion uses the adjustable rubber hold damping
+              const isUpperLeftCushion = p.x < 50 && p.y < 200;
+              let bounce = p.color === 'red' ? 1.85 : 1.72;
+              if (isUpperLeftCushion) {
+                bounce = 1.0 + Math.max(0.10, 0.72 * (1 - rubberHold * 0.85));
+                leftRubberFlash = 1.0;
+              }
               ball.vx -= bounce * dot * nx;
               ball.vy -= bounce * dot * ny;
-              if (p.color === 'red' && Math.abs(dot) < 1.8) {
-                ball.vx += nx * 0.65;
-                ball.vy += ny * 0.55;
+              if (isUpperLeftCushion && ball.vx > 0) {
+                ball.vx *= (1 - rubberHold * 0.35);
+              } else if (p.color === 'red' && Math.abs(dot) < 1.8) {
+                ball.vx += nx * 0.55;
+                ball.vy += ny * 0.52;
               }
               if (Math.abs(dot) > 0.9) audio.playPostThud(Math.abs(dot) / 6);
             }
@@ -366,6 +406,8 @@ export function createPhysicsEngine({
     apronCards,
     loadTable,
     resetBalls,
+    placeTestBallInHole,
+    removeTestBallFromHole,
     spawnBallInLane,
     releasePlunger,
     applyNudge,
@@ -374,6 +416,6 @@ export function createPhysicsEngine({
     setPullingPlunger: (val) => { isPullingPlunger = val; },
     isPullingPlunger: () => isPullingPlunger,
     setPlungerPull: (val) => { plungerPull = Math.max(0, Math.min(1, val)); },
-    getRenderState: () => ({ plungerPull, gateOpen, gateSpringAnim, nudgeShakeX, nudgeShakeY })
+    getRenderState: () => ({ plungerPull, gateOpen, gateSpringAnim, leftRubberFlash, nudgeShakeX, nudgeShakeY })
   };
 }
