@@ -551,7 +551,18 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   function getCanvasTransform() {
     const g = table ? table.geometry : { PF_W: 460, PF_H: 760 };
     const totalH = g.PF_H + STATIC_TOP_PAD;
-    const scale = Math.min(canvas.width / g.PF_W, canvas.height / totalH);
+    const baseScale = Math.min(canvas.width / g.PF_W, canvas.height / totalH);
+    const zMode = window.__editorZoomMode || 'off';
+    if (zMode !== 'off') {
+      const zoomFactor = 1.75;
+      const scale = baseScale * zoomFactor;
+      const focusX = 214;
+      const focusY = zMode === 'bottom' ? 660 : (zMode === 'mid' ? 400 : 165);
+      const offsetX = canvas.width / 2 - focusX * scale;
+      const offsetY = canvas.height / 2 - focusY * scale;
+      return { scale, offsetX, offsetY };
+    }
+    const scale = baseScale;
     const offsetX = (canvas.width - g.PF_W * scale) / 2;
     const offsetY = (canvas.height - totalH * scale) / 2 + STATIC_TOP_PAD * scale;
     return { scale, offsetX, offsetY };

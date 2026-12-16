@@ -172,7 +172,11 @@ export function createTableEditor({
   const litPtsInput = document.getElementById('edLitPts');
   const toggleLitBtn = document.getElementById('edToggleLitBtn');
   const labelTextInput = document.getElementById('edLabelText');
+  const zoomBtn = document.getElementById('edZoomBtn');
   const toggleCoverBtn = document.getElementById('edToggleCoverBtn');
+  let zoomMode = 'off';
+  const ZOOM_CYCLE = ['off', 'bottom', 'mid', 'top'];
+  const ZOOM_LABELS = { off: '🔍 ZOOM: 1X', bottom: '🔍 ZOOM: BOT', mid: '🔍 ZOOM: MID', top: '🔍 ZOOM: TOP' };
   const genThemeBtn = document.getElementById('edGenThemeBtn');
   const cycleThemeBtn = document.getElementById('edCycleThemeBtn');
 
@@ -537,7 +541,25 @@ export function createTableEditor({
 
   function updateThemeButton() {
     const t = resolveTable();
-        if (toggleCoverBtn) {
+        if (zoomBtn) {
+    zoomBtn.addEventListener('click', () => {
+      const nextIdx = (ZOOM_CYCLE.indexOf(zoomMode) + 1) % ZOOM_CYCLE.length;
+      zoomMode = ZOOM_CYCLE[nextIdx];
+      window.__editorZoomMode = zoomMode;
+      zoomBtn.textContent = ZOOM_LABELS[zoomMode];
+      zoomBtn.className = zoomMode === 'off'
+        ? 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-sky-200 border border-sky-400/60 hover:brightness-110'
+        : 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-sky-400 text-stone-950 border border-sky-100 ring-2 ring-sky-200 hover:brightness-110';
+      audio.playRelayClick(zoomMode === 'off' ? 0.9 : 1.25);
+      backglass.setStatus(
+        zoomMode === 'off'
+          ? '🔍 ZOOM RESET TO 1X (FULL TABLE).'
+          : `🔍 ZOOMED 1.75X ON ${zoomMode.toUpperCase()} PLAYFIELD — CLICK AGAIN TO CYCLE OR RESET.`
+      );
+    });
+  }
+
+  if (toggleCoverBtn) {
       const gCur = getGeom();
       const on = !(gCur && gCur.bottomCover && gCur.bottomCover.enabled === false);
       toggleCoverBtn.textContent = on ? '🛡️ COVER: ON' : '🛡️ COVER: OFF';
@@ -867,7 +889,15 @@ export function createTableEditor({
     wallStart = null;
     exitAlignMode();
     exitSizeMode();
-    if (!active) selected = null;
+    if (!active) {
+      selected = null;
+      zoomMode = 'off';
+      window.__editorZoomMode = 'off';
+      if (zoomBtn) {
+        zoomBtn.textContent = ZOOM_LABELS.off;
+        zoomBtn.className = 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-sky-200 border border-sky-400/60 hover:brightness-110';
+      }
+    }
     if (barEl) {
       barEl.classList.toggle('hidden', !active);
       barEl.classList.toggle('flex', active);
@@ -1008,9 +1038,9 @@ export function createTableEditor({
       }
     }
 
-    // 11. Background Bottom Boundary Line
-    const bgBotY = getBgBottomY();
-    if (Math.abs(pt.y - bgBotY) <= 10 && pt.x >= 24 && pt.x <= 404) {
+    // 11. Bottom Apron Cover Slide Pill (tucked cleanly at bottom edge y=744)
+    const covVisible = !(g.bottomCover && g.bottomCover.enabled === false);
+    if (covVisible && Math.abs(pt.x - 214) <= 44 && Math.abs(pt.y - 744) <= 10) {
       return { kind: 'bgBottom', index: 0 };
     }
 
@@ -1583,33 +1613,25 @@ export function createTableEditor({
       ctx.restore();
     }
 
-    // Draggable Background Bottom Boundary Line (purple dashed guide + pill handle)
-    const bgBotY = getBgBottomY();
-    const isBgSel = !alignMode && !sizeMode && selected && selected.kind === 'bgBottom';
-    ctx.save();
-    ctx.strokeStyle = isBgSel ? '#38e8ff' : '#c084fc';
-    ctx.lineWidth = isBgSel ? 2.6 : 1.8;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.moveTo(24, bgBotY);
-    ctx.lineTo(404, bgBotY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = isBgSel ? '#38e8ff' : '#9333ea';
-    ctx.strokeStyle = '#faf5ff';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(172, bgBotY - 8, 84, 16, 4);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = isBgSel ? '#0c0a09' : '#ffffff';
-    ctx.font = 'bold 8.5px Oswald, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const covOn = !(g.bottomCover && g.bottomCover.enabled === false);
-    ctx.fillText(covOn ? `↕ COVER (${Math.round(bgBotY)})` : 'COVER: OFF', 214, bgBotY + 0.5);
-    ctx.restore();
+    // Compact Bottom Apron Cover Slide Pill tucked at y=744 (never covers corner handles!)
+    const covShown = !(g.bottomCover && g.bottomCover.enabled === false);
+    if (covShown) {
+      const isBgSel = !alignMode && !sizeMode && selected && selected.kind === 'bgBottom';
+      ctx.save();
+      ctx.fillStyle = isBgSel ? '#38e8ff' : 'rgba(147, 51, 234, 0.9)';
+      ctx.strokeStyle = '#faf5ff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(172, 736, 84, 15, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isBgSel ? '#0c0a09' : '#ffffff';
+      ctx.font = 'bold 8px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('↕ SLIDE COVER', 214, 744);
+      ctx.restore();
+    }
 
     // Multi-Select Alignment (lime) or Same-Size (amber) numbered badges (1, 2, 3, 4...)
     if (alignMode || sizeMode) {
