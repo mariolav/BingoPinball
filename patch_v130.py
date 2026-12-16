@@ -385,18 +385,18 @@ INDEX_HTML = r"""
         </div>
       </div>
 
-      <!-- Upper-Left Arch Adjustable Rubber Pad -->
+      <!-- Upper-Left Arch Adjustable Rubber Stopper -->
       <div class="mb-4 border-t border-amber-500/30 pt-3">
         <div class="flex justify-between items-center text-xs font-oswald tracking-wider mb-1">
-          <span class="text-amber-200">UPPER-LEFT RUBBER PAD (HOLD / DAMPING)</span>
+          <span class="text-amber-200">UPPER-LEFT RUBBER STOPPER (SCREW TENSION)</span>
           <span id="leftRubberReadout" class="text-amber-300 text-sm font-bold">65%</span>
         </div>
-        <p class="text-[11px] text-stone-400 mb-1.5">Higher % softens the upper-left rebound so the ball holds and drops down the left/center instead of bouncing right.</p>
+        <p class="text-[11px] text-stone-400 mb-1.5">Loosening the top screw (higher %) makes the rubber softer so it holds the ball and drops it down the left/center instead of bouncing right.</p>
         <input id="leftRubberSlider" type="range" min="0" max="100" step="5" value="65" class="w-full accent-amber-400 cursor-pointer" />
         <div class="grid grid-cols-3 gap-1.5 mt-2">
-          <button data-rubber="20" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">20% Bouncy</button>
+          <button data-rubber="20" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">20% Tight (Bouncy)</button>
           <button data-rubber="65" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">65% Classic</button>
-          <button data-rubber="95" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">95% Soft Hold</button>
+          <button data-rubber="95" class="rubber-preset px-2 py-1 rounded bg-stone-800 hover:bg-amber-600/40 border border-amber-500/40 text-xs font-oswald">95% Loose (Soft)</button>
         </div>
       </div>
 
@@ -1418,34 +1418,62 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Adjustable Upper-Left Arch Rubber Rebound Pad (visual indicator + impact flex)
+    // Authentic Cylindrical Upper-Left Rubber Stopper with Wide-Head Screw & Washer
     ctx.save();
-    const padWidth = 7 + (state.leftArchRubber ?? 0.65) * 4.5 + leftRubberFlash * 1.5;
-    ctx.strokeStyle = leftRubberFlash > 0.1 ? '#ffcf54' : '#26221e';
-    ctx.lineWidth = padWidth;
-    ctx.lineCap = 'round';
+    const stopperX = 35;
+    const stopperY = 178;
+    const softness = state.leftArchRubber ?? 0.65;
+    const stopperR = 12.2 + (1 - softness) * 1.4 + leftRubberFlash * 1.2;
+
+    // Subtle drop shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.arc(234, 212, 208, Math.PI * 1.03, Math.PI * 1.32, false);
+    ctx.arc(stopperX + 2, stopperY + 2.5, stopperR + 0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cylindrical chartreuse-yellow rubber body (matches classic Bally stopper)
+    const rubberGrad = ctx.createRadialGradient(
+      stopperX - 3, stopperY - 3, 2,
+      stopperX, stopperY, stopperR
+    );
+    rubberGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff7b0' : '#e6ef8a');
+    rubberGrad.addColorStop(0.65, '#c9d65c');
+    rubberGrad.addColorStop(1, '#8c9934');
+    ctx.fillStyle = rubberGrad;
+    ctx.beginPath();
+    ctx.arc(stopperX, stopperY, stopperR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#525c1d';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Inner amber rubber trim + 2 brass adjustment screws
-    ctx.strokeStyle = '#d4a64a';
+    // Molded top bevel ring on the rubber cylinder
+    ctx.strokeStyle = 'rgba(255, 255, 220, 0.55)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(stopperX, stopperY, stopperR * 0.78, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Chrome washer + wide-head slotted adjustment screw (rotates with tension)
+    ctx.fillStyle = '#d4dce3';
+    ctx.beginPath();
+    ctx.arc(stopperX, stopperY, 5.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#4a535c';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    const screwAngle = (1 - softness) * Math.PI * 1.5;
+    ctx.save();
+    ctx.translate(stopperX, stopperY);
+    ctx.rotate(screwAngle);
+    ctx.strokeStyle = '#262b30';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(234, 212, 208, Math.PI * 1.05, Math.PI * 1.30, false);
+    ctx.moveTo(-3.8, 0);
+    ctx.lineTo(3.8, 0);
     ctx.stroke();
-
-    [Math.PI * 1.06, Math.PI * 1.29].forEach(ang => {
-      const sx = 234 + Math.cos(ang) * 208;
-      const sy = 212 + Math.sin(ang) * 208;
-      ctx.fillStyle = '#f2cf78';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#3b2410';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
+    ctx.restore();
     ctx.restore();
 
     for (const card of physics.apronCards) {
