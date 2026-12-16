@@ -203,22 +203,15 @@ export function createPhysicsEngine({
           ball.y = archCy + ny * (archR - g.BALL_R);
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot > 0) {
-            // Check if ball struck the adjustable Upper-Left Rubber Pad zone
-            const onLeftRubberPad = !ball.inLane && ball.x < 155 && ball.y < 212;
-            let archBounce = ball.inLane ? 1.06 : 1.58;
-            if (onLeftRubberPad) {
-              // Soft rubber absorbs rebound ("hold it a bit") so ball drops down left/center
-              archBounce = 1.0 + Math.max(0.08, 0.68 * (1 - rubberHold * 0.88));
-              leftRubberFlash = 1.0;
-            }
+            // Clean billiard reflection on top arch (no sticky damping)
+            const onLeftArch = !ball.inLane && ball.x < 120 && ball.y < 212;
+            const archRestitution = ball.inLane
+              ? 0.06
+              : (onLeftArch ? (0.86 - rubberHold * 0.34) : 0.72);
+            const archBounce = 1.0 + archRestitution;
             ball.vx -= archBounce * dot * nx;
             ball.vy -= archBounce * dot * ny;
-            if (onLeftRubberPad) {
-              // Gently dampen rightward sling after hitting the left rubber pad
-              if (ball.vx > 0) ball.vx *= (1 - rubberHold * 0.42);
-              ball.vy = Math.max(ball.vy, 0.25);
-            }
-            if (!ball.inLane && dot > 1.4) audio.playPostThud((dot / 7) * (onLeftRubberPad ? 0.6 : 1));
+            if (!ball.inLane && dot > 1.4) audio.playPostThud(dot / 7);
           }
         }
       }
@@ -294,10 +287,12 @@ export function createPhysicsEngine({
         }
 
         for (const p of posts) {
+          const isUpperLeftCushion = p.x < 50 && p.y < 200;
+          const postR = isUpperLeftCushion ? 12.2 : p.r;
           const dx = ball.x - p.x;
           const dy = ball.y - p.y;
           const dist = Math.hypot(dx, dy);
-          const minDist = g.BALL_R + p.r;
+          const minDist = g.BALL_R + postR;
           if (dist < minDist && dist > 0.001) {
             const nx = dx / dist;
             const ny = dy / dist;
@@ -305,17 +300,23 @@ export function createPhysicsEngine({
             ball.y = p.y + ny * minDist;
             const dot = ball.vx * nx + ball.vy * ny;
             if (dot < 0) {
-              // Upper-left corner cushion uses the adjustable rubber hold damping
-              const isUpperLeftCushion = p.x < 50 && p.y < 200;
+              // Upper-left cylindrical rubber stopper: true billiard rebound
+              // 0% tight = lively 0.96 bounce, 90-100% loose = soft 0.42-0.48 bounce (never sticks)
               let bounce = p.color === 'red' ? 1.85 : 1.72;
               if (isUpperLeftCushion) {
-                bounce = 1.0 + Math.max(0.10, 0.72 * (1 - rubberHold * 0.85));
+                const restitution = 0.96 - rubberHold * 0.54;
+                bounce = 1.0 + restitution;
                 leftRubberFlash = 1.0;
               }
               ball.vx -= bounce * dot * nx;
               ball.vy -= bounce * dot * ny;
-              if (isUpperLeftCushion && ball.vx > 0) {
-                ball.vx *= (1 - rubberHold * 0.35);
+              if (isUpperLeftCushion) {
+                // Guarantee clean separation off the rubber cylinder even on slow taps
+                const kick = 0.22 + (1 - rubberHold) * 0.55;
+                if (Math.abs(dot) < 1.6) {
+                  ball.vx += nx * kick;
+                  ball.vy += ny * kick;
+                }
               } else if (p.color === 'red' && Math.abs(dot) < 1.8) {
                 ball.vx += nx * 0.55;
                 ball.vy += ny * 0.52;

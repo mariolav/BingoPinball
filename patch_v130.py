@@ -43,7 +43,7 @@ INDEX_HTML = r"""
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.0" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=1.3.1" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -140,7 +140,7 @@ INDEX_HTML = r"""
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.3.0
+              v1.3.1
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -458,7 +458,7 @@ INDEX_HTML = r"""
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.3.0"></script>
+  <script type="module" src="./js/main.js?v=1.3.1"></script>
 </body>
 </html>
 """
@@ -787,22 +787,15 @@ export function createPhysicsEngine({
           ball.y = archCy + ny * (archR - g.BALL_R);
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot > 0) {
-            // Check if ball struck the adjustable Upper-Left Rubber Pad zone
-            const onLeftRubberPad = !ball.inLane && ball.x < 155 && ball.y < 212;
-            let archBounce = ball.inLane ? 1.06 : 1.58;
-            if (onLeftRubberPad) {
-              // Soft rubber absorbs rebound ("hold it a bit") so ball drops down left/center
-              archBounce = 1.0 + Math.max(0.08, 0.68 * (1 - rubberHold * 0.88));
-              leftRubberFlash = 1.0;
-            }
+            // Clean billiard reflection on top arch (no sticky damping)
+            const onLeftArch = !ball.inLane && ball.x < 120 && ball.y < 212;
+            const archRestitution = ball.inLane
+              ? 0.06
+              : (onLeftArch ? (0.86 - rubberHold * 0.34) : 0.72);
+            const archBounce = 1.0 + archRestitution;
             ball.vx -= archBounce * dot * nx;
             ball.vy -= archBounce * dot * ny;
-            if (onLeftRubberPad) {
-              // Gently dampen rightward sling after hitting the left rubber pad
-              if (ball.vx > 0) ball.vx *= (1 - rubberHold * 0.42);
-              ball.vy = Math.max(ball.vy, 0.25);
-            }
-            if (!ball.inLane && dot > 1.4) audio.playPostThud((dot / 7) * (onLeftRubberPad ? 0.6 : 1));
+            if (!ball.inLane && dot > 1.4) audio.playPostThud(dot / 7);
           }
         }
       }
@@ -878,10 +871,12 @@ export function createPhysicsEngine({
         }
 
         for (const p of posts) {
+          const isUpperLeftCushion = p.x < 50 && p.y < 200;
+          const postR = isUpperLeftCushion ? 12.2 : p.r;
           const dx = ball.x - p.x;
           const dy = ball.y - p.y;
           const dist = Math.hypot(dx, dy);
-          const minDist = g.BALL_R + p.r;
+          const minDist = g.BALL_R + postR;
           if (dist < minDist && dist > 0.001) {
             const nx = dx / dist;
             const ny = dy / dist;
@@ -889,17 +884,23 @@ export function createPhysicsEngine({
             ball.y = p.y + ny * minDist;
             const dot = ball.vx * nx + ball.vy * ny;
             if (dot < 0) {
-              // Upper-left corner cushion uses the adjustable rubber hold damping
-              const isUpperLeftCushion = p.x < 50 && p.y < 200;
+              // Upper-left cylindrical rubber stopper: true billiard rebound
+              // 0% tight = lively 0.96 bounce, 90-100% loose = soft 0.42-0.48 bounce (never sticks)
               let bounce = p.color === 'red' ? 1.85 : 1.72;
               if (isUpperLeftCushion) {
-                bounce = 1.0 + Math.max(0.10, 0.72 * (1 - rubberHold * 0.85));
+                const restitution = 0.96 - rubberHold * 0.54;
+                bounce = 1.0 + restitution;
                 leftRubberFlash = 1.0;
               }
               ball.vx -= bounce * dot * nx;
               ball.vy -= bounce * dot * ny;
-              if (isUpperLeftCushion && ball.vx > 0) {
-                ball.vx *= (1 - rubberHold * 0.35);
+              if (isUpperLeftCushion) {
+                // Guarantee clean separation off the rubber cylinder even on slow taps
+                const kick = 0.22 + (1 - rubberHold) * 0.55;
+                if (Math.abs(dot) < 1.6) {
+                  ball.vx += nx * kick;
+                  ball.vy += ny * kick;
+                }
               } else if (p.color === 'red' && Math.abs(dot) < 1.8) {
                 ball.vx += nx * 0.55;
                 ball.vy += ny * 0.52;
@@ -2633,7 +2634,7 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v1.3.0 (Upper-Left Rubber Pad + Glass-Off Test Mode)...")
+    print("Applying v1.3.1 (Billiard-Bounce Left Rubber Stopper + Glass-Off Test Mode)...")
     write_file("index.html", INDEX_HTML)
     write_file("js/engine/bingoRules.js", BINGO_RULES_JS)
     write_file("js/engine/physics.js", PHYSICS_JS)
@@ -2642,9 +2643,8 @@ def main() -> None:
     write_file("js/ui/backglass.js", BACKGLASS_JS)
     write_file("js/main.js", MAIN_JS)
 
-    print("\n✅ Updated to v1.3.0! Now run:")
-    print("  ./Deploy.sh redeploy")
-    print('  ./Deploy.sh push "v1.3.0: Upper-left rubber pad and Glass-Off test mode"')
+    print("\n✅ Updated to v1.3.1! Now run:")
+    print('  ./Deploy.sh push "v1.3.1: Billiard-bounce physics on upper-left rubber stopper"')
 
 
 if __name__ == "__main__":
