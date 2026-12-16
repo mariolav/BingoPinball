@@ -695,7 +695,7 @@ export function createPhysicsEngine({
           const dist = Math.hypot(dx, dy);
           if (!h.occupied) {
             if (dist < h.r + 3.2 && dist > 0.001) {
-              const pull = (h.isReturn || h.isOuthole) ? 0.14 : 0.11;
+              const pull = ((h.isReturn || h.isOuthole) ? 0.09 : 0.11) / SUBSTEPS;
               ball.vx += (dx / dist) * pull;
               ball.vy += (dy / dist) * pull;
             }
@@ -726,10 +726,6 @@ export function createPhysicsEngine({
         }
 
         // Guide missed balls below the flippers smoothly toward center outhole
-        if (table.features?.flippers && ball.y > 644) {
-          ball.vx += (214 - ball.x) * 0.018;
-          ball.vy = Math.max(ball.vy, 0.85);
-        }
 
         if (ball.y > 708 && holes.length > 0) {
           ball.active = false;

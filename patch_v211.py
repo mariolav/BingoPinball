@@ -39,8 +39,8 @@ def write_text(rel_path: str, content: str) -> None:
 
 def patch_index_html() -> None:
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v2.1.3", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=2.1.3", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v2.1.4", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=2.1.4", html)
     write_text("index.html", html)
 
 
@@ -136,23 +136,23 @@ def patch_physics_js() -> None:
             }
           }
         }"""
-        code, count = re.subn(
-            r"for \(const ol of outlanes\) \{[\s\S]*?onPinballEvent\(\{ type: 'outlane'[^\n]*\n\s*\}\n\s*\}\n\s*\}",
-            new_outlane_loop,
-            code,
-            count=1,
-        )
-        if count == 0:
-            print("  [WARN] Could not locate outlanes loop in physics.js!", file=sys.stderr)
-
-    # 4. Remove old aggressive y > 644 outhole magnet pull so balls roll naturally with gravity
+    # 4. Remove any old y > 64x outhole magnet pull and scale hole pull by SUBSTEPS
     code, removed_magnet = re.subn(
-        r"\s*if \(!ball\.inLane && ball\.y > 644\) \{\s*ball\.vx \+= \(214 - ball\.x\) \* 0\.018;\s*ball\.vy = Math\.max\(ball\.vy, 0\.85\);\s*\}",
+        r"\s*if\s*\([^)]*ball\.y\s*>\s*64\d[^)]*\)\s*\{[^}]*\}",
         "",
         code,
     )
     if removed_magnet:
-        print("  [OK] Removed aggressive y > 644 outhole magnet pull from physics.js")
+        print("  [OK] Removed aggressive outhole magnet pull from physics.js")
+
+    # Divide pocket/outhole pull by SUBSTEPS so 6-substep flipper tables don't yank 6x too fast
+    code, scaled_pull = re.subn(
+        r"const pull = \(h\.isReturn \|\| h\.isOuthole\) \? 0\.14 : 0\.11;",
+        "const pull = ((h.isReturn || h.isOuthole) ? 0.09 : 0.11) / SUBSTEPS;",
+        code,
+    )
+    if scaled_pull:
+        print("  [OK] Scaled hole/outhole pull by SUBSTEPS for smooth natural drain")
 
     write_text(rel, code)
 
@@ -375,15 +375,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v2.1.3 — Smooth Natural Outhole Drain, Kickback & Royal Tiger Lights...")
+    print("Applying v2.1.4 — Smooth Natural Outhole Drain, Kickback & Royal Tiger Lights...")
     patch_index_html()
     patch_royal_tiger_config()
     patch_physics_js()
     patch_renderer_js()
     patch_main_js()
 
-    print("\n✅ Updated to v2.1.3! Now run:")
-    print('  ./Deploy.sh push "v2.1.3: Remove aggressive outhole magnet pull for natural drain speed"')
+    print("\n✅ Updated to v2.1.4! Now run:")
+    print('  ./Deploy.sh push "v2.1.4: Fix fast outhole magnet pull (scale by substeps)"')
 
 
 if __name__ == "__main__":
