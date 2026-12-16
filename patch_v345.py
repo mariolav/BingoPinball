@@ -41,10 +41,10 @@ def write_text(rel_path: str, content: str) -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version badge and asset cache-busters to v3.4.5."""
+    """Bump version badge and asset cache-busters to v3.4.6."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.4.5", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.4.5", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.4.6", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.4.6", html)
     write_text("index.html", html)
 
 
@@ -75,11 +75,19 @@ def patch_physics_js() -> None:
   }
 
 """
-        code = code.replace("  function loadTable(nextTable) {", curve_helper + "  function loadTable(nextTable) {", 1)
+        # Replace callers BEFORE inserting pushWallWithCurve so its own else-branch stays non-recursive
         code = code.replace("wallSegments.push({ ...seg });", "pushWallWithCurve(seg);")
+        code = code.replace("  function loadTable(nextTable) {", curve_helper + "  function loadTable(nextTable) {", 1)
         print("  [OK] Added curved guide-line Bezier collision support to physics.js")
     else:
-        print("  [OK] physics.js already supports curved guide lines")
+        # Repair the accidental self-recursive else-branch from v3.4.5 if present
+        broken_else = "    } else {\n      pushWallWithCurve(seg);\n    }"
+        fixed_else = "    } else {\n      wallSegments.push({ ...seg });\n    }"
+        if broken_else in code:
+            code = code.replace(broken_else, fixed_else, 1)
+            print("  [OK] Fixed recursive else-branch inside pushWallWithCurve() in physics.js")
+        else:
+            print("  [OK] physics.js already has clean pushWallWithCurve()")
 
     write_text(rel, code)
 
@@ -455,15 +463,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.4.5 — Apron Drop Curve, Curvable Guide Lines & 5x5 Bingo Grid Fix...")
+    print("Applying v3.4.6 — Fix pushWallWithCurve Recursion + Apron Drop Curve & 5x5 Grid...")
     patch_index_html()
     patch_physics_js()
     patch_renderer_js()
     patch_table_editor_js()
     patch_backglass_js()
 
-    print("\n✅ Updated to v3.4.5! Now run:")
-    print('  ./Deploy.sh push "v3.4.5: Fix 5x5 Bingo grid, add Bottom Apron Drop Curve & curvable guide lines"')
+    print("\n✅ Updated to v3.4.6! Now run:")
+    print('  ./Deploy.sh push "v3.4.6: Fix pushWallWithCurve recursion in physics.js"')
 
 
 if __name__ == "__main__":

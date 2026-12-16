@@ -109,7 +109,7 @@ export function createPhysicsEngine({
         py = ny;
       }
     } else {
-      pushWallWithCurve(seg);
+      wallSegments.push({ ...seg });
     }
   }
 

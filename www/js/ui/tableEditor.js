@@ -1894,6 +1894,10 @@ export function createTableEditor({
         w.cx = dragging.orig.cx + dx;
         w.cy = dragging.orig.cy + dy;
       }
+      if (typeof dragging.orig.cx === 'number' && typeof dragging.orig.cy === 'number') {
+        w.cx = dragging.orig.cx + dx;
+        w.cy = dragging.orig.cy + dy;
+      }
     }
 
     syncLiveTable();
