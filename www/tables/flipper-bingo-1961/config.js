@@ -71,10 +71,6 @@ export default {
     ],
 
     posts: [
-      { x: 182, y: 678, r: 4.5, color: 'yellow' },
-      { x: 246, y: 678, r: 4.5, color: 'yellow' },
-      { x: 156, y: 656, r: 5.5, color: 'red' },
-      { x: 272, y: 656, r: 5.5, color: 'red' },
       { x: 152, y: 82, r: 6.0, color: 'yellow' },
       { x: 212, y: 72, r: 6.0, color: 'yellow' },
       { x: 272, y: 82, r: 6.0, color: 'yellow' },
@@ -110,24 +106,24 @@ export default {
     ],
 
     // Side rails angle cleanly into the left & right flipper pivots
-        wallSegments: [
+            wallSegments: [
       { x1: 24, y1: 205, x2: 24, y2: 540 },
       { x1: 24, y1: 540, x2: 122, y2: 618 },
-      { x1: 122, y1: 642, x2: 196, y2: 696 },
+      { x1: 122, y1: 626, x2: 202, y2: 688 },
       { x1: 404, y1: 205, x2: 404, y2: 540 },
       { x1: 404, y1: 540, x2: 306, y2: 618 },
-      { x1: 306, y1: 642, x2: 232, y2: 696 }
+      { x1: 306, y1: 626, x2: 226, y2: 688 }
     ],
 
     apronCards: [
       {
-        id: 'magic', x: 26, y: 654, w: 132, h: 88,
+        id: 'magic', x: 26, y: 676, w: 122, h: 74,
         title: '5 BALLS • FLIPPER BINGO',
         lines: ['USE L & R FLIPPERS', '(Z / SHIFT OR BUTTONS)', 'TO SHOOT BACK INTO', '1-25 HOLES!'],
         cta: 'CLICK CARD FOR RULES', accent: '#0d5e48'
       },
       {
-        id: 'stars', x: 270, y: 654, w: 132, h: 88,
+        id: 'stars', x: 286, y: 676, w: 122, h: 74,
         title: 'STAR SPOTS & OUTHOLE',
         lines: ['ROLL OVER LIT ★ STAR', 'TO SPOT #25 OR #10.', 'DON\'T DRAIN BETWEEN', 'THE FLIPPERS!'],
         cta: 'CLICK CARD FOR RULES', accent: '#9e4709'

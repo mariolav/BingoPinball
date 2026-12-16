@@ -52,25 +52,26 @@ def patch_flipper_config() -> None:
 
     cfg = cfg_path.read_text(encoding="utf-8")
 
-    # Add skinny outhole guide posts if not already present
-    skinny_posts = (
-        "      { x: 182, y: 678, r: 4.5, color: 'yellow' },\n"
-        "      { x: 246, y: 678, r: 4.5, color: 'yellow' },\n"
-        "      { x: 156, y: 656, r: 5.5, color: 'red' },\n"
-        "      { x: 272, y: 656, r: 5.5, color: 'red' }"
+    # Remove any old narrow-gap posts around y=650..695 so balls never wedge beside the outhole
+    cfg = re.sub(
+        r"\s*\{\s*x:\s*(?:182|246|156|272),\s*y:\s*(?:678|656)[^}]*\},?",
+        "",
+        cfg,
     )
-    if "{ x: 182, y: 678" not in cfg and "posts: [" in cfg:
-        cfg = cfg.replace("posts: [", f"posts: [\n{skinny_posts},", 1)
 
-    # Ensure under-flipper funnel guide rails feed into the outhole at x=214
+    # Lower apron cards slightly (y=676) so they never crowd the under-flipper drain chute
+    cfg = cfg.replace("y: 654, w: 132, h: 88", "y: 676, w: 122, h: 74")
+    cfg = cfg.replace("x: 270, y: 676", "x: 286, y: 676")
+
+    # Smooth wide-mouth under-flipper drain rails feeding directly into OUTHOLE (x=214, y=696)
     funnel_walls = (
         "    wallSegments: [\n"
         "      { x1: 24, y1: 205, x2: 24, y2: 540 },\n"
         "      { x1: 24, y1: 540, x2: 122, y2: 618 },\n"
-        "      { x1: 122, y1: 642, x2: 196, y2: 696 },\n"
+        "      { x1: 122, y1: 626, x2: 202, y2: 688 },\n"
         "      { x1: 404, y1: 205, x2: 404, y2: 540 },\n"
         "      { x1: 404, y1: 540, x2: 306, y2: 618 },\n"
-        "      { x1: 306, y1: 642, x2: 232, y2: 696 }\n"
+        "      { x1: 306, y1: 626, x2: 226, y2: 688 }\n"
         "    ],"
     )
     cfg, _ = re.subn(
@@ -145,6 +146,19 @@ def patch_physics_js() -> None:
   }
 """
         code = code.replace("  function applyNudge(dx, dy) {", tilt_and_drop_fn + "\n  function applyNudge(dx, dy) {", 1)
+
+    # Guide missed balls below the flippers smoothly toward the center outhole (x=214)
+    if "if (!ball.inLane && ball.y > 644)" not in code:
+        outhole_guide = """      if (!ball.inLane && ball.y > 644) {
+        ball.vx += (214 - ball.x) * 0.018;
+        ball.vy = Math.max(ball.vy, 0.85);
+      }
+"""
+        code = code.replace(
+            "      // Anti-stuck safeguard (nudges stalled balls gently inward away from rails)",
+            outhole_guide + "\n      // Anti-stuck safeguard (nudges stalled balls gently inward away from rails)",
+            1,
+        )
 
     # Decay releasePlateAlign in update()
     if "releasePlateAlign = Math.max(0" not in code:
