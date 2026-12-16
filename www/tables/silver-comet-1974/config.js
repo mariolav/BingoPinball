@@ -156,13 +156,13 @@ export default {
 
     apronCards: [
       {
-        id: 'magic', x: 26, y: 692, w: 122, h: 64,
+        id: 'magic', x: 28, y: 698, w: 122, h: 58,
         title: 'SILVER COMET • 1974',
         lines: ['LIGHT A-B-C LANES', 'FOR 2X-5X BONUS.', 'CLEAR 5 DROP TARGETS', 'FOR 5,000 & EXTRA BALL!'],
         cta: '5 BALLS PER GAME', accent: '#7c24a8'
       },
       {
-        id: 'stars', x: 286, y: 692, w: 122, h: 64,
+        id: 'stars', x: 278, y: 698, w: 122, h: 58,
         title: 'SAUCER & BUMPERS',
         lines: ['POP BUMPERS: 100 PTS', 'SAUCER: 1,000 + BONUS', 'SLINGSHOTS: 10 PTS', 'Z / SHIFT TO FLIP'],
         cta: 'CLICK FOR RULES', accent: '#b83214'

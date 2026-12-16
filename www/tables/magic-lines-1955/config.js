@@ -96,13 +96,13 @@ export default {
 
     apronCards: [
       {
-        id: 'magic', x: 26, y: 650, w: 132, h: 92,
+        id: 'magic', x: 28, y: 698, w: 122, h: 58,
         title: '5 BALLS • MAGIC LINES',
         lines: ['BET BEFORE BALL 1', 'TO RAISE ODDS & LIGHT', 'MAGIC LINES KNOBS.', 'SLIDE COLS 1-3 TO', 'LINE UP 3, 4 OR 5.'],
         cta: 'CLICK CARD FOR RULES', accent: '#b81d18'
       },
       {
-        id: 'stars', x: 270, y: 650, w: 132, h: 92,
+        id: 'stars', x: 278, y: 698, w: 122, h: 58,
         title: 'STAR SPOTS & RETURN',
         lines: ['ROLL OVER LIT ★ STAR', 'TO SPOT #25 OR #10', 'FREE ON BINGO CARD!', 'RETURN SHOOTS AGAIN.'],
         cta: 'CLICK CARD FOR RULES', accent: '#1d4c8f'

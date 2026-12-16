@@ -33,13 +33,13 @@ export default {
     ...magicLines1955.geometry,
     apronCards: [
       {
-        id: 'magic', x: 26, y: 650, w: 132, h: 92,
+        id: 'magic', x: 28, y: 698, w: 122, h: 58,
         title: '5 BALLS • MAGIC SQUARES',
         lines: ['BET BEFORE BALL 1', 'TO RAISE ODDS & LIGHT', 'MAGIC SQUARES.', 'ROTATE 4 CORNERS', 'AROUND FIXED #16.'],
         cta: 'CLICK CARD FOR RULES', accent: '#9e1938'
       },
       {
-        id: 'stars', x: 270, y: 650, w: 132, h: 92,
+        id: 'stars', x: 278, y: 698, w: 122, h: 58,
         title: 'STAR SPOTS & RETURN',
         lines: ['ROLL OVER LIT ★ STAR', 'TO SPOT #25 OR #10', 'FREE ON BINGO CARD!', 'RETURN SHOOTS AGAIN.'],
         cta: 'CLICK CARD FOR RULES', accent: '#1d4c8f'

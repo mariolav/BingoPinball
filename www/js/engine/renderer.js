@@ -381,12 +381,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     sctx.save();
     sctx.beginPath();
-    const bgBot = typeof g.bgBottomY === 'number' ? g.bgBottomY : (table.features?.flippers ? 708 : 674);
-    sctx.moveTo(24, bgBot);
+    sctx.moveTo(24, g.PF_H);
     sctx.lineTo(24, 212);
     sctx.arc(234, 212, 212, Math.PI, 0, false);
     sctx.lineTo(404, 212);
-    sctx.lineTo(404, bgBot);
+    sctx.lineTo(404, g.PF_H);
     sctx.closePath();
     sctx.clip();
 
@@ -860,6 +859,68 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // Apron Rule Cards
+    // Bottom Apron Cover Plate (sits ON TOP of background art, UNDERNEATH the 2 Help Cards)
+    const coverCfg = g.bottomCover || { enabled: true, y: 658 };
+    if (coverCfg.enabled !== false) {
+      const cy = typeof coverCfg.y === 'number' ? coverCfg.y : 658;
+      const notchY = Math.max(cy + 42, 714);
+      const shoulderY = Math.min(cy + 26, notchY - 6);
+      const accentGold = table.customTheme?.accent || '#e5bd62';
+
+      ctx.save();
+      const apronGrad = ctx.createLinearGradient(0, cy, 0, g.PF_H);
+      apronGrad.addColorStop(0, '#3a1612');
+      apronGrad.addColorStop(0.45, '#240d0a');
+      apronGrad.addColorStop(1, '#140705');
+      ctx.fillStyle = apronGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(22, cy);
+      ctx.lineTo(136, shoulderY);
+      ctx.lineTo(190, notchY);
+      ctx.lineTo(238, notchY);
+      ctx.lineTo(292, shoulderY);
+      ctx.lineTo(406, cy);
+      ctx.lineTo(406, g.PF_H);
+      ctx.lineTo(22, g.PF_H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle brushed metallic pinstripe sheen
+      ctx.strokeStyle = 'rgba(255, 224, 148, 0.14)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(24, cy + 5);
+      ctx.lineTo(136, shoulderY + 5);
+      ctx.lineTo(188, notchY + 5);
+      ctx.lineTo(240, notchY + 5);
+      ctx.lineTo(292, shoulderY + 5);
+      ctx.lineTo(404, cy + 5);
+      ctx.stroke();
+
+      // Crisp vintage brass trim along top edge of Bottom Cover
+      ctx.strokeStyle = accentGold;
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(22, cy);
+      ctx.lineTo(136, shoulderY);
+      ctx.lineTo(190, notchY);
+      ctx.lineTo(238, notchY);
+      ctx.lineTo(292, shoulderY);
+      ctx.lineTo(406, cy);
+      ctx.stroke();
+
+      // Corner brass rivets
+      for (const [rx, ry] of [[30, cy + 12], [398, cy + 12], [182, notchY + 12], [246, notchY + 12]]) {
+        ctx.fillStyle = '#f2cf78';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     for (const card of physics.apronCards) {
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';

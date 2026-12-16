@@ -34,13 +34,13 @@ export default {
     ...flipperBingo1961.geometry,
     apronCards: [
       {
-        id: 'magic', x: 26, y: 692, w: 122, h: 64,
+        id: 'magic', x: 28, y: 698, w: 122, h: 58,
         title: 'FLIPPER SQUARES • 1962',
         lines: ['USE L & R FLIPPERS TO', 'AIM FOR 1-25 HOLES &', 'ROTATE SQUARES A-D', 'AROUND FIXED #16!'],
         cta: 'CLICK CARD FOR RULES', accent: '#6d1b85'
       },
       {
-        id: 'stars', x: 270, y: 692, w: 122, h: 64,
+        id: 'stars', x: 278, y: 698, w: 122, h: 58,
         title: 'STAR SPOTS & OUTHOLE',
         lines: ['ROLL OVER LIT ★ STAR', 'TO SPOT #25 OR #10.', 'DON\'T DRAIN BETWEEN', 'THE FLIPPERS!'],
         cta: 'CLICK CARD FOR RULES', accent: '#9e1938'

@@ -117,7 +117,7 @@ const ITEM_DESCRIPTIONS = {
   wallEnd: 'Chrome guide rail endpoint — drag to change angle or length.',
   slingBody: 'Triangular slingshot kicker — snaps ball diagonally across the lower playfield.',
   slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.',
-  bgBottom: 'Background Bottom Boundary — drag UP or DOWN to control where painted art ends!'
+  bgBottom: 'Bottom Apron Cover — drag UP/DOWN to adjust height, or toggle 🛡️ COVER: ON/OFF!'
 };
 
 export function createTableEditor({
@@ -171,6 +171,7 @@ export function createTableEditor({
   const litPtsInput = document.getElementById('edLitPts');
   const toggleLitBtn = document.getElementById('edToggleLitBtn');
   const labelTextInput = document.getElementById('edLabelText');
+  const toggleCoverBtn = document.getElementById('edToggleCoverBtn');
   const genThemeBtn = document.getElementById('edGenThemeBtn');
   const cycleThemeBtn = document.getElementById('edCycleThemeBtn');
 
@@ -193,12 +194,20 @@ export function createTableEditor({
     };
   }
 
+  function ensureBottomCover() {
+    const g = getGeom();
+    if (!g) return null;
+    if (!g.bottomCover || typeof g.bottomCover !== 'object') {
+      g.bottomCover = { enabled: true, y: 658 };
+    }
+    return g.bottomCover;
+  }
+
   function getBgBottomY() {
-    const t = resolveTable();
-    const g = t ? t.geometry : null;
-    if (!g) return 708;
-    if (typeof g.bgBottomY === 'number') return g.bgBottomY;
-    return t.features?.flippers ? 708 : 674;
+    const g = getGeom();
+    if (!g) return 658;
+    if (g.bottomCover && typeof g.bottomCover.y === 'number') return g.bottomCover.y;
+    return 658;
   }
 
   function getItemByRef(ref) {
@@ -493,6 +502,14 @@ export function createTableEditor({
 
   function updateThemeButton() {
     const t = resolveTable();
+        if (toggleCoverBtn) {
+      const gCur = getGeom();
+      const on = !(gCur && gCur.bottomCover && gCur.bottomCover.enabled === false);
+      toggleCoverBtn.textContent = on ? '🛡️ COVER: ON' : '🛡️ COVER: OFF';
+      toggleCoverBtn.className = on
+        ? 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-200 hover:brightness-110'
+        : 'px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-400 border border-stone-600 hover:brightness-110';
+    }
     if (!cycleThemeBtn || !t) return;
     let lbl = 'DEFAULT';
     if (t.hideBgArt) lbl = 'CLEAN';
@@ -703,7 +720,7 @@ export function createTableEditor({
       wallEnd: 'GUIDE LINE',
       slingBody: 'SLINGSHOT',
       slingCorner: 'SLINGSHOT',
-      bgBottom: 'BG BOTTOM'
+      bgBottom: 'BOTTOM COVER'
     };
 
     const toolNames = {
@@ -783,7 +800,7 @@ export function createTableEditor({
     wallStart = null;
     updateInspectorUI();
     const labels = {
-      move: 'MOVE: DRAG ITEMS OR THE PURPLE BG-BOTTOM LINE — LABELS HIDE WHILE MOVING & SHOW ON DROP.',
+      move: 'MOVE: DRAG ITEMS OR THE ↕ COVER LINE — LABELS HIDE WHILE MOVING & SHOW ON DROP.',
       addRedPin: 'CLICK PLAYFIELD TO PLACE A RED REBOUND PIN.',
       addYellowPin: 'CLICK PLAYFIELD TO PLACE A YELLOW GUIDE PIN.',
       addPop: 'CLICK PLAYFIELD TO PLACE AN ACTIVE POP BUMPER (100 PTS).',
@@ -1326,7 +1343,8 @@ export function createTableEditor({
     const c = clampPlayfield(pt.x, pt.y);
 
     if (dragging.kind === 'bgBottom') {
-      g.bgBottomY = Math.round(Math.max(400, Math.min(756, pt.y)));
+      const bc = ensureBottomCover();
+      if (bc) { bc.enabled = true; bc.y = Math.round(Math.max(590, Math.min(736, pt.y))); }
     } else if (dragging.kind === 'slingCorner') {
       const sl = g.slingshots[dragging.index];
       if (sl) {
@@ -1505,7 +1523,8 @@ export function createTableEditor({
     ctx.font = 'bold 8.5px Oswald, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`↕ BG BOT (${Math.round(bgBotY)})`, 214, bgBotY + 0.5);
+    const covOn = !(g.bottomCover && g.bottomCover.enabled === false);
+    ctx.fillText(covOn ? `↕ COVER (${Math.round(bgBotY)})` : 'COVER: OFF', 214, bgBotY + 0.5);
     ctx.restore();
 
     // Multi-Select Alignment (lime) or Same-Size (amber) numbered badges (1, 2, 3, 4...)
@@ -1609,7 +1628,7 @@ export function createTableEditor({
         wallEnd: '📏 LINE END',
         slingBody: '📐 SLINGSHOT',
         slingCorner: '📐 SLINGSHOT',
-        bgBottom: '↕ BACKGROUND BOTTOM BOUNDARY'
+        bgBottom: '🛡️ BOTTOM APRON COVER'
       };
       const title = titleMap[selected.kind] || 'SELECTED';
       const ptsInfo = (selItem.points !== undefined)
@@ -1870,6 +1889,17 @@ export function createTableEditor({
       if (selected.kind === 'textItem') item.text = val;
       else item.label = val;
       syncLiveTable();
+    });
+  }
+
+  if (toggleCoverBtn) {
+    toggleCoverBtn.addEventListener('click', () => {
+      const bc = ensureBottomCover();
+      if (!bc) return;
+      bc.enabled = bc.enabled === false ? true : false;
+      audio.playRelayClick(bc.enabled ? 1.2 : 0.9);
+      syncLiveTable();
+      backglass.setStatus(bc.enabled ? '🛡️ BOTTOM APRON COVER SHOWN (DRAG ↕ COVER LINE TO ADJUST HEIGHT).' : '🛡️ BOTTOM APRON COVER HIDDEN.');
     });
   }
 
