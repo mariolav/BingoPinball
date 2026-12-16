@@ -15,6 +15,11 @@ export function bindInputs({
   let dragStartY = 0;
   let canvasFlipSide = null;
 
+  function isTableEditorOpen() {
+    const bar = document.getElementById('tableEditorBar');
+    return Boolean(bar && !bar.classList.contains('hidden'));
+  }
+
   function getLogicalPointer(e) {
     const rect = canvas.getBoundingClientRect();
     const dpr = canvas.width / Math.max(1, rect.width);
@@ -95,7 +100,7 @@ export function bindInputs({
     }
 
     // On Flipper tables, tapping the left or right half of the playfield triggers that flipper
-    if (table.features?.flippers && !state.testMode && !(tableEditor && tableEditor.isActive()) && pt.x < g.LANE_X) {
+    if (table.features?.flippers && !state.testMode && !isTableEditorOpen() && pt.x < g.LANE_X) {
       canvasFlipSide = pt.x < 214 ? 'left' : 'right';
       physics.setFlipper(canvasFlipSide, true);
     }

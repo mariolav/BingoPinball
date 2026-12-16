@@ -139,10 +139,10 @@ SAVE_TABLE_MODAL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.1.3 with strictly one clean workbench toolbar."""
+    """Update www/index.html to v3.1.4 with strictly one clean workbench toolbar."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.3", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.3", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.1.4", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.1.4", html)
 
     if 'id="btnEditMode"' not in html and 'id="btnTestMode"' in html:
         edit_btn = (
@@ -1112,21 +1112,28 @@ def patch_renderer_js() -> None:
 
 
 def patch_input_js() -> None:
-    """Block playfield-tap flippers while Table Editor is active and guard null table."""
+    """Block playfield-tap flippers while Table Editor is active without ReferenceError."""
     rel = "js/engine/input.js"
     code = read_text(rel)
 
-    # 1. Ensure pointerdown always returns immediately when Table Editor is active
-    code = re.sub(
-        r"if\s*\(tableEditor\s*&&\s*tableEditor\.isActive\(\)\)\s*\{\s*(?:if\s*\(\s*)?tableEditor\.onPointerDown\(pt\)(?:\s*\)\s*return)?;\s*\}",
-        "if (tableEditor && tableEditor.isActive()) {\n      tableEditor.onPointerDown(pt);\n      return;\n    }",
-        code,
-    )
+    # 1. Add a self-contained helper inside bindInputs() that checks #tableEditorBar visibility
+    if "function isTableEditorOpen()" not in code:
+        helper_fn = (
+            "  function isTableEditorOpen() {\n"
+            "    const bar = document.getElementById('tableEditorBar');\n"
+            "    return Boolean(bar && !bar.classList.contains('hidden'));\n"
+            "  }\n\n"
+        )
+        code = code.replace("  function getLogicalPointer(e) {", helper_fn + "  function getLogicalPointer(e) {", 1)
 
-    # 2. Explicitly block playfield-tap flipper activation while Table Editor is open
+    # 2. Replace any previous !(tableEditor && tableEditor.isActive()) reference or original flipper-tap check
+    code = code.replace(
+        "!(tableEditor && tableEditor.isActive())",
+        "!isTableEditorOpen()",
+    )
     code = re.sub(
         r"if\s*\(table\.features\?\.flippers\s*&&\s*!state\.testMode\s*&&\s*pt\.x\s*<\s*g\.LANE_X\)",
-        "if (table.features?.flippers && !state.testMode && !(tableEditor && tableEditor.isActive()) && pt.x < g.LANE_X)",
+        "if (table.features?.flippers && !state.testMode && !isTableEditorOpen() && pt.x < g.LANE_X)",
         code,
     )
 
@@ -1144,15 +1151,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.1.3 — Block playfield flipper taps in Edit Mode & fix Add Item tools...")
+    print("Applying v3.1.4 — Fix tableEditor ReferenceError & block playfield flipper taps in Edit Mode...")
     patch_index_html()
     write_text("js/ui/tableEditor.js", TABLE_EDITOR_JS)
     patch_physics_js()
     patch_renderer_js()
     patch_input_js()
 
-    print("\n✅ Updated to v3.1.3! Now run:")
-    print('  ./Deploy.sh push "v3.1.3: Disable playfield flipper taps while in Table Editor"')
+    print("\n✅ Updated to v3.1.4! Now run:")
+    print('  ./Deploy.sh push "v3.1.4: Fix tableEditor ReferenceError in input.js"')
 
 
 if __name__ == "__main__":
