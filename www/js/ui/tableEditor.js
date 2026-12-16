@@ -17,6 +17,21 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
   return !(hasNeg && hasPos);
 }
 
+const ITEM_DESCRIPTIONS = {
+  post: 'Deflection rubber post/pin. Bounces the ball and can award custom points.',
+  popBumper: 'Active solenoid bumper — kicks ball hard in all directions & scores on hit.',
+  dropTarget: 'Numbered drop target (1-8). Drops flat when hit; clear bank for 5,000 + Extra Ball!',
+  saucer: 'Kickout saucer hole — catches ball, awards points + bonus, then kicks back out.',
+  spinner: 'Whirring orbit spinner — spins fast when ripped and scores on every half-turn.',
+  rollover: 'Top A-B-C lane rollover — light all 3 to boost your End-of-Ball Bonus Multiplier!',
+  outlane: 'Side outlane rollover — Left outlane has a 1x-per-ball Kickback Ejector save!',
+  star: 'Bingo Star Spot — rolling over when lit spots #25 or #10 free on the Bingo Card.',
+  wallLine: 'Chrome guide rail — directs the ball cleanly along lanes and funnels.',
+  wallEnd: 'Chrome guide rail endpoint — drag to change angle or length.',
+  slingBody: 'Triangular slingshot kicker — snaps ball diagonally across the lower playfield.',
+  slingCorner: 'Slingshot corner — drag to reshape the kicker and its attached back walls.'
+};
+
 export function createTableEditor({
   state,
   tables = [],
@@ -34,6 +49,7 @@ export function createTableEditor({
   let activeTool = 'move';
   let selected = null;
   let dragging = null;
+  let holdingTestBall = false;
   let wallStart = null;
   let pointerPt = { x: -999, y: -999 };
 
@@ -49,6 +65,7 @@ export function createTableEditor({
   const hitPtsInput = document.getElementById('edHitPts');
   const litPtsInput = document.getElementById('edLitPts');
   const toggleLitBtn = document.getElementById('edToggleLitBtn');
+  const labelTextInput = document.getElementById('edLabelText');
   const toggleBgArtBtn = document.getElementById('edToggleBgArt');
 
   function resolveTable() {
@@ -86,6 +103,34 @@ export function createTableEditor({
     return null;
   }
 
+  function getMatchingToolForSelection(sel, item) {
+    if (!sel || !item) return null;
+    if (sel.kind === 'post') return item.color === 'red' ? 'addRedPin' : 'addYellowPin';
+    if (sel.kind === 'popBumper') return 'addPop';
+    if (sel.kind === 'dropTarget') return 'addDropTarget';
+    if (sel.kind === 'saucer') return 'addSaucer';
+    if (sel.kind === 'slingBody' || sel.kind === 'slingCorner') return 'addSling';
+    if (sel.kind === 'wallLine' || sel.kind === 'wallEnd') return 'addWall';
+    return null;
+  }
+
+  function updateToolButtonHighlights() {
+    const item = getSelectedItem();
+    const matchedTool = getMatchingToolForSelection(selected, item);
+    (barEl || document).querySelectorAll('.ed-tool-btn').forEach(btn => {
+      const isActiveTool = btn.dataset.edtool === activeTool;
+      const isMatchedPart = !isActiveTool && matchedTool && btn.dataset.edtool === matchedTool;
+
+      btn.classList.toggle('bg-cyan-400', isActiveTool);
+      btn.classList.toggle('text-stone-950', isActiveTool);
+      btn.classList.toggle('ring-2', isActiveTool || isMatchedPart);
+      btn.classList.toggle('ring-cyan-200', isActiveTool);
+      btn.classList.toggle('ring-amber-300', isMatchedPart);
+      btn.classList.toggle('bg-amber-500/30', isMatchedPart);
+      btn.classList.toggle('bg-stone-800', !isActiveTool && !isMatchedPart);
+    });
+  }
+
   function updateBgArtButton() {
     const t = resolveTable();
     if (!toggleBgArtBtn || !t) return;
@@ -98,6 +143,7 @@ export function createTableEditor({
 
   function updateInspectorUI() {
     updateBgArtButton();
+    updateToolButtonHighlights();
     const item = getSelectedItem();
     const hasSel = Boolean(item && selected);
     const kindNames = {
@@ -143,6 +189,11 @@ export function createTableEditor({
         ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-amber-300 text-stone-950 border border-white hover:brightness-110'
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
+    if (labelTextInput) {
+      labelTextInput.disabled = !hasSel;
+      const defaultLbl = selected?.kind === 'saucer' ? (item.label ?? 'SAUCER 1000') : (item?.label ?? '');
+      labelTextInput.value = hasSel ? defaultLbl : '';
+    }
   }
 
   function syncLiveTable() {
@@ -157,23 +208,18 @@ export function createTableEditor({
     if (!tool) return;
     activeTool = tool;
     wallStart = null;
-    (barEl || document).querySelectorAll('.ed-tool-btn').forEach(btn => {
-      const isMatch = btn.dataset.edtool === tool;
-      btn.classList.toggle('bg-cyan-400', isMatch);
-      btn.classList.toggle('text-stone-950', isMatch);
-      btn.classList.toggle('ring-2', isMatch);
-      btn.classList.toggle('ring-cyan-200', isMatch);
-      btn.classList.toggle('bg-stone-800', !isMatch);
-    });
+    updateToolButtonHighlights();
     const labels = {
-      move: 'MOVE: DRAG ANY PART, SLINGSHOT, OR LINE ENDPOINT — USE DUP / SHRINK / GROW / HIT & LIT BELOW.',
+      move: 'MOVE: CLICK ANY ITEM TO INSPECT OR DRAG — LABELS HIDE WHILE MOVING & SHOW ON DROP.',
       addRedPin: 'CLICK PLAYFIELD TO PLACE A RED REBOUND PIN.',
       addYellowPin: 'CLICK PLAYFIELD TO PLACE A YELLOW GUIDE PIN.',
       addPop: 'CLICK PLAYFIELD TO PLACE AN ACTIVE POP BUMPER (100 PTS).',
+      addDropTarget: 'CLICK PLAYFIELD TO PLACE A NUMBERED DROP TARGET (500 PTS).',
+      addSaucer: 'CLICK PLAYFIELD TO PLACE A KICKOUT SAUCER HOLE (SAUCER 1000).',
       addSling: 'CLICK PLAYFIELD TO PLACE A TRIANGULAR SLINGSHOT KICKER.',
       addWall: 'CLICK START POINT, THEN CLICK END POINT TO DRAW A CHROME GUIDE LINE.',
-      delete: 'CLICK ANY PIN, BUMPER, SLINGSHOT, TARGET, OR LINE TO DELETE IT.',
-      dropBall: 'CLICK PLAYFIELD TO DROP A LIVE STEEL BALL & TEST BOUNCES!'
+      delete: 'CLICK ANY PIN, BUMPER, DROP TARGET, SAUCER, SLINGSHOT, OR LINE TO DELETE IT.',
+      dropBall: 'HOLD BUTTON TO DRAG BALL & TEST TOUCHING TARGETS/SCORE — RELEASE TO DROP BALL!'
     };
     backglass.setStatus(`🛠️ EDIT — ${labels[tool] || ''}`);
   }
@@ -188,6 +234,8 @@ export function createTableEditor({
       }
     }
     dragging = null;
+    holdingTestBall = false;
+    window.__tableEditorDraggingItem = null;
     wallStart = null;
     if (!active) selected = null;
     if (barEl) {
@@ -400,11 +448,18 @@ export function createTableEditor({
 
   function onPointerDown(pt) {
     if (!active) return false;
+    pointerPt = pt;
     const g = getGeom();
     if (!g) return false;
 
+    // Hold-to-Test & Release-to-Drop Steel Ball
     if (activeTool === 'dropBall') {
-      if (physics.dropLiveTestBallAt) physics.dropLiveTestBallAt(pt.x, pt.y);
+      holdingTestBall = true;
+      if (physics.holdTestBallAt) {
+        physics.holdTestBallAt(pt.x, pt.y);
+      } else if (physics.dropLiveTestBallAt) {
+        physics.dropLiveTestBallAt(pt.x, pt.y);
+      }
       return true;
     }
 
@@ -418,7 +473,8 @@ export function createTableEditor({
         color: activeTool === 'addRedPin' ? 'red' : 'yellow',
         points: 10,
         litPoints: 100,
-        lit: false
+        lit: false,
+        label: ''
       });
       selected = { kind: 'post', index: g.posts.length - 1 };
       audio.playRelayClick(1.2);
@@ -439,12 +495,55 @@ export function createTableEditor({
         cap: '#fff5c2',
         points: 100,
         litPoints: 1000,
-        lit: false
+        lit: false,
+        label: ''
       });
       selected = { kind: 'popBumper', index: g.popBumpers.length - 1 };
       audio.playRelayClick(1.3);
       syncLiveTable();
       backglass.setStatus(`ADDED POP BUMPER AT (${c.x}, ${c.y}).`);
+      return true;
+    }
+
+    if (activeTool === 'addDropTarget') {
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.dropTargets) g.dropTargets = [];
+      const nextId = g.dropTargets.length;
+      g.dropTargets.push({
+        id: nextId,
+        bank: c.x < 214 ? 'left' : 'right',
+        x: c.x,
+        y: c.y,
+        r: 9.8,
+        points: 500,
+        litPoints: 1000,
+        lit: false,
+        label: ''
+      });
+      selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
+      audio.playRelayClick(1.25);
+      syncLiveTable();
+      backglass.setStatus(`ADDED DROP TARGET #${nextId + 1} AT (${c.x}, ${c.y}).`);
+      return true;
+    }
+
+    if (activeTool === 'addSaucer') {
+      const c = clampPlayfield(pt.x, pt.y);
+      g.saucer = {
+        x: c.x,
+        y: c.y,
+        r: 15.0,
+        points: 1000,
+        litPoints: 2000,
+        lit: false,
+        label: 'SAUCER 1000',
+        ejectVx: c.x > 214 ? -5.4 : 5.4,
+        ejectVy: 2.6
+      };
+      selected = { kind: 'saucer', index: 0 };
+      audio.playRelayClick(1.3);
+      syncLiveTable();
+      backglass.setStatus(`PLACED KICKOUT SAUCER AT (${c.x}, ${c.y}) — EDIT ITS TEXT IN THE "TEXT" BOX!`);
       return true;
     }
 
@@ -454,8 +553,8 @@ export function createTableEditor({
       if (!g.wallSegments) g.wallSegments = [];
       const isRight = c.x > 214;
       const sl = isRight
-        ? { side: 'right', ax: c.x + 16, ay: c.y - 34, bx: c.x - 20, by: c.y + 34, cx: c.x + 16, cy: c.y + 24, kickX: -5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false }
-        : { side: 'left', ax: c.x - 16, ay: c.y - 34, bx: c.x + 20, by: c.y + 34, cx: c.x - 16, cy: c.y + 24, kickX: 5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false };
+        ? { side: 'right', ax: c.x + 16, ay: c.y - 34, bx: c.x - 20, by: c.y + 34, cx: c.x + 16, cy: c.y + 24, kickX: -5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false, label: '' }
+        : { side: 'left', ax: c.x - 16, ay: c.y - 34, bx: c.x + 20, by: c.y + 34, cx: c.x - 16, cy: c.y + 24, kickX: 5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false, label: '' };
       g.slingshots.push(sl);
       g.wallSegments.push(
         { x1: sl.ax, y1: sl.ay, x2: sl.cx, y2: sl.cy },
@@ -476,7 +575,7 @@ export function createTableEditor({
         backglass.setStatus(`WALL START (${c.x}, ${c.y}) — CLICK END POINT.`);
       } else {
         if (!g.wallSegments) g.wallSegments = [];
-        g.wallSegments.push({ x1: wallStart.x, y1: wallStart.y, x2: c.x, y2: c.y });
+        g.wallSegments.push({ x1: wallStart.x, y1: wallStart.y, x2: c.x, y2: c.y, label: '' });
         selected = { kind: 'wallLine', index: g.wallSegments.length - 1 };
         wallStart = null;
         audio.playRelayClick(1.35);
@@ -493,6 +592,7 @@ export function createTableEditor({
       if (hit.kind === 'post') g.posts.splice(hit.index, 1);
       else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
       else if (hit.kind === 'dropTarget') g.dropTargets.splice(hit.index, 1);
+      else if (hit.kind === 'saucer') g.saucer = null;
       else if (hit.kind === 'wallLine' || hit.kind === 'wallEnd') g.wallSegments.splice(hit.index, 1);
       else if (hit.kind === 'slingBody' || hit.kind === 'slingCorner') g.slingshots.splice(hit.index, 1);
       else {
@@ -511,6 +611,8 @@ export function createTableEditor({
     updateInspectorUI();
     if (!hit) return true;
 
+    window.__tableEditorDraggingItem = getSelectedItem();
+
     if (hit.kind === 'wallLine') {
       const w = g.wallSegments[hit.index];
       dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
@@ -526,7 +628,14 @@ export function createTableEditor({
 
   function onPointerMove(pt) {
     pointerPt = pt;
-    if (!active || !dragging) return false;
+    if (!active) return false;
+
+    if (holdingTestBall && activeTool === 'dropBall') {
+      if (physics.holdTestBallAt) physics.holdTestBallAt(pt.x, pt.y);
+      return true;
+    }
+
+    if (!dragging) return false;
     const g = getGeom();
     if (!g) return false;
     const c = clampPlayfield(pt.x, pt.y);
@@ -604,8 +713,16 @@ export function createTableEditor({
   }
 
   function onPointerUp() {
+    if (holdingTestBall) {
+      holdingTestBall = false;
+      if (physics.releaseHeldTestBall) {
+        physics.releaseHeldTestBall(pointerPt.x, pointerPt.y);
+      }
+      return true;
+    }
     if (!dragging) return false;
     dragging = null;
+    window.__tableEditorDraggingItem = null;
     syncLiveTable();
     return true;
   }
@@ -695,10 +812,67 @@ export function createTableEditor({
       ctx.setLineDash([]);
     }
 
+    // Top-of-Table Info Banner for Selected Item (or Holding Test Ball)
+    if (holdingTestBall) {
+      ctx.fillStyle = 'rgba(10, 26, 20, 0.92)';
+      ctx.strokeStyle = '#42e87a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(36, 4, 356, 36, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#8affb0';
+      ctx.font = 'bold 11px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎱 HOLDING TEST BALL — TOUCH PARTS TO TEST SCORE & LIGHTS', 214, 16);
+      ctx.fillStyle = '#d4f5e0';
+      ctx.font = '600 9px Inter, sans-serif';
+      ctx.fillText('Release button anywhere to drop ball into live gravity & inertia.', 214, 30);
+    } else if (selItem && selected) {
+      const titleMap = {
+        post: selItem.color === 'red' ? '🔴 RED REBOUND PIN' : '🟡 YELLOW GUIDE PIN',
+        popBumper: '💥 ACTIVE POP BUMPER',
+        dropTarget: `🎯 DROP TARGET #${(selItem.id ?? selected.index) + 1}`,
+        saucer: '🕳️ KICKOUT SAUCER HOLE',
+        spinner: '🌀 ORBIT SPINNER',
+        rollover: `🅰️ ROLLOVER LANE ${selItem.label || ''}`,
+        outlane: '⚡ OUTLANE ROLLOVER',
+        star: `★ BINGO STAR (${selItem.label || ''})`,
+        wallLine: '📏 CHROME GUIDE LINE',
+        wallEnd: '📏 GUIDE LINE ENDPOINT',
+        slingBody: '📐 SLINGSHOT KICKER',
+        slingCorner: '📐 SLINGSHOT CORNER'
+      };
+      const title = titleMap[selected.kind] || 'SELECTED ELEMENT';
+      const ptsInfo = (selItem.points !== undefined)
+        ? ` • HIT: ${selItem.points} | LIT: ${selItem.litPoints ?? selItem.points * 2}${selItem.lit ? ' (LIT!)' : ''}`
+        : '';
+      const desc = ITEM_DESCRIPTIONS[selected.kind] || '';
+
+      ctx.fillStyle = 'rgba(12, 18, 28, 0.92)';
+      ctx.strokeStyle = '#38e8ff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(32, 4, 364, 38, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#7ef4ff';
+      ctx.font = 'bold 10.5px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${title}${ptsInfo}`, 214, 16);
+
+      ctx.fillStyle = '#f5ebd6';
+      ctx.font = '600 8.6px Inter, sans-serif';
+      ctx.fillText(desc, 214, 31);
+    }
+
     ctx.restore();
   }
 
-  // Load saved custom & modified tables from persistent SQLite (/api/tables)
   async function loadSavedTables(tableList = tables) {
     try {
       const resp = await fetch('/api/tables');
@@ -736,7 +910,6 @@ export function createTableEditor({
     }
   }
 
-  // Save current table geometry (+ hideBgArt flag) to server.py SQLite API
   async function saveToServer(targetId, targetName, isCustom = false) {
     const t = resolveTable();
     if (!t) return;
@@ -850,6 +1023,15 @@ export function createTableEditor({
       audio.playRelayClick(item.lit ? 1.25 : 0.9);
       syncLiveTable();
       backglass.setStatus(item.lit ? 'ELEMENT LIT! WILL SCORE ITS LIT VALUE.' : 'ELEMENT UNLIT.');
+    });
+  }
+
+  if (labelTextInput) {
+    labelTextInput.addEventListener('input', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      item.label = labelTextInput.value.toUpperCase();
+      syncLiveTable();
     });
   }
 

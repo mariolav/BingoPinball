@@ -113,7 +113,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.font = 'bold 9px Oswald, sans-serif';
     sctx.textAlign = 'center';
     sctx.fillText('SPINNER', 56, 200);
-    sctx.fillText('SAUCER 1K', 344, 444);
+    // Dynamic saucer label rendered in draw()
     sctx.fillText('1,000', 40, 520);
     sctx.fillText('1,000', 388, 520);
     sctx.restore();
@@ -1060,6 +1060,50 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       if (state.heldBall && pointerPos.x > 0 && pointerPos.y > 0) {
         drawSteelBall(pointerPos.x, pointerPos.y, g.BALL_R * 1.15, 0.92);
       }
+    }
+
+        // Dynamic Custom Labels under Elements (moves with part; hides while dragging, shows on drop!)
+    const dragItem = window.__tableEditorDraggingItem || null;
+    const drawElementLabel = (text, lx, ly, isDraggingThis) => {
+      if (!text || isDraggingThis) return;
+      ctx.save();
+      ctx.font = 'bold 9.5px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(18, 8, 6, 0.88)';
+      ctx.strokeText(text, lx, ly);
+      ctx.fillStyle = '#ffe588';
+      ctx.fillText(text, lx, ly);
+      ctx.restore();
+    };
+
+    const gLive = table.geometry || {};
+    for (const p of (gLive.posts || [])) {
+      if (p.label) drawElementLabel(p.label, p.x, p.y + (p.r || 6) + 5, dragItem === p);
+    }
+    for (const pb of (gLive.popBumpers || [])) {
+      if (pb.label) drawElementLabel(pb.label, pb.x, pb.y + (pb.r || 20) + 5, dragItem === pb);
+    }
+    for (const dtItem of (gLive.dropTargets || [])) {
+      if (dtItem.label) drawElementLabel(dtItem.label, dtItem.x, dtItem.y + (dtItem.r || 10) + 6, dragItem === dtItem);
+    }
+    for (const sl of (gLive.slingshots || [])) {
+      if (sl.label) {
+        const mx = (sl.ax + sl.bx + sl.cx) / 3;
+        const maxY = Math.max(sl.ay, sl.by, sl.cy);
+        drawElementLabel(sl.label, mx, maxY + 5, dragItem === sl);
+      }
+    }
+    for (const w of (gLive.wallSegments || [])) {
+      if (w.label) drawElementLabel(w.label, (w.x1 + w.x2) / 2, Math.max(w.y1, w.y2) + 5, dragItem === w);
+    }
+    if (gLive.saucer) {
+      const sLbl = gLive.saucer.label !== undefined ? gLive.saucer.label : 'SAUCER 1000';
+      drawElementLabel(sLbl, gLive.saucer.x, gLive.saucer.y + (gLive.saucer.r || 15) + 6, dragItem === gLive.saucer);
+    }
+    if (gLive.spinner && gLive.spinner.label) {
+      drawElementLabel(gLive.spinner.label, gLive.spinner.x, gLive.spinner.y + 12, dragItem === gLive.spinner);
     }
 
     if (window.__tableEditorOverlay) {

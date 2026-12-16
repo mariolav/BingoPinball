@@ -101,7 +101,7 @@ export function createPhysicsEngine({
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
-    if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
+    saucer = g.saucer ? { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 } : null;
   }
 
   function setFlipper(side, pressed) {
@@ -145,7 +145,7 @@ export function createPhysicsEngine({
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
     for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
-    if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
+    saucer = g.saucer ? { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 } : null;
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
   }
 
@@ -204,6 +204,42 @@ export function createPhysicsEngine({
       const t = (y - 520) / 154;
       if (x < 24 + t * 170 + pad || x > 404 - t * 170 - pad) return false;
     }
+    return true;
+  }
+
+    // Hold ball at pointer in Table Editor to touch-test bumpers, targets, lanes & scoring
+  function holdTestBallAt(x, y) {
+    if (!table) return false;
+    const g = table.geometry;
+    const cx = Math.max(24 + g.BALL_R, Math.min(g.LANE_X - g.BALL_R - 2, x));
+    const cy = Math.max(24 + g.BALL_R, Math.min(g.PF_H - 40, y));
+    ball.active = true;
+    ball.inLane = false;
+    ball.heldByEditor = true;
+    ball.x = cx;
+    ball.y = cy;
+    ball.vx = 0;
+    ball.vy = 0;
+    ball.stuckTimer = 0;
+    return true;
+  }
+
+  function releaseHeldTestBall(x, y) {
+    if (!table) return false;
+    const g = table.geometry;
+    const cx = Math.max(24 + g.BALL_R, Math.min(g.LANE_X - g.BALL_R - 2, x));
+    const cy = Math.max(24 + g.BALL_R, Math.min(g.PF_H - 40, y));
+    ball.active = true;
+    ball.inLane = false;
+    ball.heldByEditor = false;
+    ball.x = cx;
+    ball.y = cy;
+    ball.vx = (Math.random() - 0.5) * 0.35;
+    ball.vy = 0.25;
+    ball.stuckTimer = 0;
+    audio.playRelayClick(1.15);
+    onStatus(`DROPPED BALL AT (${Math.round(cx)}, ${Math.round(cy)}) — LIVE PHYSICS ACTIVE.`);
+    onUiUpdate();
     return true;
   }
 
@@ -367,6 +403,85 @@ export function createPhysicsEngine({
         const maxStep = (fl.pressed ? 22 : 14) * dt;
         if (Math.abs(diff) <= maxStep) fl.angle = target;
         else fl.angle += Math.sign(diff) * maxStep;
+      }
+      return;
+    }
+
+        // When holding a test ball in Table Editor, keep it glued to pointer and test live hits/scores!
+    if (ball.heldByEditor) {
+      const gBallR = g.BALL_R;
+      for (const pb of popBumpers) {
+        pb.holdCd = Math.max(0, (pb.holdCd || 0) - dt);
+        if (pb.holdCd <= 0 && Math.hypot(ball.x - pb.x, ball.y - pb.y) < gBallR + pb.r) {
+          pb.holdCd = 0.32;
+          pb.flash = 1.0;
+          const pts = pb.lit ? (pb.litPoints ?? pb.points * 2) : (pb.points ?? 100);
+          if (audio.playPopBumper) audio.playPopBumper(1.0);
+          if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pts, x: pb.x, y: pb.y });
+        }
+      }
+      for (const sl of slingshots) {
+        if (sl.cooldown <= 0) {
+          const mx = (sl.ax + sl.bx + sl.cx) / 3;
+          const my = (sl.ay + sl.by + sl.cy) / 3;
+          if (Math.hypot(ball.x - mx, ball.y - my) < 28) {
+            sl.cooldown = 0.35;
+            sl.flash = 1.0;
+            const pts = sl.lit ? (sl.litPoints ?? sl.points * 2) : (sl.points ?? 10);
+            if (audio.playSlingshot) audio.playSlingshot();
+            if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: pts, x: mx, y: my });
+          }
+        }
+      }
+      for (const dtItem of dropTargets) {
+        if (!dtItem.down && Math.hypot(ball.x - dtItem.x, ball.y - dtItem.y) < gBallR + (dtItem.r || 10)) {
+          dtItem.down = true;
+          dtItem.flash = 1.0;
+          const pts = dtItem.lit ? (dtItem.litPoints ?? dtItem.points * 2) : (dtItem.points ?? 500);
+          if (audio.playDropTarget) audio.playDropTarget();
+          if (onPinballEvent) onPinballEvent({ type: 'dropTarget', id: dtItem.id, bank: dtItem.bank, points: pts, x: dtItem.x, y: dtItem.y });
+        }
+      }
+      for (const rl of rolloverLanes) {
+        if (rl.cooldown <= 0 && Math.hypot(ball.x - rl.x, ball.y - rl.y) < (rl.r || 13) + gBallR * 0.5) {
+          rl.cooldown = 0.55;
+          rl.flash = 1.0;
+          const pts = rl.lit ? (rl.litPoints ?? 1000) : (rl.points ?? 500);
+          audio.playStarSpot();
+          if (onPinballEvent) onPinballEvent({ type: 'rollover', id: rl.id, points: pts, x: rl.x, y: rl.y });
+        }
+      }
+      for (const ol of outlanes) {
+        if (ol.cooldown <= 0 && Math.hypot(ball.x - ol.x, ball.y - ol.y) < (ol.r || 12) + gBallR * 0.5) {
+          ol.cooldown = 0.65;
+          ol.flash = 1.0;
+          const pts = ol.lit ? (ol.litPoints ?? 2000) : (ol.points ?? 1000);
+          audio.playStarSpot();
+          if (onPinballEvent) onPinballEvent({ type: 'outlane', id: ol.id, points: pts, x: ol.x, y: ol.y });
+        }
+      }
+      if (spinner && spinner.cooldown <= 0 && Math.abs(ball.x - spinner.x) < (spinner.w || 28) * 0.7 && Math.abs(ball.y - spinner.y) < 14) {
+        spinner.cooldown = 0.35;
+        spinner.spinVel = 24;
+        spinner.flash = 1.0;
+      }
+      if (saucer && saucer.cooldown <= 0 && Math.hypot(ball.x - saucer.x, ball.y - saucer.y) < (saucer.r || 15) + gBallR * 0.4) {
+        saucer.cooldown = 0.65;
+        saucer.flash = 1.0;
+        const pts = saucer.lit ? (saucer.litPoints ?? 2000) : (saucer.points ?? 1000);
+        audio.playHoleDrop();
+        if (onPinballEvent) onPinballEvent({ type: 'saucer', points: pts, x: saucer.x, y: saucer.y });
+      }
+      for (const p of posts) {
+        p.holdCd = Math.max(0, (p.holdCd || 0) - dt);
+        if (p.holdCd <= 0 && (p.points || p.litPoints) && Math.hypot(ball.x - p.x, ball.y - p.y) < gBallR + p.r) {
+          p.holdCd = 0.35;
+          const pts = p.lit ? (p.litPoints ?? p.points * 2) : (p.points ?? 0);
+          if (pts > 0) {
+            audio.playPostThud(0.6);
+            if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pts, x: p.x, y: p.y });
+          }
+        }
       }
       return;
     }
@@ -811,6 +926,8 @@ export function createPhysicsEngine({
     placeTestBallInHole,
     removeTestBallFromHole,
     isInsidePlayableArea,
+    holdTestBallAt,
+    releaseHeldTestBall,
     dropLiveTestBallAt,
     spawnBallInLane,
     releasePlunger,
