@@ -33,6 +33,7 @@ export function createPhysicsEngine({
   let leftRubberFlash = 0;
   let nudgeShakeX = 0;
   let nudgeShakeY = 0;
+  let releasePlateAlign = 0;
 
   function loadTable(nextTable) {
     table = nextTable;
@@ -156,6 +157,53 @@ export function createPhysicsEngine({
     onUiUpdate();
   }
 
+
+  function triggerTiltGameOver() {
+    if (state.tilted) return;
+    state.tilted = true;
+    state.tiltMeter = 100;
+    state.currentWin = 0;
+    state.winCells.clear();
+    state.ballsRemaining = 0;
+    state.phase = 'EXTRA_OR_COLLECT';
+    isPullingPlunger = false;
+    plungerPull = 0;
+    flippers.forEach(fl => { fl.pressed = false; });
+
+    if (ball.active && ball.inLane) {
+      ball.inLane = false;
+      ball.vx = -2.4;
+      ball.vy = 1.2;
+      gateOpen = 1;
+    }
+
+    audio.playTiltBuzz();
+    onStatus('TILT! GAME OVER — DISPLAY OFF, FLIPPERS DEAD, BALL ROLLS FREE.');
+    onUiUpdate();
+  }
+
+  // Operator Glass-Off Test Mode: drop a live ball onto the playfield with real inertia
+  function dropLiveTestBallAt(x, y) {
+    if (!table) return;
+    const g = table.geometry;
+    const clampedX = Math.max(24 + g.BALL_R + 2, Math.min(g.LANE_X - g.BALL_R - 4, x));
+    const clampedY = Math.max(40, Math.min(g.PF_H - 95, y));
+    ball.active = true;
+    ball.inLane = false;
+    ball.x = clampedX;
+    ball.y = clampedY;
+    ball.vx = (Math.random() - 0.5) * 0.4;
+    ball.vy = 0.25;
+    ball.stuckTimer = 0;
+    audio.playRelayClick(1.15);
+    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(clampedX)}, ${Math.round(clampedY)}) — WATCH INERTIA & STOPPER BOUNCES.`);
+    onUiUpdate();
+  }
+
+  function triggerBallRelease() {
+    releasePlateAlign = 1.0;
+  }
+
   function applyNudge(dx, dy) {
     if (!ball.active || ball.inLane || state.tilted) return;
     audio.ensureContext();
@@ -193,6 +241,7 @@ export function createPhysicsEngine({
     leftRubberFlash = Math.max(0, leftRubberFlash - dt * 4.0);
     nudgeShakeX *= 0.82;
     nudgeShakeY *= 0.82;
+    releasePlateAlign = Math.max(0, releasePlateAlign - dt * 2.2);
 
     if (!state.tilted && state.tiltMeter > 0) {
       state.tiltMeter = Math.max(0, state.tiltMeter - dt * 6.5);
@@ -536,8 +585,11 @@ export function createPhysicsEngine({
     setFlipper,
     placeTestBallInHole,
     removeTestBallFromHole,
+    dropLiveTestBallAt,
+    triggerBallRelease,
     spawnBallInLane,
     releasePlunger,
+    triggerTiltGameOver,
     applyNudge,
     update,
     getTable: () => table,

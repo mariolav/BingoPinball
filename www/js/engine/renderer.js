@@ -1062,8 +1062,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.textBaseline = 'middle';
       ctx.fillText(
         state.heldBall
-          ? 'HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR OUTSIDE TO REMOVE)'
-          : 'GLASS OFF (TEST) — CLICK ANY HOLE TO DROP OR PICK UP A BALL',
+          ? 'HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR PLAYFIELD FOR LIVE ROLL)'
+          : 'GLASS OFF — CLICK PLAYFIELD FOR LIVE ROLL OR CLICK ANY HOLE',
         214,
         21
       );

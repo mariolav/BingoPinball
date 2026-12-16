@@ -71,6 +71,10 @@ export default {
     ],
 
     posts: [
+      { x: 182, y: 678, r: 4.5, color: 'yellow' },
+      { x: 246, y: 678, r: 4.5, color: 'yellow' },
+      { x: 156, y: 656, r: 5.5, color: 'red' },
+      { x: 272, y: 656, r: 5.5, color: 'red' },
       { x: 152, y: 82, r: 6.0, color: 'yellow' },
       { x: 212, y: 72, r: 6.0, color: 'yellow' },
       { x: 272, y: 82, r: 6.0, color: 'yellow' },
@@ -106,11 +110,13 @@ export default {
     ],
 
     // Side rails angle cleanly into the left & right flipper pivots
-    wallSegments: [
+        wallSegments: [
       { x1: 24, y1: 205, x2: 24, y2: 540 },
       { x1: 24, y1: 540, x2: 122, y2: 618 },
+      { x1: 122, y1: 642, x2: 196, y2: 696 },
       { x1: 404, y1: 205, x2: 404, y2: 540 },
-      { x1: 404, y1: 540, x2: 306, y2: 618 }
+      { x1: 404, y1: 540, x2: 306, y2: 618 },
+      { x1: 306, y1: 642, x2: 232, y2: 696 }
     ],
 
     apronCards: [

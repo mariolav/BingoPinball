@@ -8,6 +8,7 @@ export function bindInputs({
   onTestHoleClick,
   onTestStarClick,
   onTestClearHand,
+  onTestPlayfieldDrop,
   onToggleTestMode
 }) {
   let isDraggingPlunger = false;
@@ -58,6 +59,10 @@ export function bindInputs({
       const star = findStarAt(pt);
       if (star) {
         onTestStarClick(star);
+        return;
+      }
+      if (typeof onTestPlayfieldDrop === 'function' && pt.x < physics.getTable().geometry.LANE_X - 4 && pt.y > 36 && pt.y < physics.getTable().geometry.PF_H - 95) {
+        onTestPlayfieldDrop(pt);
         return;
       }
       if (state.heldBall) {

@@ -219,6 +219,11 @@ function handleTestClearHand() {
   backglass.updateUI();
 }
 
+function handleTestPlayfieldDrop(pt) {
+  state.heldBall = false;
+  physics.dropLiveTestBallAt(pt.x, pt.y);
+}
+
 initTableSelector({
   tables: TABLES,
   getActiveId: () => activeTable.id,
@@ -237,6 +242,7 @@ bindInputs({
   onTestHoleClick: handleTestHoleClick,
   onTestStarClick: handleTestStarClick,
   onTestClearHand: handleTestClearHand,
+  onTestPlayfieldDrop: handleTestPlayfieldDrop,
   onToggleTestMode: handleToggleTestMode
 });
 
