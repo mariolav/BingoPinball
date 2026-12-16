@@ -41,6 +41,83 @@ export class VintageAudioEngine {
     osc.stop(now + 0.075);
   }
 
+  // Authentic 1970s EM Pop Bumper solenoid thump + bright chime bar
+  playPopBumper(pitch = 1.0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const thump = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thump.type = 'triangle';
+    thump.frequency.setValueAtTime(210, now);
+    thump.frequency.exponentialRampToValueAtTime(55, now + 0.075);
+    tg.gain.setValueAtTime(0.16, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    thump.connect(tg).connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.085);
+
+    const chime = ctx.createOscillator();
+    const cg = ctx.createGain();
+    chime.type = 'sine';
+    chime.frequency.setValueAtTime(1174.66 * pitch, now); // D6 EM chime bar
+    cg.gain.setValueAtTime(0.08, now);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    chime.connect(cg).connect(ctx.destination);
+    chime.start(now);
+    chime.stop(now + 0.3);
+  }
+
+  playSlingshot() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.06);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  playDropTarget() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [880, 1318.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.04);
+      gain.gain.setValueAtTime(0.1, now + i * 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.22);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + i * 0.04);
+      osc.stop(now + i * 0.04 + 0.24);
+    });
+  }
+
+  playBonusTick(step = 0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [659.25, 783.99, 987.77, 1174.66];
+    const freq = notes[step % notes.length];
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
   playRelayClick(pitch = 1.0) {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -93,7 +170,6 @@ export class VintageAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-
     const osc1 = ctx.createOscillator();
     const gain1 = ctx.createGain();
     osc1.type = 'sine';

@@ -4,6 +4,7 @@ export function createPhysicsEngine({
   onBeforeLaunch,
   onBallDrop,
   onStarHit,
+  onPinballEvent,
   onUiUpdate,
   onStatus
 }) {
@@ -15,6 +16,13 @@ export function createPhysicsEngine({
   const settledBalls = [];
   const apronCards = [];
   const flippers = [];
+
+  // 1970s Classic Pinball interactive elements
+  const popBumpers = [];
+  const slingshots = [];
+  const rolloverLanes = [];
+  const dropTargets = [];
+  let saucer = null;
 
   const ball = {
     active: false,
@@ -46,8 +54,13 @@ export function createPhysicsEngine({
     settledBalls.length = 0;
     apronCards.length = 0;
     flippers.length = 0;
+    popBumpers.length = 0;
+    slingshots.length = 0;
+    rolloverLanes.length = 0;
+    dropTargets.length = 0;
+    saucer = null;
 
-    for (const row of g.holeRows) {
+    for (const row of (g.holeRows || [])) {
       row.xs.forEach((x, idx) => {
         holes.push({
           x, y: row.y, r: g.HOLE_R,
@@ -60,39 +73,29 @@ export function createPhysicsEngine({
       });
     }
 
-    holes.push({
-      x: g.returnHole.x,
-      y: g.returnHole.y,
-      r: g.returnHole.r,
-      num: 0,
-      badgeColor: 'return',
-      occupied: false,
-      isReturn: !g.returnHole.isOuthole,
-      isOuthole: Boolean(g.returnHole.isOuthole)
-    });
+    if (g.returnHole) {
+      holes.push({
+        x: g.returnHole.x,
+        y: g.returnHole.y,
+        r: g.returnHole.r,
+        num: 0,
+        badgeColor: 'return',
+        occupied: false,
+        isReturn: !g.returnHole.isOuthole,
+        isOuthole: Boolean(g.returnHole.isOuthole)
+      });
+    }
 
-    for (const st of g.starTargets) {
-      starTargets.push({ ...st, flash: 0, cooldown: 0 });
-    }
-    for (const p of g.posts) {
-      posts.push({ ...p });
-    }
-    for (const seg of g.wallSegments) {
-      wallSegments.push({ ...seg });
-    }
-    for (const card of g.apronCards) {
-      apronCards.push({ ...card, hover: false });
-    }
-    if (g.flippers && g.flippers.length) {
-      for (const fl of g.flippers) {
-        flippers.push({
-          ...fl,
-          angle: fl.restAngle,
-          pressed: false,
-          omega: 0
-        });
-      }
-    }
+    for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
+    for (const p of (g.posts || [])) posts.push({ ...p });
+    for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
+    for (const card of (g.apronCards || [])) apronCards.push({ ...card, hover: false });
+    for (const fl of (g.flippers || [])) flippers.push({ ...fl, angle: fl.restAngle, pressed: false, omega: 0 });
+    for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
+    for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
+    for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
+    for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
+    if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
   }
 
   function setFlipper(side, pressed) {
@@ -105,6 +108,14 @@ export function createPhysicsEngine({
     }
   }
 
+  function resetDropTargets() {
+    dropTargets.forEach((dt, idx) => {
+      dt.down = false;
+      dt.flash = 0.8;
+      if (state.dropTargetsDown) state.dropTargetsDown[idx] = false;
+    });
+  }
+
   function resetBalls() {
     settledBalls.length = 0;
     holes.forEach(h => { h.occupied = false; });
@@ -113,6 +124,16 @@ export function createPhysicsEngine({
       fl.angle = fl.restAngle;
       fl.omega = 0;
     });
+    if (saucer) {
+      saucer.holdTimer = 0;
+      saucer.cooldown = 0;
+      saucer.flash = 0;
+    }
+    resetDropTargets();
+  }
+
+  function triggerBallRelease() {
+    releasePlateAlign = 1.0;
   }
 
   function placeTestBallInHole(hole) {
@@ -130,59 +151,6 @@ export function createPhysicsEngine({
     return true;
   }
 
-  function spawnBallInLane() {
-    const g = table.geometry;
-    ball.active = true;
-    ball.inLane = true;
-    ball.x = g.LANE_CENTER;
-    ball.y = g.PF_H - 96;
-    ball.vx = 0;
-    ball.vy = 0;
-    ball.stuckTimer = 0;
-    plungerPull = 0;
-    state.currentBallShot = false;
-  }
-
-  function releasePlunger() {
-    if (!ball.active || !ball.inLane) return;
-    if (onBeforeLaunch) onBeforeLaunch();
-    const p = plungerPull < 0.12 ? 0.28 : Math.max(0.15, Math.min(1, plungerPull));
-    ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.08);
-    ball.vx = (Math.random() - 0.5) * 0.05;
-    plungerPull = 0;
-    isPullingPlunger = false;
-    const btnLaunch = document.getElementById('btnLaunch');
-    if (btnLaunch) btnLaunch.textContent = 'PULL & LAUNCH';
-    audio.playLaunch(p);
-    onUiUpdate();
-  }
-
-
-  function triggerTiltGameOver() {
-    if (state.tilted) return;
-    state.tilted = true;
-    state.tiltMeter = 100;
-    state.currentWin = 0;
-    state.winCells.clear();
-    state.ballsRemaining = 0;
-    state.phase = 'EXTRA_OR_COLLECT';
-    isPullingPlunger = false;
-    plungerPull = 0;
-    flippers.forEach(fl => { fl.pressed = false; });
-
-    if (ball.active && ball.inLane) {
-      ball.inLane = false;
-      ball.vx = -2.4;
-      ball.vy = 1.2;
-      gateOpen = 1;
-    }
-
-    audio.playTiltBuzz();
-    onStatus('TILT! GAME OVER — DISPLAY OFF, FLIPPERS DEAD, BALL ROLLS FREE.');
-    onUiUpdate();
-  }
-
-  // Operator Glass-Off Test Mode: drop a live ball onto the playfield with real inertia
   function isInsidePlayableArea(x, y) {
     if (!table) return false;
     const g = table.geometry;
@@ -214,14 +182,63 @@ export function createPhysicsEngine({
     ball.vx = (Math.random() - 0.5) * 0.4;
     ball.vy = 0.25;
     ball.stuckTimer = 0;
+    if (saucer) saucer.holdTimer = 0;
     audio.playRelayClick(1.15);
-    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(x)}, ${Math.round(y)}) — WATCH INERTIA & STOPPER BOUNCES.`);
+    onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(x)}, ${Math.round(y)}) — WATCH INERTIA & BOUNCES.`);
     onUiUpdate();
     return true;
   }
 
-  function triggerBallRelease() {
-    releasePlateAlign = 1.0;
+  function spawnBallInLane() {
+    const g = table.geometry;
+    ball.active = true;
+    ball.inLane = true;
+    ball.x = g.LANE_CENTER;
+    ball.y = g.PF_H - 96;
+    ball.vx = 0;
+    ball.vy = 0;
+    ball.stuckTimer = 0;
+    plungerPull = 0;
+    state.currentBallShot = false;
+    if (saucer) saucer.holdTimer = 0;
+  }
+
+  function releasePlunger() {
+    if (!ball.active || !ball.inLane) return;
+    if (onBeforeLaunch) onBeforeLaunch();
+    const p = plungerPull < 0.12 ? 0.28 : Math.max(0.15, Math.min(1, plungerPull));
+    ball.vy = -(13.8 + p * 8.4 + (Math.random() - 0.5) * 0.08);
+    ball.vx = (Math.random() - 0.5) * 0.05;
+    plungerPull = 0;
+    isPullingPlunger = false;
+    const btnLaunch = document.getElementById('btnLaunch');
+    if (btnLaunch) btnLaunch.textContent = 'PULL & LAUNCH';
+    audio.playLaunch(p);
+    onUiUpdate();
+  }
+
+  function triggerTiltGameOver() {
+    if (state.tilted) return;
+    state.tilted = true;
+    state.tiltMeter = 100;
+    state.currentWin = 0;
+    state.winCells.clear();
+    state.ballsRemaining = 0;
+    state.phase = 'EXTRA_OR_COLLECT';
+    isPullingPlunger = false;
+    plungerPull = 0;
+    flippers.forEach(fl => { fl.pressed = false; });
+
+    if (ball.active && ball.inLane) {
+      ball.inLane = false;
+      ball.vx = -2.4;
+      ball.vy = 1.2;
+      gateOpen = 1;
+    }
+
+    audio.playTiltBuzz();
+    onStatus('TILT! GAME OVER — DISPLAY OFF, FLIPPERS DEAD, BALL ROLLS FREE.');
+    onUiUpdate();
   }
 
   function applyNudge(dx, dy) {
@@ -235,15 +252,11 @@ export function createPhysicsEngine({
     audio.playPostThud(0.8);
 
     if (state.tiltMeter >= 100) {
-      state.tilted = true;
-      state.currentWin = 0;
-      flippers.forEach(fl => { fl.pressed = false; });
-      audio.playTiltBuzz();
-      onStatus('TILT! GAME VOIDED — WAIT FOR BALL TO SETTLE.');
+      triggerTiltGameOver();
     } else if (state.tiltMeter >= 55) {
       onStatus('DANGER! EASY ON THE CABINET OR IT WILL TILT!');
+      onUiUpdate();
     }
-    onUiUpdate();
   }
 
   function update(dt) {
@@ -275,11 +288,42 @@ export function createPhysicsEngine({
       st.flash = Math.max(0, st.flash - dt * 2.5);
       st.cooldown = Math.max(0, st.cooldown - dt);
     }
+    for (const pb of popBumpers) pb.flash = Math.max(0, pb.flash - dt * 4.5);
+    for (const sl of slingshots) {
+      sl.flash = Math.max(0, sl.flash - dt * 4.5);
+      sl.cooldown = Math.max(0, sl.cooldown - dt);
+    }
+    for (const rl of rolloverLanes) {
+      rl.flash = Math.max(0, rl.flash - dt * 3.0);
+      rl.cooldown = Math.max(0, rl.cooldown - dt);
+    }
+    for (const dtItem of dropTargets) dtItem.flash = Math.max(0, dtItem.flash - dt * 3.0);
+
+    // Saucer hold & kickout timer
+    if (saucer) {
+      saucer.flash = Math.max(0, saucer.flash - dt * 2.5);
+      saucer.cooldown = Math.max(0, saucer.cooldown - dt);
+      if (saucer.holdTimer > 0) {
+        saucer.holdTimer -= dt;
+        ball.x = saucer.x;
+        ball.y = saucer.y;
+        ball.vx = 0;
+        ball.vy = 0;
+        if (saucer.holdTimer <= 0) {
+          saucer.holdTimer = 0;
+          saucer.cooldown = 0.85;
+          saucer.flash = 1.0;
+          ball.vx = saucer.ejectVx + (Math.random() - 0.5) * 0.8;
+          ball.vy = saucer.ejectVy + (Math.random() - 0.5) * 0.5;
+          if (audio.playPopBumper) audio.playPopBumper(0.85);
+        }
+        return;
+      }
+    }
 
     const SUBSTEPS = flippers.length > 0 ? 6 : 4;
     const subDt = dt / SUBSTEPS;
 
-    // Even if ball is not active, smoothly animate flippers for responsive dry-testing
     if (!ball.active) {
       for (const fl of flippers) {
         const target = fl.pressed && !state.tilted ? fl.activeAngle : fl.restAngle;
@@ -292,26 +336,24 @@ export function createPhysicsEngine({
     }
 
     const rad = (state.inclinationDeg * Math.PI) / 180;
-    // Flipper table uses slightly livelier baseline slope so ball returns smoothly to flippers
-    const baseG = flippers.length > 0 ? 0.085 : 0.048;
+    const baseG = table.mode === 'pinball' ? 0.115 : (flippers.length > 0 ? 0.085 : 0.048);
     const gravity = baseG + Math.sin(rad) * 1.65;
     const subGravity = gravity / SUBSTEPS;
-    const subDamp = Math.pow(0.9965, 1 / SUBSTEPS);
+    const subDamp = Math.pow(0.9968, 1 / SUBSTEPS);
     const rubberHold = Math.max(0, Math.min(1, state.leftArchRubber ?? 0.90));
 
     for (let step = 0; step < SUBSTEPS; step++) {
       if (!ball.active) return;
 
-      // Update flipper angles per substep for rock-solid zero-tunneling collisions
       for (const fl of flippers) {
         const prevAngle = fl.angle;
         const target = fl.pressed && !state.tilted ? fl.activeAngle : fl.restAngle;
         const diff = target - fl.angle;
-        const speed = fl.pressed ? 24.0 : 14.0;
+        const speed = fl.pressed ? 25.0 : 14.5;
         const maxStep = speed * subDt;
         if (Math.abs(diff) <= maxStep) fl.angle = target;
         else fl.angle += Math.sign(diff) * maxStep;
-        fl.omega = (fl.angle - prevAngle) / subDt; // rad/sec
+        fl.omega = (fl.angle - prevAngle) / subDt;
       }
 
       ball.vy += subGravity;
@@ -393,7 +435,7 @@ export function createPhysicsEngine({
       }
 
       if (!ball.inLane) {
-        // Side wall guides
+        // Wall Segments
         for (const seg of wallSegments) {
           const vx = seg.x2 - seg.x1;
           const vy = seg.y2 - seg.y1;
@@ -419,7 +461,118 @@ export function createPhysicsEngine({
           }
         }
 
-        // Mechanical Flippers collision (tapered capsule + angular velocity transfer)
+        // Active Slingshot Kicker Faces (1970s EM Pinball)
+        for (const sl of slingshots) {
+          const vx = sl.bx - sl.ax;
+          const vy = sl.by - sl.ay;
+          const lenSq = vx * vx + vy * vy;
+          let t = ((ball.x - sl.ax) * vx + (ball.y - sl.ay) * vy) / lenSq;
+          t = Math.max(0, Math.min(1, t));
+          const px = sl.ax + t * vx;
+          const py = sl.ay + t * vy;
+          const dx = ball.x - px;
+          const dy = ball.y - py;
+          const dist = Math.hypot(dx, dy);
+          const minDist = g.BALL_R + 3.0;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = px + nx * minDist;
+            ball.y = py + ny * minDist;
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+              ball.vx -= 1.75 * dot * nx;
+              ball.vy -= 1.75 * dot * ny;
+              if (!state.tilted && sl.cooldown <= 0) {
+                ball.vx += sl.kickX;
+                ball.vy += sl.kickY;
+                sl.flash = 1.0;
+                sl.cooldown = 0.2;
+                if (audio.playSlingshot) audio.playSlingshot();
+                if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: sl.points });
+              }
+            }
+          }
+        }
+
+        // Active Pop Bumpers (1970s EM Pinball)
+        for (const pb of popBumpers) {
+          const dx = ball.x - pb.x;
+          const dy = ball.y - pb.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = g.BALL_R + pb.r;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = pb.x + nx * minDist;
+            ball.y = pb.y + ny * minDist;
+            const kickSpeed = state.tilted ? 2.5 : 9.8;
+            ball.vx = nx * kickSpeed + (Math.random() - 0.5) * 0.9;
+            ball.vy = ny * kickSpeed + (Math.random() - 0.5) * 0.9;
+            if (!state.tilted) {
+              pb.flash = 1.0;
+              if (audio.playPopBumper) audio.playPopBumper(pb.id === 'pb1' ? 1.0 : (pb.id === 'pb2' ? 1.15 : 0.9));
+              if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pb.points });
+            }
+          }
+        }
+
+        // 5-Bank Drop Targets (1970s EM Pinball)
+        for (const dtItem of dropTargets) {
+          if (dtItem.down) continue;
+          const dx = ball.x - dtItem.x;
+          const dy = ball.y - dtItem.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = g.BALL_R + dtItem.r;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = dtItem.x + nx * minDist;
+            ball.y = dtItem.y + ny * minDist;
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+              ball.vx -= 1.8 * dot * nx;
+              ball.vy -= 1.8 * dot * ny;
+            }
+            if (!state.tilted) {
+              dtItem.down = true;
+              dtItem.flash = 1.0;
+              if (audio.playDropTarget) audio.playDropTarget();
+              if (onPinballEvent) onPinballEvent({ type: 'dropTarget', id: dtItem.id, points: dtItem.points });
+            }
+          }
+        }
+
+        // Top A-B-C Rollover Lanes (1970s EM Pinball)
+        for (const rl of rolloverLanes) {
+          if (!state.tilted && rl.cooldown <= 0) {
+            const dist = Math.hypot(ball.x - rl.x, ball.y - rl.y);
+            if (dist < rl.r + g.BALL_R * 0.4) {
+              rl.flash = 1.0;
+              rl.cooldown = 0.9;
+              audio.playStarSpot();
+              if (onPinballEvent) onPinballEvent({ type: 'rollover', id: rl.id, points: 500 });
+            }
+          }
+        }
+
+        // Mid-Right Kickout Saucer (1970s EM Pinball)
+        if (saucer && !state.tilted && saucer.cooldown <= 0 && saucer.holdTimer <= 0) {
+          const dist = Math.hypot(ball.x - saucer.x, ball.y - saucer.y);
+          if (dist < saucer.r * 0.85) {
+            saucer.holdTimer = 0.65;
+            saucer.flash = 1.0;
+            ball.x = saucer.x;
+            ball.y = saucer.y;
+            ball.vx = 0;
+            ball.vy = 0;
+            audio.playHoleDrop();
+            if (onPinballEvent) onPinballEvent({ type: 'saucer', points: saucer.points });
+            return;
+          }
+        }
+
+        // Mechanical Flippers
         for (const fl of flippers) {
           const tx = fl.x + Math.cos(fl.angle) * fl.length;
           const ty = fl.y + Math.sin(fl.angle) * fl.length;
@@ -442,7 +595,6 @@ export function createPhysicsEngine({
             ball.x = cx + nx * minDist;
             ball.y = cy + ny * minDist;
 
-            // Surface velocity of rotating flipper blade in px/frame (at 60Hz)
             const rx = cx - fl.x;
             const ry = cy - fl.y;
             const vxSurf = (-fl.omega * ry) / 60;
@@ -454,31 +606,29 @@ export function createPhysicsEngine({
 
             if (vn < 0) {
               const swingingUp = (fl.side === 'left' && fl.omega < -1.0) || (fl.side === 'right' && fl.omega > 1.0);
-              const restitution = swingingUp ? 0.88 : 0.42;
+              const restitution = swingingUp ? 0.90 : 0.42;
               ball.vx -= (1 + restitution) * vn * nx;
               ball.vy -= (1 + restitution) * vn * ny;
 
-              // Extra crisp solenoid kick when flipping upward on the blade
               if (swingingUp) {
-                const leverage = 0.55 + t * 0.75;
-                ball.vx += nx * 2.2 * leverage;
-                ball.vy += ny * 3.4 * leverage;
+                const leverage = 0.58 + t * 0.78;
+                ball.vx += nx * 2.4 * leverage;
+                ball.vy += ny * 3.7 * leverage;
                 audio.playPostThud(0.85);
               } else if (Math.abs(vn) > 1.2) {
                 audio.playPostThud(Math.abs(vn) / 8);
               }
 
-              // Cap max ball speed so physics stay crisp and controllable
               const spd = Math.hypot(ball.vx, ball.vy);
-              if (spd > 21.5) {
-                ball.vx = (ball.vx / spd) * 21.5;
-                ball.vy = (ball.vy / spd) * 21.5;
+              if (spd > 22.0) {
+                ball.vx = (ball.vx / spd) * 22.0;
+                ball.vy = (ball.vy / spd) * 22.0;
               }
             }
           }
         }
 
-        // Rubber Bumpers & Deflection Posts
+        // Deflection Posts & Upper-Left Rubber Stopper
         for (const p of posts) {
           const isUpperLeftCushion = p.x < 50 && p.y < 200;
           const postR = isUpperLeftCushion ? 12.2 : p.r;
@@ -516,7 +666,7 @@ export function createPhysicsEngine({
           }
         }
 
-        // Star Rollover Targets
+        // Star Rollover Targets (Bingo tables)
         for (const st of starTargets) {
           const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
           if (isLit && st.cooldown <= 0) {
@@ -529,7 +679,7 @@ export function createPhysicsEngine({
           }
         }
 
-        // Numbered Holes, BALL RETURN & OUTHOLE
+        // Holes (1-25 Bingo Holes, BALL RETURN & OUTHOLE)
         for (const h of holes) {
           const dx = h.x - ball.x;
           const dy = h.y - ball.y;
@@ -566,8 +716,13 @@ export function createPhysicsEngine({
           }
         }
 
-        // Bottom Safety Guard (drains into BALL RETURN or OUTHOLE)
-        if (ball.y > 708) {
+        // Guide missed balls below the flippers smoothly toward center outhole
+        if (table.features?.flippers && ball.y > 644) {
+          ball.vx += (214 - ball.x) * 0.018;
+          ball.vy = Math.max(ball.vy, 0.85);
+        }
+
+        if (ball.y > 708 && holes.length > 0) {
           ball.active = false;
           onBallDrop(holes[holes.length - 1]);
           return;
@@ -600,14 +755,20 @@ export function createPhysicsEngine({
     settledBalls,
     apronCards,
     flippers,
+    popBumpers,
+    slingshots,
+    rolloverLanes,
+    dropTargets,
+    getSaucer: () => saucer,
     loadTable,
     resetBalls,
+    resetDropTargets,
+    triggerBallRelease,
     setFlipper,
     placeTestBallInHole,
     removeTestBallFromHole,
     isInsidePlayableArea,
     dropLiveTestBallAt,
-    triggerBallRelease,
     spawnBallInLane,
     releasePlunger,
     triggerTiltGameOver,
@@ -617,6 +778,14 @@ export function createPhysicsEngine({
     setPullingPlunger: (val) => { isPullingPlunger = val; },
     isPullingPlunger: () => isPullingPlunger,
     setPlungerPull: (val) => { plungerPull = Math.max(0, Math.min(1, val)); },
-    getRenderState: () => ({ plungerPull, gateOpen, gateSpringAnim, leftRubberFlash, nudgeShakeX, nudgeShakeY })
+    getRenderState: () => ({
+      plungerPull,
+      gateOpen,
+      gateSpringAnim,
+      leftRubberFlash,
+      nudgeShakeX,
+      nudgeShakeY,
+      releasePlateAlign
+    })
   };
 }

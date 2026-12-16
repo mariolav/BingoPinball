@@ -24,111 +24,78 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     targetCtx.closePath();
   }
 
-  function drawVegasArtwork(g) {
-    // 1962 Flipper Squares: Royal Plum, Ruby & Champagne Gold Showtime Art
-    const skyGrad = sctx.createLinearGradient(0, 0, 0, 200);
-    skyGrad.addColorStop(0, '#240933');
-    skyGrad.addColorStop(0.55, '#54186b');
-    skyGrad.addColorStop(1, '#cf3e5e');
+  function drawPinball70sArtwork(g) {
+    // 1974 Silver Comet: Deep Cosmic Purple -> Atomic Sunset Orange -> Cream Gold Deck
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 220);
+    skyGrad.addColorStop(0, '#12082b');
+    skyGrad.addColorStop(0.55, '#2b1457');
+    skyGrad.addColorStop(1, '#b82e3a');
     sctx.fillStyle = skyGrad;
-    sctx.fillRect(0, 0, g.PF_W, 205);
+    sctx.fillRect(0, 0, g.PF_W, 225);
 
+    // Atomic Sunburst centered on the Pop Bumper triangle
     sctx.save();
-    sctx.translate(214, 152);
-    for (let i = 0; i < 20; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 140, 0.16)' : 'rgba(22, 6, 32, 0.22)';
+    sctx.translate(212, 265);
+    for (let i = 0; i < 24; i++) {
+      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 130, 0.13)' : 'rgba(18, 8, 43, 0.16)';
       sctx.beginPath();
       sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 260, (i * Math.PI) / 10, ((i + 1) * Math.PI) / 10);
+      sctx.arc(0, 0, 320, (i * Math.PI) / 12, ((i + 1) * Math.PI) / 12);
       sctx.closePath();
       sctx.fill();
     }
     sctx.restore();
 
-    // Art-Deco Champagne Marquee Arches at Top
-    sctx.save();
-    sctx.strokeStyle = 'rgba(255, 228, 148, 0.5)';
-    sctx.lineWidth = 2.4;
-    for (let i = 0; i < 3; i++) {
-      sctx.beginPath();
-      sctx.arc(214, 165, 118 + i * 24, Math.PI * 1.12, Math.PI * 1.88);
-      sctx.stroke();
-    }
-    sctx.restore();
-
-    // Main Playfield Body Gradient (Ruby -> Royal Velvet -> Warm Champagne Deck)
-    const bodyGrad = sctx.createLinearGradient(0, 185, 0, 695);
-    bodyGrad.addColorStop(0, '#b8254d');
-    bodyGrad.addColorStop(0.09, '#4c1863');
-    bodyGrad.addColorStop(0.56, '#39124d');
-    bodyGrad.addColorStop(0.66, '#de933c');
-    bodyGrad.addColorStop(1, '#f7dc88');
+    // Lower Playfield Gradient (Cosmic Indigo -> Comet Amber -> Vintage Cream)
+    const bodyGrad = sctx.createLinearGradient(0, 210, 0, 700);
+    bodyGrad.addColorStop(0, '#271452');
+    bodyGrad.addColorStop(0.45, '#1d2d66');
+    bodyGrad.addColorStop(0.68, '#d97629');
+    bodyGrad.addColorStop(1, '#f5d782');
     sctx.fillStyle = bodyGrad;
-    sctx.fillRect(0, 185, g.PF_W, 520);
+    sctx.fillRect(0, 210, g.PF_W, 500);
 
-    // Subtle Gold Harlequin Diamonds in Upper-Mid Section
+    // Sweeping 1970s Comet Arc across center playfield
     sctx.save();
-    sctx.strokeStyle = 'rgba(255, 224, 140, 0.14)';
-    sctx.lineWidth = 1.4;
-    for (let x = 44; x <= 388; x += 48) {
-      for (let y = 228; y <= 380; y += 46) {
-        sctx.beginPath();
-        sctx.moveTo(x, y - 13);
-        sctx.lineTo(x + 13, y);
-        sctx.lineTo(x, y + 13);
-        sctx.lineTo(x - 13, y);
-        sctx.closePath();
-        sctx.stroke();
-      }
-    }
-    sctx.restore();
-
-    // Lower Flipper Arena Spotlight Rays
-    sctx.save();
-    sctx.translate(214, 665);
-    for (let i = 0; i < 16; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 220, 0.25)' : 'rgba(130, 42, 74, 0.10)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 240, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
-
-    // Gold-Trimmed Ruby Ribbon across Mid-Playfield
-    sctx.save();
-    sctx.fillStyle = '#99123a';
+    sctx.strokeStyle = 'rgba(255, 236, 156, 0.32)';
+    sctx.lineWidth = 14;
     sctx.beginPath();
-    sctx.moveTo(20, 384);
-    sctx.quadraticCurveTo(214, 412, 408, 384);
-    sctx.lineTo(408, 404);
-    sctx.quadraticCurveTo(214, 432, 20, 404);
-    sctx.closePath();
-    sctx.fill();
-    sctx.strokeStyle = '#ffe285';
-    sctx.lineWidth = 1.6;
+    sctx.arc(214, 495, 165, Math.PI * 1.12, Math.PI * 1.88);
     sctx.stroke();
 
-    sctx.fillStyle = '#fff5c2';
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9;
-      const sx = 28 + t * 372;
-      const sy = 394 + Math.sin(t * Math.PI) * 14;
-      drawStarOn(sctx, sx, sy, 4, 5.5, 2.2);
-      sctx.fill();
-    }
+    sctx.strokeStyle = 'rgba(255, 92, 58, 0.42)';
+    sctx.lineWidth = 5;
+    sctx.beginPath();
+    sctx.arc(214, 495, 152, Math.PI * 1.15, Math.PI * 1.85);
+    sctx.stroke();
     sctx.restore();
 
-    // Center Flipper Aiming Chevron
+    // Retro 1974 Center Emblem & Bonus Arrow
     sctx.save();
-    sctx.fillStyle = 'rgba(125, 18, 56, 0.28)';
+    sctx.fillStyle = 'rgba(255, 240, 180, 0.16)';
     sctx.beginPath();
-    sctx.moveTo(214, 558);
-    sctx.lineTo(198, 588);
-    sctx.lineTo(230, 588);
-    sctx.closePath();
+    sctx.arc(214, 468, 56, 0, Math.PI * 2);
     sctx.fill();
+    sctx.strokeStyle = 'rgba(255, 218, 112, 0.45)';
+    sctx.lineWidth = 2;
+    sctx.stroke();
+
+    sctx.fillStyle = 'rgba(255, 244, 200, 0.78)';
+    sctx.font = 'bold 13px Oswald, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('SILVER COMET', 214, 464);
+    sctx.font = 'bold 9.5px Oswald, sans-serif';
+    sctx.fillStyle = 'rgba(255, 206, 86, 0.85)';
+    sctx.fillText('1974 • 5 BALLS', 214, 479);
+    sctx.restore();
+
+    // Painted Drop Target Arrow & Saucer Arrow
+    sctx.save();
+    sctx.fillStyle = 'rgba(255, 214, 92, 0.45)';
+    sctx.font = 'bold 9px Oswald, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('5,000 + EB', 102, 348);
+    sctx.fillText('SAUCER 1K', 332, 372);
     sctx.restore();
   }
 
@@ -152,19 +119,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
-    sctx.save();
-    sctx.strokeStyle = 'rgba(255, 224, 128, 0.45)';
-    sctx.lineWidth = 3;
-    for (let i = 0; i < 3; i++) {
-      const y = 62 + i * 24;
-      sctx.beginPath();
-      sctx.moveTo(94, y + 18);
-      sctx.lineTo(214, y);
-      sctx.lineTo(334, y + 18);
-      sctx.stroke();
-    }
-    sctx.restore();
-
     const bodyGrad = sctx.createLinearGradient(0, 185, 0, 690);
     bodyGrad.addColorStop(0, '#c7521e');
     bodyGrad.addColorStop(0.08, '#176652');
@@ -175,46 +129,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillRect(0, 185, g.PF_W, 520);
 
     sctx.save();
-    sctx.translate(214, 665);
-    for (let i = 0; i < 16; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 252, 224, 0.24)' : 'rgba(166, 84, 16, 0.10)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 240, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.save();
     sctx.fillStyle = '#9e1c1c';
     sctx.beginPath();
     sctx.moveTo(20, 384);
     sctx.quadraticCurveTo(214, 412, 408, 384);
     sctx.lineTo(408, 404);
     sctx.quadraticCurveTo(214, 432, 20, 404);
-    sctx.closePath();
-    sctx.fill();
-    sctx.strokeStyle = '#ffdf78';
-    sctx.lineWidth = 1.5;
-    sctx.stroke();
-
-    sctx.fillStyle = '#fff3b0';
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9;
-      const sx = 28 + t * 372;
-      const sy = 394 + Math.sin(t * Math.PI) * 14;
-      drawStarOn(sctx, sx, sy, 5, 5.0, 2.2);
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.save();
-    sctx.fillStyle = 'rgba(158, 28, 28, 0.28)';
-    sctx.beginPath();
-    sctx.moveTo(214, 558);
-    sctx.lineTo(198, 588);
-    sctx.lineTo(230, 588);
     sctx.closePath();
     sctx.fill();
     sctx.restore();
@@ -228,52 +148,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillStyle = skyGrad;
     sctx.fillRect(0, 0, g.PF_W, 205);
 
-    sctx.save();
-    sctx.translate(214, 150);
-    for (let i = 0; i < 20; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 130, 0.14)' : 'rgba(12, 20, 56, 0.18)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 260, (i * Math.PI) / 10, ((i + 1) * Math.PI) / 10);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.save();
-    sctx.fillStyle = '#ffe588';
-    sctx.beginPath();
-    sctx.arc(106, 62, 22, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.fillStyle = '#1b2d66';
-    sctx.beginPath();
-    sctx.arc(116, 56, 19, 0, Math.PI * 2);
-    sctx.fill();
-
-    const decoStars = [
-      [172, 42, 7], [248, 36, 9], [312, 58, 7], [202, 86, 6],
-      [340, 108, 6], [76, 114, 6], [274, 96, 5]
-    ];
-    for (const [sx, sy, sr] of decoStars) {
-      sctx.fillStyle = '#fff3b0';
-      drawStarOn(sctx, sx, sy, 5, sr, sr * 0.42);
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.fillStyle = '#8f1636';
-    sctx.beginPath();
-    sctx.moveTo(22, 194);
-    sctx.lineTo(22, 152);
-    sctx.quadraticCurveTo(118, 120, 214, 148);
-    sctx.quadraticCurveTo(310, 120, 410, 152);
-    sctx.lineTo(410, 194);
-    sctx.closePath();
-    sctx.fill();
-    sctx.strokeStyle = '#f5d27a';
-    sctx.lineWidth = 2.2;
-    sctx.stroke();
-
     const bodyGrad = sctx.createLinearGradient(0, 188, 0, 680);
     bodyGrad.addColorStop(0, '#c2364d');
     bodyGrad.addColorStop(0.10, '#2a468c');
@@ -282,62 +156,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     bodyGrad.addColorStop(1, '#f4cf6e');
     sctx.fillStyle = bodyGrad;
     sctx.fillRect(0, 188, g.PF_W, 500);
-
-    sctx.save();
-    sctx.strokeStyle = 'rgba(255, 232, 168, 0.14)';
-    sctx.lineWidth = 1.4;
-    for (let x = 36; x <= 390; x += 44) {
-      for (let y = 230; y <= 410; y += 44) {
-        sctx.beginPath();
-        sctx.moveTo(x, y - 14);
-        sctx.lineTo(x + 14, y);
-        sctx.lineTo(x, y + 14);
-        sctx.lineTo(x - 14, y);
-        sctx.closePath();
-        sctx.stroke();
-      }
-    }
-    sctx.restore();
-
-    sctx.save();
-    sctx.translate(214, 650);
-    for (let i = 0; i < 16; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 214, 0.22)' : 'rgba(184, 78, 22, 0.10)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 250, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.save();
-    sctx.fillStyle = '#8f1636';
-    sctx.beginPath();
-    sctx.moveTo(20, 424);
-    sctx.quadraticCurveTo(214, 456, 408, 424);
-    sctx.lineTo(408, 446);
-    sctx.quadraticCurveTo(214, 478, 20, 446);
-    sctx.closePath();
-    sctx.fill();
-    sctx.strokeStyle = '#f5d27a';
-    sctx.lineWidth = 1.4;
-    sctx.stroke();
-
-    sctx.fillStyle = '#ffe588';
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9;
-      const sx = 28 + t * 372;
-      const sy = 435 + Math.sin(t * Math.PI) * 16;
-      sctx.beginPath();
-      sctx.moveTo(sx, sy - 5.5);
-      sctx.lineTo(sx + 5.5, sy);
-      sctx.lineTo(sx, sy + 5.5);
-      sctx.lineTo(sx - 5.5, sy);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
   }
 
   function drawCarnivalArtwork(g) {
@@ -347,59 +165,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     skyGrad.addColorStop(1, '#f3df9e');
     sctx.fillStyle = skyGrad;
     sctx.fillRect(0, 0, g.PF_W, 200);
-
-    sctx.save();
-    sctx.translate(214, 152);
-    for (let i = 0; i < 18; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 245, 200, 0.16)' : 'rgba(15, 78, 98, 0.14)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 260, (i * Math.PI) / 9, ((i + 1) * Math.PI) / 9);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.fillStyle = 'rgba(255, 252, 240, 0.88)';
-    const drawCloud = (cx, cy, sc) => {
-      sctx.beginPath();
-      sctx.arc(cx - 18 * sc, cy, 16 * sc, 0, Math.PI * 2);
-      sctx.arc(cx, cy - 8 * sc, 20 * sc, 0, Math.PI * 2);
-      sctx.arc(cx + 20 * sc, cy, 16 * sc, 0, Math.PI * 2);
-      sctx.fill();
-    };
-    drawCloud(132, 46, 1.0);
-    drawCloud(308, 42, 0.95);
-
-    const pennantColors = ['#eb3428', '#ffcf33', '#38c8ff', '#57d66b', '#ff69b4', '#ffcf33', '#eb3428', '#38c8ff', '#57d66b', '#ff69b4', '#eb3428', '#ffcf33'];
-    for (let i = 0; i < pennantColors.length; i++) {
-      const px = 48 + i * 28;
-      const py = 92 + Math.sin((i / (pennantColors.length - 1)) * Math.PI) * 20;
-      sctx.fillStyle = pennantColors[i];
-      sctx.beginPath();
-      sctx.moveTo(px - 10, py);
-      sctx.lineTo(px + 10, py);
-      sctx.lineTo(px, py + 17);
-      sctx.closePath();
-      sctx.fill();
-    }
-
-    sctx.fillStyle = '#c42620';
-    sctx.beginPath();
-    sctx.moveTo(22, 190);
-    sctx.lineTo(22, 164);
-    sctx.lineTo(84, 144);
-    sctx.lineTo(138, 156);
-    sctx.lineTo(214, 124);
-    sctx.lineTo(290, 156);
-    sctx.lineTo(346, 142);
-    sctx.lineTo(410, 164);
-    sctx.lineTo(410, 190);
-    sctx.closePath();
-    sctx.fill();
-    sctx.strokeStyle = '#fbe8b5';
-    sctx.lineWidth = 2;
-    sctx.stroke();
 
     const bodyGrad = sctx.createLinearGradient(0, 185, 0, 680);
     bodyGrad.addColorStop(0, '#e35b4c');
@@ -411,18 +176,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillRect(0, 185, g.PF_W, 500);
 
     sctx.save();
-    sctx.translate(214, 650);
-    for (let i = 0; i < 16; i++) {
-      sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 210, 0.22)' : 'rgba(214, 145, 16, 0.08)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.arc(0, 0, 250, Math.PI + (i * Math.PI) / 16, Math.PI + ((i + 1) * Math.PI) / 16);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.restore();
-
-    sctx.save();
     sctx.fillStyle = '#1b3f82';
     sctx.beginPath();
     sctx.moveTo(20, 424);
@@ -431,24 +184,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.quadraticCurveTo(214, 478, 20, 446);
     sctx.closePath();
     sctx.fill();
-
-    sctx.fillStyle = '#ffffff';
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9;
-      const sx = 28 + t * 372;
-      const sy = 435 + Math.sin(t * Math.PI) * 16;
-      drawStarOn(sctx, sx, sy, 5, 5.2, 2.3);
-      sctx.fill();
-    }
     sctx.restore();
-
-    sctx.fillStyle = 'rgba(20, 62, 58, 0.22)';
-    sctx.font = 'bold 20px Georgia, serif';
-    sctx.fillText('♫', 155, 260);
-    sctx.fillText('♪', 268, 262);
-    sctx.fillStyle = 'rgba(130, 82, 12, 0.22)';
-    sctx.fillText('♪', 102, 548);
-    sctx.fillText('♫', 322, 548);
   }
 
   function buildStaticCache() {
@@ -485,8 +221,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
       sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
-    } else if (table.artStyle === 'vegas') {
-      drawVegasArtwork(g);
+    } else if (table.artStyle === 'pinball70s') {
+      drawPinball70sArtwork(g);
     } else if (table.artStyle === 'arcade') {
       drawArcadeArtwork(g);
     } else if (table.artStyle === 'starlight') {
@@ -496,6 +232,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     sctx.restore();
 
+    // Outer wood & brass cabinet rails
     sctx.save();
     sctx.strokeStyle = '#5c3114';
     sctx.lineWidth = 22;
@@ -516,6 +253,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.stroke();
     sctx.restore();
 
+    // Chrome wire guides
     sctx.save();
     sctx.strokeStyle = '#eef2f6';
     sctx.lineWidth = 4.2;
@@ -533,26 +271,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.fillStyle = '#e3b859';
     sctx.fillRect(g.LANE_X - 1, g.GATE_PIVOT_Y, 2, g.PF_H - g.GATE_PIVOT_Y);
 
-    sctx.save();
-    sctx.translate(374, 608);
-    sctx.rotate(-0.16);
-    const ballyGrad = sctx.createRadialGradient(-4, -4, 2, 0, 0, 22);
-    ballyGrad.addColorStop(0, '#ff594d');
-    ballyGrad.addColorStop(1, '#9c120c');
-    sctx.fillStyle = ballyGrad;
-    sctx.beginPath();
-    sctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.strokeStyle = '#f2cf78';
-    sctx.lineWidth = 1.2;
-    sctx.stroke();
-    sctx.fillStyle = '#fff5d6';
-    sctx.font = 'italic bold 10px Playfair Display, Georgia, serif';
-    sctx.textAlign = 'center';
-    sctx.textBaseline = 'middle';
-    sctx.fillText('Bally', 0, 0.5);
-    sctx.restore();
-
+    // Holes (1-25 Bingo Holes, BALL RETURN, or OUTHOLE)
     for (const h of physics.holes) {
       sctx.save();
       sctx.fillStyle = '#f3d47d';
@@ -597,7 +316,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       sctx.restore();
     }
 
+    // Deflection Posts (skip upper-left stopper since it is drawn dynamically with tension screw)
     for (const p of physics.posts) {
+      if (p.x < 50 && p.y < 200) continue;
       sctx.save();
       sctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       sctx.beginPath();
@@ -679,7 +400,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.save();
     ctx.translate(fl.x, fl.y);
     ctx.rotate(fl.angle);
-
     const len = fl.length;
     const r0 = 8.4;
     const r1 = 4.6;
@@ -718,7 +438,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#3b444d';
     ctx.lineWidth = 1;
     ctx.stroke();
-
     ctx.restore();
   }
 
@@ -757,14 +476,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.stroke();
     }
 
-    if (topExtra > STATIC_TOP_PAD) {
-      const topShade = ctx.createLinearGradient(0, fullTop, 0, -STATIC_TOP_PAD);
-      topShade.addColorStop(0, 'rgba(62, 30, 8, 0.26)');
-      topShade.addColorStop(1, 'rgba(62, 30, 8, 0)');
-      ctx.fillStyle = topShade;
-      ctx.fillRect(fullLeft, fullTop, fullRight - fullLeft, -STATIC_TOP_PAD - fullTop);
-    }
-
     if (bottomExtra > 1) {
       ctx.strokeStyle = '#5c3114';
       ctx.lineWidth = 22;
@@ -792,7 +503,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Cylindrical Upper-Left Rubber Stopper with Wide-Head Screw & Washer
+    // Cylindrical Upper-Left Rubber Stopper at (43, 148)
     ctx.save();
     const stopperX = 43;
     const stopperY = 148;
@@ -816,12 +527,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 255, 220, 0.55)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(stopperX, stopperY, stopperR * 0.78, 0, Math.PI * 2);
-    ctx.stroke();
-
     ctx.fillStyle = '#d4dce3';
     ctx.beginPath();
     ctx.arc(stopperX, stopperY, 5.6, 0, Math.PI * 2);
@@ -843,6 +548,136 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.restore();
     ctx.restore();
 
+    // 1970s EM Pinball Elements: Top A-B-C Rollover Lanes
+    for (const rl of physics.rolloverLanes) {
+      const lit = !state.tilted && state.abcLit && state.abcLit[rl.id];
+      ctx.save();
+      ctx.fillStyle = lit ? '#ffe66d' : 'rgba(20, 12, 48, 0.78)';
+      ctx.beginPath();
+      ctx.arc(rl.x, rl.y, rl.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = lit ? '#ffffff' : '#c99c45';
+      ctx.stroke();
+      ctx.fillStyle = lit ? '#2b1002' : '#f2cf78';
+      ctx.font = 'bold 13px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(rl.label, rl.x, rl.y + 0.5);
+      ctx.restore();
+    }
+
+    // 1970s EM Pinball Elements: 3 Pop Bumpers
+    for (const pb of physics.popBumpers) {
+      const r = pb.r + pb.flash * 3.0;
+      ctx.save();
+      if (pb.flash > 0.05) {
+        ctx.fillStyle = 'rgba(255, 240, 150, 0.45)';
+        ctx.beginPath();
+        ctx.arc(pb.x, pb.y, r + 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.beginPath();
+      ctx.arc(pb.x + 2, pb.y + 3, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8f0d8';
+      ctx.beginPath();
+      ctx.arc(pb.x, pb.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b1e0a';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.fillStyle = pb.flash > 0.2 ? '#ffffff' : pb.color;
+      ctx.beginPath();
+      ctx.arc(pb.x, pb.y, r * 0.76, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pb.cap;
+      ctx.beginPath();
+      ctx.arc(pb.x, pb.y, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#241105';
+      ctx.font = 'bold 9px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('100', pb.x, pb.y + 0.5);
+      ctx.restore();
+    }
+
+    // 1970s EM Pinball Elements: 5-Bank Drop Targets
+    for (const dtItem of physics.dropTargets) {
+      ctx.save();
+      if (dtItem.down) {
+        ctx.fillStyle = 'rgba(10, 8, 20, 0.75)';
+        ctx.strokeStyle = '#6b5e8f';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(dtItem.x - 5, dtItem.y - 10, 10, 20, 3);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = dtItem.flash > 0.1 ? '#ffffff' : '#ffdf5c';
+        ctx.strokeStyle = '#8f1d14';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(dtItem.x - 7, dtItem.y - 11, 14, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#8f1d14';
+        ctx.font = 'bold 10px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(dtItem.id + 1), dtItem.x, dtItem.y + 0.5);
+      }
+      ctx.restore();
+    }
+
+    // 1970s EM Pinball Elements: Kickout Saucer
+    const saucer = physics.getSaucer ? physics.getSaucer() : null;
+    if (saucer) {
+      ctx.save();
+      if (saucer.flash > 0.05 || saucer.holdTimer > 0) {
+        ctx.fillStyle = 'rgba(255, 224, 102, 0.48)';
+        ctx.beginPath();
+        ctx.arc(saucer.x, saucer.y, saucer.r + 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#e5bd62';
+      ctx.beginPath();
+      ctx.arc(saucer.x, saucer.y, saucer.r + 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#120b1f';
+      ctx.beginPath();
+      ctx.arc(saucer.x, saucer.y, saucer.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffdf78';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1970s EM Pinball Elements: Left & Right Triangular Slingshots
+    for (const sl of physics.slingshots) {
+      ctx.save();
+      ctx.fillStyle = sl.flash > 0.1 ? '#fff2a6' : '#c92a22';
+      ctx.strokeStyle = '#f8f0d8';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sl.ax, sl.ay);
+      ctx.lineTo(sl.bx, sl.by);
+      ctx.lineTo(sl.cx, sl.cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Apron Rule Cards
     for (const card of physics.apronCards) {
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -862,21 +697,22 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = card.accent;
-      ctx.font = 'bold 9.5px Oswald, sans-serif';
-      ctx.fillText(card.title, card.x + card.w / 2, card.y + 15);
+      ctx.font = 'bold 9.2px Oswald, sans-serif';
+      ctx.fillText(card.title, card.x + card.w / 2, card.y + 14);
 
       ctx.fillStyle = '#332417';
-      ctx.font = '600 7.6px Inter, sans-serif';
+      ctx.font = '600 7.4px Inter, sans-serif';
       card.lines.forEach((line, idx) => {
-        ctx.fillText(line, card.x + card.w / 2, card.y + 28 + idx * 10.2);
+        ctx.fillText(line, card.x + card.w / 2, card.y + 26 + idx * 9.8);
       });
 
       ctx.fillStyle = card.accent;
-      ctx.font = 'bold 7.5px Oswald, sans-serif';
-      ctx.fillText(card.cta, card.x + card.w / 2, card.y + card.h - 6);
+      ctx.font = 'bold 7.2px Oswald, sans-serif';
+      ctx.fillText(card.cta, card.x + card.w / 2, card.y + card.h - 5);
       ctx.restore();
     }
 
+    // One-Way Spring Gate
     ctx.save();
     ctx.translate(g.LANE_X, g.GATE_PIVOT_Y);
     ctx.fillStyle = '#d4a64a';
@@ -902,6 +738,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.restore();
 
+    // Star Rollover Targets (Bingo tables)
     for (const st of physics.starTargets) {
       const isLit = !state.tilted && ((st.id === 'spot25' && state.spot25Lit) || (st.id === 'spot10' && state.spot10Lit));
       ctx.save();
@@ -934,10 +771,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    for (const fl of physics.flippers) {
-      drawFlipper(fl);
-    }
+    // Mechanical Flippers
+    for (const fl of physics.flippers) drawFlipper(fl);
 
+    // Settled Balls (Bingo tables)
     for (const sb of physics.settledBalls) {
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
@@ -970,6 +807,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
     }
 
+    // Calibrated Skill-Shot Plunger
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
     const gaugeTop = g.PF_H - 84;
@@ -1061,9 +899,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        state.heldBall
-          ? 'HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR PLAYFIELD FOR LIVE ROLL)'
-          : 'GLASS OFF — CLICK PLAYFIELD FOR LIVE ROLL OR CLICK ANY HOLE',
+        table.mode === 'pinball'
+          ? 'GLASS OFF — CLICK ANYWHERE ON PLAYFIELD TO DROP A LIVE TEST BALL'
+          : (state.heldBall
+              ? 'HOLDING BALL — CLICK EMPTY HOLE TO DROP (OR PLAYFIELD FOR LIVE ROLL)'
+              : 'GLASS OFF — CLICK PLAYFIELD FOR LIVE ROLL OR CLICK ANY HOLE'),
         214,
         21
       );

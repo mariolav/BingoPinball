@@ -15,6 +15,138 @@ const canvas = document.getElementById('playfieldCanvas');
 const wrapper = document.getElementById('playfieldWrapper');
 
 let backglass = null;
+let bonusTimer = null;
+
+function addPinballScore(pts) {
+  if (state.tilted) return;
+  state.pinballScore = Math.min(99999, state.pinballScore + pts);
+  if (state.pinballScore > state.highScore) {
+    state.highScore = state.pinballScore;
+    try {
+      localStorage.setItem('silverCometHighScore', String(state.highScore));
+    } catch (_) {}
+  }
+}
+
+function advancePinballBonus(steps = 1) {
+  state.pinballBonus = Math.min(10, state.pinballBonus + steps);
+}
+
+function handlePinballEvent(ev) {
+  if (state.tilted || activeTable.mode !== 'pinball') return;
+
+  if (ev.type === 'bumper') {
+    addPinballScore(ev.points);
+    backglass.setStatus(`POP BUMPER! +${ev.points} PTS — SCORE: ${state.pinballScore.toLocaleString()}`);
+  } else if (ev.type === 'slingshot') {
+    addPinballScore(ev.points);
+  } else if (ev.type === 'rollover') {
+    addPinballScore(ev.points);
+    state.abcLit[ev.id] = true;
+    advancePinballBonus(1);
+    if (state.abcLit.A && state.abcLit.B && state.abcLit.C) {
+      addPinballScore(2000);
+      const nextMult = state.bonusMultiplier === 1 ? 2 : (state.bonusMultiplier === 2 ? 3 : 5);
+      state.bonusMultiplier = nextMult;
+      state.abcLit = { A: false, B: false, C: false };
+      audio.playWinChime();
+      backglass.setStatus(`A-B-C COMPLETE! +2,000 PTS & BONUS MULTIPLIER NOW ${nextMult}X!`);
+    } else {
+      backglass.setStatus(`LANE ${ev.id} LIT! +500 PTS & +1,000 BONUS!`);
+    }
+  } else if (ev.type === 'dropTarget') {
+    addPinballScore(ev.points);
+    state.dropTargetsDown[ev.id] = true;
+    if (state.dropTargetsDown.every(Boolean)) {
+      addPinballScore(5000);
+      advancePinballBonus(2);
+      state.shootAgain = true;
+      audio.playWinChime();
+      backglass.setStatus('5-BANK CLEARED! +5,000 PTS, +2K BONUS & SAME PLAYER SHOOTS AGAIN!');
+      setTimeout(() => {
+        if (activeTable.mode === 'pinball') {
+          physics.resetDropTargets();
+          backglass.updateUI();
+        }
+      }, 950);
+    } else {
+      backglass.setStatus(`DROP TARGET #${ev.id + 1} DOWN! +500 PTS`);
+    }
+  } else if (ev.type === 'saucer') {
+    addPinballScore(ev.points);
+    advancePinballBonus(1);
+    backglass.setStatus(`SAUCER HIT! +1,000 PTS & BONUS NOW ${state.pinballBonus * 1000}!`);
+  }
+
+  backglass.updateUI();
+}
+
+function finishPinballDrain() {
+  if (bonusTimer) {
+    clearInterval(bonusTimer);
+    bonusTimer = null;
+  }
+
+  const serveNextOrEnd = () => {
+    state.countingBonus = false;
+    state.pinballBonus = 1;
+    state.bonusMultiplier = 1;
+
+    if (state.shootAgain && !state.tilted) {
+      state.shootAgain = false;
+      state.ballsRemaining += 1;
+      backglass.setStatus('SAME PLAYER SHOOTS AGAIN! FREE BALL SERVED!');
+      backglass.updateUI();
+      setTimeout(() => {
+        physics.spawnBallInLane();
+        backglass.updateUI();
+      }, 450);
+      return;
+    }
+
+    if (state.ballsRemaining > 0 && !state.tilted) {
+      backglass.setStatus(`BALL ${6 - state.ballsRemaining} UP — PULL & LAUNCH!`);
+      backglass.updateUI();
+      setTimeout(() => {
+        physics.spawnBallInLane();
+        backglass.updateUI();
+      }, 450);
+    } else {
+      state.phase = 'EXTRA_OR_COLLECT';
+      backglass.setStatus(
+        state.tilted
+          ? 'GAME OVER (TILT). PRESS NEW GAME (1 CR) TO PLAY AGAIN.'
+          : `GAME OVER! FINAL SCORE: ${state.pinballScore.toLocaleString()} — PRESS NEW GAME (1 CR)!`
+      );
+      backglass.updateUI();
+    }
+  };
+
+  if (state.tilted || state.pinballBonus <= 0) {
+    serveNextOrEnd();
+    return;
+  }
+
+  // End-of-Ball mechanical bonus countdown with chimes
+  state.countingBonus = true;
+  let ticksLeft = state.pinballBonus * state.bonusMultiplier;
+  let stepIdx = 0;
+  backglass.setStatus(`BONUS COUNTDOWN: ${(ticksLeft * 1000).toLocaleString()} PTS!`);
+  backglass.updateUI();
+
+  bonusTimer = setInterval(() => {
+    if (ticksLeft <= 0) {
+      clearInterval(bonusTimer);
+      bonusTimer = null;
+      serveNextOrEnd();
+      return;
+    }
+    ticksLeft--;
+    addPinballScore(1000);
+    if (audio.playBonusTick) audio.playBonusTick(stepIdx++);
+    backglass.updateUI();
+  }, 150);
+}
 
 const physics = createPhysicsEngine({
   state,
@@ -22,6 +154,7 @@ const physics = createPhysicsEngine({
   onBeforeLaunch: () => backglass.flushPendingBetFlash(),
   onUiUpdate: () => backglass.updateUI(),
   onStatus: (msg) => backglass.setStatus(msg),
+  onPinballEvent: handlePinballEvent,
   onStarHit: (st) => {
     if (!state.litNumbers.has(st.num)) {
       state.litNumbers.add(st.num);
@@ -33,7 +166,12 @@ const physics = createPhysicsEngine({
     }
   },
   onBallDrop: (hole) => {
-    // Classic BALL RETURN (free re-shoot)
+    if (activeTable.mode === 'pinball') {
+      audio.playRelayClick(0.75);
+      finishPinballDrain();
+      return;
+    }
+
     if (hole.isReturn) {
       audio.playStarSpot();
       state.ballsRemaining += 1;
@@ -47,10 +185,9 @@ const physics = createPhysicsEngine({
       return;
     }
 
-    // Flipper Table OUTHOLE (ball drained between flippers without lighting a number)
     if (hole.isOuthole) {
       audio.playRelayClick(0.7);
-      if (state.ballsRemaining > 0) {
+      if (state.ballsRemaining > 0 && !state.tilted) {
         backglass.setStatus(`OUTHOLE DRAIN! ${state.ballsRemaining} BALL${state.ballsRemaining === 1 ? '' : 'S'} LEFT — KEEP FLIPPING!`);
         backglass.updateUI();
         setTimeout(() => {
@@ -72,7 +209,6 @@ const physics = createPhysicsEngine({
       return;
     }
 
-    // Regular 1-25 Numbered Hole
     audio.playHoleDrop();
     if (!state.tilted) {
       state.litNumbers.add(hole.num);
@@ -80,7 +216,7 @@ const physics = createPhysicsEngine({
       evaluateWins(state, activeTable);
     }
 
-    if (state.ballsRemaining > 0) {
+    if (state.ballsRemaining > 0 && !state.tilted) {
       backglass.setStatus(`BALL IN #${hole.num}! ${state.ballsRemaining} BALL${state.ballsRemaining === 1 ? '' : 'S'} LEFT.`);
       backglass.updateUI();
       setTimeout(() => {
@@ -105,7 +241,12 @@ const physics = createPhysicsEngine({
 const renderer = createPlayfieldRenderer(canvas, wrapper, state, physics);
 
 function startNewGame(spendCredit = true) {
+  if (bonusTimer) {
+    clearInterval(bonusTimer);
+    bonusTimer = null;
+  }
   backglass.flushPendingBetFlash();
+
   if (spendCredit && !state.freePlay) {
     if (state.credits < 1) {
       backglass.setStatus('NO CREDITS! PRESS +10 CREDITS TO PLAY.');
@@ -117,7 +258,7 @@ function startNewGame(spendCredit = true) {
   }
 
   state.gamesPlayed += 1;
-  state.ballsRemaining = 5;
+  state.ballsRemaining = activeTable.features?.ballsPerGame || 5;
   state.ballsShot = 0;
   state.extraBallsAwarded = 0;
   state.extraBallAttempts = 0;
@@ -130,18 +271,38 @@ function startNewGame(spendCredit = true) {
   state.winCells.clear();
   state.currentWin = 0;
   state.heldBall = false;
-  state.phase = 'BETTING';
+  state.phase = activeTable.mode === 'pinball' ? 'PLAYING' : 'BETTING';
   state.tilted = false;
   state.tiltMeter = 0;
 
+  // Reset Pinball state
+  state.pinballScore = 0;
+  state.pinballBonus = 1;
+  state.bonusMultiplier = 1;
+  state.abcLit = { A: false, B: false, C: false };
+  state.dropTargetsDown = [false, false, false, false, false];
+  state.shootAgain = false;
+  state.countingBonus = false;
+
+  if (physics.settledBalls.length > 0) {
+    physics.triggerBallRelease();
+  }
   physics.resetBalls();
-  generateBingoCard(state, activeTable);
+
+  if (activeTable.mode !== 'pinball') {
+    generateBingoCard(state, activeTable);
+  }
   physics.spawnBallInLane();
   audio.playRelayClick(0.95);
-  const feat = activeTable.features?.flippers
-    ? 'FLIPPER BINGO (Z & / OR FLIP BUTTONS)'
-    : (activeTable.features?.magicSquares ? 'MAGIC SQUARES' : 'MAGIC LINES');
-  backglass.setStatus(`NEW GAME! ${feat} — BET / ADVANCE (1 CR) OR SHOOT!`);
+
+  if (activeTable.mode === 'pinball') {
+    backglass.setStatus('SILVER COMET (1974) — 5 BALLS! SHOOT A-B-C LANES, POP BUMPERS & DROP TARGETS!');
+  } else {
+    const feat = activeTable.features?.flippers
+      ? 'FLIPPER BINGO (Z & / OR FLIP BUTTONS)'
+      : (activeTable.features?.magicSquares ? 'MAGIC SQUARES' : 'MAGIC LINES');
+    backglass.setStatus(`NEW GAME! ${feat} — BET / ADVANCE (1 CR) OR SHOOT!`);
+  }
   backglass.updateUI();
 }
 
@@ -167,7 +328,11 @@ function handleToggleTestMode() {
   state.heldBall = false;
   audio.playRelayClick(state.testMode ? 1.25 : 0.9);
   if (state.testMode) {
-    backglass.setStatus('GLASS OFF (TEST MODE): CLICK EMPTY HOLE TO DROP BALL, OR OCCUPIED HOLE TO PICK UP & MOVE!');
+    backglass.setStatus(
+      activeTable.mode === 'pinball'
+        ? 'GLASS OFF (TEST MODE): CLICK ANYWHERE ON PLAYFIELD TO DROP A LIVE STEEL BALL!'
+        : 'GLASS OFF (TEST MODE): CLICK PLAYFIELD FOR LIVE ROLL OR CLICK ANY HOLE!'
+    );
   } else {
     backglass.setStatus('GLASS BACK ON — NORMAL PLAY RESUMED.');
   }

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=1.6.4" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=2.0.0" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -106,7 +106,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v1.6.4
+              v2.0.0
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -117,7 +117,7 @@
             </div>
           </div>
 
-          <div class="bingo-frame rounded-xl p-1.5 sm:p-2">
+          <div id="bingoFrameBox" class="bingo-frame rounded-xl p-1.5 sm:p-2">
             <!-- Header for Magic Lines -->
             <div id="magicLinesHeader" class="grid grid-cols-5 gap-1.5 mb-1 text-center font-oswald text-[10px] sm:text-[11px] font-bold tracking-wider">
               <div class="flex flex-col items-center">
@@ -152,7 +152,7 @@
         </div>
 
         <!-- 3. FEATURE ROW -->
-        <div class="w-full grid grid-cols-12 gap-1.5 sm:gap-2 mt-2 min-h-[104px] sm:min-h-[114px]">
+        <div id="bingoFeatureRow" class="w-full grid grid-cols-12 gap-1.5 sm:gap-2 mt-2 min-h-[104px] sm:min-h-[114px]">
           <div class="col-span-4 rounded-lg bg-teal-950/75 border border-amber-400/75 p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-inner">
             <div id="lampMagicLines" class="lamp-box rounded px-1.5 py-1.5 text-center font-oswald font-bold text-xs sm:text-sm tracking-wider">
               MAGIC LINES
@@ -207,11 +207,87 @@
         </div>
 
         <!-- 4. EXTRA BALLS STRIP -->
-        <div class="w-full mt-1.5 rounded-lg bg-red-950/85 border border-amber-400/80 p-1 grid grid-cols-3 gap-1.5 shadow">
+        <div id="bingoExtraStrip" class="w-full mt-1.5 rounded-lg bg-red-950/85 border border-amber-400/80 p-1 grid grid-cols-3 gap-1.5 shadow">
           <div id="lampExtra1" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">1ST EXTRA BALL</div>
           <div id="lampExtra2" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">2ND EXTRA BALL</div>
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
+
+        <!-- 1970s EM PINBALL SCORE GLASS VIEW (Auto-shown on mode: 'pinball' tables) -->
+        <div id="pinballBackglassView" class="hidden w-full flex-col items-center gap-2.5 mt-1">
+          <!-- 5-Digit Mechanical Rolling Score Reels -->
+          <div class="w-full rounded-xl bg-black/45 border-2 border-amber-400/80 p-3 flex flex-col items-center shadow-inner">
+            <div class="flex items-center justify-between w-full px-1 mb-1.5">
+              <span class="font-oswald text-xs tracking-widest text-amber-300 font-bold">PLAYER 1 SCORE</span>
+              <span class="font-mono-retro text-xs text-purple-200">HIGH: <strong id="pinballHighScore" class="text-amber-300">00000</strong></span>
+            </div>
+            <div class="score-reel-bezel">
+              <div class="score-reel-window" id="scoreReels">
+                <div class="score-reel-wheel"><div class="score-reel-strip" id="scoreReel0"></div></div>
+                <div class="score-reel-wheel"><div class="score-reel-strip" id="scoreReel1"></div></div>
+                <div class="score-reel-wheel"><div class="score-reel-strip" id="scoreReel2"></div></div>
+                <div class="score-reel-wheel"><div class="score-reel-strip" id="scoreReel3"></div></div>
+                <div class="score-reel-wheel"><div class="score-reel-strip" id="scoreReel4"></div></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 w-full mt-2.5">
+              <div id="lampShootAgain" class="lamp-box rounded py-1 text-center font-oswald font-bold text-xs tracking-wider">
+                SAME PLAYER SHOOTS AGAIN
+              </div>
+              <div id="lampBonusReady" class="lamp-box rounded py-1 text-center font-oswald font-bold text-xs tracking-wider">
+                BONUS: <span id="pinballBonusText">1,000 × 1X</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Lanes (A-B-C) & 5-Bank Drop Targets Status -->
+          <div class="w-full grid grid-cols-12 gap-2">
+            <div class="col-span-5 rounded-lg bg-indigo-950/80 border border-amber-400/70 p-2 flex flex-col gap-1.5">
+              <div class="text-center font-oswald text-[10px] tracking-widest text-amber-200">TOP LANES (ADVANCE X)</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div id="lampLaneA" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-sm">A</div>
+                <div id="lampLaneB" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-sm">B</div>
+                <div id="lampLaneC" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-sm">C</div>
+              </div>
+            </div>
+
+            <div class="col-span-7 rounded-lg bg-indigo-950/80 border border-amber-400/70 p-2 flex flex-col gap-1.5">
+              <div class="text-center font-oswald text-[10px] tracking-widest text-amber-200">5-BANK DROP TARGETS (5,000 + EB)</div>
+              <div class="grid grid-cols-5 gap-1">
+                <div id="lampDrop0" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-xs">1</div>
+                <div id="lampDrop1" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-xs">2</div>
+                <div id="lampDrop2" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-xs">3</div>
+                <div id="lampDrop3" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-xs">4</div>
+                <div id="lampDrop4" class="lamp-box rounded py-1.5 text-center font-oswald font-bold text-xs">5</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- End-of-Ball Bonus Ladder & Multipliers -->
+          <div class="w-full rounded-lg bg-indigo-950/80 border border-amber-400/75 p-2 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="font-oswald text-[10px] tracking-widest text-amber-200">END-OF-BALL BONUS LADDER</span>
+              <div class="flex gap-1">
+                <span id="lampMult2x" class="lamp-box rounded px-2 py-0.5 font-oswald font-bold text-[10px]">2X</span>
+                <span id="lampMult3x" class="lamp-box rounded px-2 py-0.5 font-oswald font-bold text-[10px]">3X</span>
+                <span id="lampMult5x" class="lamp-box rounded px-2 py-0.5 font-oswald font-bold text-[10px]">5X</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              <div id="bonusStep1" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">1K</div>
+              <div id="bonusStep2" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">2K</div>
+              <div id="bonusStep3" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">3K</div>
+              <div id="bonusStep4" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">4K</div>
+              <div id="bonusStep5" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">5K</div>
+              <div id="bonusStep6" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">6K</div>
+              <div id="bonusStep7" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">7K</div>
+              <div id="bonusStep8" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">8K</div>
+              <div id="bonusStep9" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">9K</div>
+              <div id="bonusStep10" class="pinball-bonus-pill rounded py-1 text-center font-oswald font-bold text-[11px]">10K</div>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <div class="flex-1 min-h-[6px]"></div>
@@ -464,6 +540,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=1.6.4"></script>
+  <script type="module" src="./js/main.js?v=2.0.0"></script>
 </body>
 </html>
