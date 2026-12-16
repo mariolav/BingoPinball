@@ -319,6 +319,34 @@ export function createTableEditor({
     let label = 'MOVE / SELECT';
     let sub = 'ACTIVE TOOL';
 
+    // Multi-Select Same-Size Mode (works identically to Align: click any 2+ items)
+    if (sizeMode) {
+      const hit = hitTest(pt);
+      if (!hit || hit.kind === 'bgBottom') return true;
+      const norm = {
+        kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
+        index: hit.index
+      };
+      const existingIdx = sizeSelection.findIndex(s => s.kind === norm.kind && s.index === norm.index);
+      if (existingIdx >= 0) {
+        sizeSelection.splice(existingIdx, 1);
+        audio.playRelayClick(0.9);
+      } else {
+        sizeSelection.push(norm);
+        audio.playRelayClick(1.25);
+      }
+      updateSizeBarUI();
+      const summary = sizeSelection
+        .map((ref, idx) => `#${idx + 1}:${Math.round(getItemSizeMetric(ref) || 0)}px`)
+        .join(' ');
+      backglass.setStatus(
+        sizeSelection.length > 0
+          ? `📏 =SIZE (${sizeSelection.length} SEL): ${summary} — CLICK MORE ITEMS OR PRESS ✓ OK!`
+          : '📏 =SIZE: CLICK 2+ ITEMS ON THE TABLE, THEN PRESS ✓ OK!'
+      );
+      return true;
+    }
+
     if (alignMode) {
       mode = 'align';
       label = `ALIGN (${alignDir.toUpperCase()})`;
@@ -1077,477 +1105,43 @@ export function createTableEditor({
     const g = getGeom();
     if (!g) return false;
 
-    // Multi-Select Alignment Mode: click items to toggle them in alignSelection[]
-    if (alignMode) {
-      const hit = hitTest(pt);
-      if (!hit) return true;
-      // Normalize wallEnd -> wallLine and slingCorner -> slingBody for alignment
-      const norm = {
-        kind: hit.kind === 'wallEnd' ? 'wallLine' : (hit.kind === 'slingCorner' ? 'slingBody' : hit.kind),
-        index: hit.index
-      };
-      const existingIdx = alignSelection.findIndex(s => s.kind === norm.kind && s.index === norm.index);
-      if (existingIdx >= 0) {
-        alignSelection.splice(existingIdx, 1);
-        audio.playRelayClick(0.9);
-      } else {
-        alignSelection.push(norm);
-        audio.playRelayClick(1.25);
-      }
-      updateAlignBarUI();
-      return true;
-    }
-
-    // Hold-to-Test & Release-to-Drop Steel Ball
-    if (activeTool === 'dropBall') {
-      holdingTestBall = true;
-      if (physics.holdTestBallAt) {
-        physics.holdTestBallAt(pt.x, pt.y);
-      } else if (physics.dropLiveTestBallAt) {
-        physics.dropLiveTestBallAt(pt.x, pt.y);
-      }
-      return true;
-    }
-
-    if (activeTool === 'addRedPin' || activeTool === 'addYellowPin') {
-      const c = clampPlayfield(pt.x, pt.y);
-      if (!g.posts) g.posts = [];
-      g.posts.push({
-        x: c.x,
-        y: c.y,
-        r: activeTool === 'addRedPin' ? 7.8 : 5.6,
-        color: activeTool === 'addRedPin' ? 'red' : 'yellow',
-        points: 10,
-        litPoints: 100,
-        lit: false,
-        label: ''
-      });
-      selected = { kind: 'post', index: g.posts.length - 1 };
-      audio.playRelayClick(1.2);
-      syncLiveTable();
-      backglass.setStatus(`ADDED ${activeTool === 'addRedPin' ? 'RED' : 'YELLOW'} PIN AT (${c.x}, ${c.y}).`);
-      return true;
-    }
-
-    if (activeTool === 'addPop') {
-      const c = clampPlayfield(pt.x, pt.y);
-      if (!g.popBumpers) g.popBumpers = [];
-      g.popBumpers.push({
-        id: `pb_${Date.now()}`,
-        x: c.x,
-        y: c.y,
-        r: 20,
-        color: '#e62e24',
-        cap: '#fff5c2',
-        points: 100,
-        litPoints: 1000,
-        lit: false,
-        label: ''
-      });
-      selected = { kind: 'popBumper', index: g.popBumpers.length - 1 };
-      audio.playRelayClick(1.3);
-      syncLiveTable();
-      backglass.setStatus(`ADDED POP BUMPER AT (${c.x}, ${c.y}).`);
-      return true;
-    }
-
-    if (activeTool === 'addDropTarget') {
-      if (!g.dropTargets) g.dropTargets = [];
-      if (g.dropTargets.length >= MAX_DROP_TARGETS) {
-        audio.playRelayClick(0.7);
-        backglass.setStatus(`MAX ${MAX_DROP_TARGETS} DROP TARGETS REACHED (FITS BACKGLASS LAMPS 1–8)!`);
-        return true;
-      }
-      const c = clampPlayfield(pt.x, pt.y);
-      g.dropTargets.push({
-        id: g.dropTargets.length,
-        bank: c.x < 214 ? 'left' : 'right',
-        x: c.x,
-        y: c.y,
-        r: 9.8,
-        points: 500,
-        litPoints: 1000,
-        lit: false,
-        label: ''
-      });
-      renumberDropTargets(g);
-      selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
-      audio.playRelayClick(1.25);
-      syncLiveTable();
-      backglass.setStatus(`ADDED DROP TARGET #${g.dropTargets.length} OF ${MAX_DROP_TARGETS}.`);
-      return true;
-    }
-
-    if (activeTool === 'addSaucer') {
-      const c = clampPlayfield(pt.x, pt.y);
-      g.saucer = {
-        x: c.x,
-        y: c.y,
-        r: 15.0,
-        points: 1000,
-        litPoints: 2000,
-        lit: false,
-        label: 'SAUCER 1000',
-        ejectVx: c.x > 214 ? -5.4 : 5.4,
-        ejectVy: 2.6
-      };
-      selected = { kind: 'saucer', index: 0 };
-      audio.playRelayClick(1.3);
-      syncLiveTable();
-      backglass.setStatus(`PLACED KICKOUT SAUCER AT (${c.x}, ${c.y}) — EDIT LABEL IN "TEXT" BOX!`);
-      return true;
-    }
-
-    if (activeTool === 'addStar') {
-      const c = clampPlayfield(pt.x, pt.y);
-      if (!g.rolloverStars) g.rolloverStars = [];
-      g.rolloverStars.push({
-        id: `star_${Date.now()}`,
-        x: c.x,
-        y: c.y,
-        r: 16,
-        points: 100,
-        litPoints: 1000,
-        lit: false,
-        label: 'STAR 1K'
-      });
-      selected = { kind: 'rolloverStar', index: g.rolloverStars.length - 1 };
-      audio.playRelayClick(1.3);
-      syncLiveTable();
-      backglass.setStatus(`ADDED ROLLOVER STAR (OFF: 100 PTS / LIT: 1,000 PTS) — TOGGLE 💡 LIT TO LIGHT IT!`);
-      return true;
-    }
-
-    if (activeTool === 'addText') {
-      const c = clampPlayfield(pt.x, pt.y);
-      if (!g.textItems) g.textItems = [];
-      g.textItems.push({
-        id: `txt_${Date.now()}`,
-        x: c.x,
-        y: c.y,
-        text: 'SPECIAL',
-        size: 13,
-        color: '#ffe588',
-        points: 0,
-        litPoints: 0,
-        lit: false
-      });
-      selected = { kind: 'textItem', index: g.textItems.length - 1 };
-      audio.playRelayClick(1.2);
-      syncLiveTable();
-      backglass.setStatus('ADDED TEXT DECAL (0 PTS = DISPLAY ONLY, OR SET HIT > 0 FOR ROLLOVER SCORE)!');
-      if (labelTextInput) {
-        labelTextInput.focus();
-        labelTextInput.select();
-      }
-      return true;
-    }
-
-    if (activeTool === 'addSling') {
-      const c = clampPlayfield(pt.x, pt.y);
-      if (!g.slingshots) g.slingshots = [];
-      if (!g.wallSegments) g.wallSegments = [];
-      const isRight = c.x > 214;
-      const sl = isRight
-        ? { side: 'right', ax: c.x + 16, ay: c.y - 34, bx: c.x - 20, by: c.y + 34, cx: c.x + 16, cy: c.y + 24, kickX: -5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false, label: '' }
-        : { side: 'left', ax: c.x - 16, ay: c.y - 34, bx: c.x + 20, by: c.y + 34, cx: c.x - 16, cy: c.y + 24, kickX: 5.0, kickY: -3.4, points: 10, litPoints: 100, lit: false, label: '' };
-      g.slingshots.push(sl);
-      g.wallSegments.push(
-        { x1: sl.ax, y1: sl.ay, x2: sl.cx, y2: sl.cy },
-        { x1: sl.cx, y1: sl.cy, x2: sl.bx, y2: sl.by }
-      );
-      selected = { kind: 'slingBody', index: g.slingshots.length - 1 };
-      audio.playRelayClick(1.3);
-      syncLiveTable();
-      backglass.setStatus(`ADDED SLINGSHOT AT (${c.x}, ${c.y}).`);
-      return true;
-    }
-
-    if (activeTool === 'addWall') {
-      const c = clampPlayfield(pt.x, pt.y);
-      if (!wallStart) {
-        wallStart = c;
-        audio.playRelayClick(1.1);
-        backglass.setStatus(`WALL START (${c.x}, ${c.y}) — CLICK END POINT.`);
-      } else {
-        if (!g.wallSegments) g.wallSegments = [];
-        g.wallSegments.push({ x1: wallStart.x, y1: wallStart.y, x2: c.x, y2: c.y, label: '' });
-        selected = { kind: 'wallLine', index: g.wallSegments.length - 1 };
-        wallStart = null;
-        audio.playRelayClick(1.35);
-        syncLiveTable();
-        backglass.setStatus('ADDED CHROME GUIDE LINE.');
-      }
-      return true;
-    }
-
-    const hit = hitTest(pt);
-
-    if (activeTool === 'delete') {
-      if (!hit) return true;
-      if (hit.kind === 'post') g.posts.splice(hit.index, 1);
-      else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
-      else if (hit.kind === 'dropTarget') {
-        g.dropTargets.splice(hit.index, 1);
-        renumberDropTargets(g);
-      } else if (hit.kind === 'rolloverStar') g.rolloverStars.splice(hit.index, 1);
-      else if (hit.kind === 'textItem') g.textItems.splice(hit.index, 1);
-      else if (hit.kind === 'saucer') g.saucer = null;
-      else if (hit.kind === 'wallLine' || hit.kind === 'wallEnd') g.wallSegments.splice(hit.index, 1);
-      else if (hit.kind === 'slingBody' || hit.kind === 'slingCorner') g.slingshots.splice(hit.index, 1);
-      else {
-        backglass.setStatus('THAT CORE ELEMENT CAN BE MOVED, NOT DELETED.');
-        return true;
-      }
-      selected = null;
-      audio.playRelayClick(0.8);
-      syncLiveTable();
-      backglass.setStatus('REMOVED ELEMENT FROM PLAYFIELD.');
-      return true;
-    }
-
-    // Default MOVE / SELECT
-    selected = hit;
-    updateInspectorUI();
-    if (!hit) return true;
-
-    window.__tableEditorDraggingItem = getSelectedItem();
-
-    if (hit.kind === 'wallLine') {
-      const w = g.wallSegments[hit.index];
-      dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
-    } else if (hit.kind === 'slingBody') {
-      const sl = g.slingshots[hit.index];
-      dragging = { ...hit, lastX: pt.x, lastY: pt.y, orig: { ...sl } };
-    } else {
-      dragging = { ...hit };
-    }
-    audio.playRelayClick(1.05);
-    return true;
-  }
-
-  function onPointerMove(pt) {
-    pointerPt = pt;
-    if (!active) return false;
-
-    if (holdingTestBall && activeTool === 'dropBall') {
-      if (physics.holdTestBallAt) physics.holdTestBallAt(pt.x, pt.y);
-      return true;
-    }
-
-    if (!dragging) return false;
-    const g = getGeom();
-    if (!g) return false;
-    const c = clampPlayfield(pt.x, pt.y);
-
-    if (dragging.kind === 'bgBottom') {
-      g.bgBottomY = Math.round(Math.max(400, Math.min(756, pt.y)));
-    } else if (dragging.kind === 'slingCorner') {
-      const sl = g.slingshots[dragging.index];
-      if (sl) {
-        const xKey = `${dragging.corner}x`;
-        const yKey = `${dragging.corner}y`;
-        const oldX = sl[xKey];
-        const oldY = sl[yKey];
-        sl[xKey] = c.x;
-        sl[yKey] = c.y;
-        moveAttachedWalls(g, oldX, oldY, c.x, c.y);
-      }
-    } else if (dragging.kind === 'slingBody') {
-      const sl = g.slingshots[dragging.index];
-      if (sl) {
-        const dx = Math.round(pt.x - dragging.lastX);
-        const dy = Math.round(pt.y - dragging.lastY);
-        if (dx !== 0 || dy !== 0) {
-          dragging.lastX += dx;
-          dragging.lastY += dy;
-          const oldA = [sl.ax, sl.ay];
-          const oldB = [sl.bx, sl.by];
-          const oldC = [sl.cx, sl.cy];
-          sl.ax += dx; sl.ay += dy;
-          sl.bx += dx; sl.by += dy;
-          sl.cx += dx; sl.cy += dy;
-          moveAttachedWalls(g, oldA[0], oldA[1], sl.ax, sl.ay);
-          moveAttachedWalls(g, oldB[0], oldB[1], sl.bx, sl.by);
-          moveAttachedWalls(g, oldC[0], oldC[1], sl.cx, sl.cy);
-        }
-      }
-    } else if (dragging.kind === 'post') {
-      g.posts[dragging.index].x = c.x;
-      g.posts[dragging.index].y = c.y;
-    } else if (dragging.kind === 'popBumper') {
-      g.popBumpers[dragging.index].x = c.x;
-      g.popBumpers[dragging.index].y = c.y;
-    } else if (dragging.kind === 'dropTarget') {
-      g.dropTargets[dragging.index].x = c.x;
-      g.dropTargets[dragging.index].y = c.y;
-    } else if (dragging.kind === 'rolloverStar') {
-      g.rolloverStars[dragging.index].x = c.x;
-      g.rolloverStars[dragging.index].y = c.y;
-    } else if (dragging.kind === 'textItem') {
-      g.textItems[dragging.index].x = c.x;
-      g.textItems[dragging.index].y = c.y;
-    } else if (dragging.kind === 'rollover') {
-      g.rolloverLanes[dragging.index].x = c.x;
-      g.rolloverLanes[dragging.index].y = c.y;
-    } else if (dragging.kind === 'outlane') {
-      g.outlanes[dragging.index].x = c.x;
-      g.outlanes[dragging.index].y = c.y;
-    } else if (dragging.kind === 'star') {
-      g.starTargets[dragging.index].x = c.x;
-      g.starTargets[dragging.index].y = c.y;
-    } else if (dragging.kind === 'saucer' && g.saucer) {
-      g.saucer.x = c.x;
-      g.saucer.y = c.y;
-    } else if (dragging.kind === 'spinner' && g.spinner) {
-      g.spinner.x = c.x;
-      g.spinner.y = c.y;
-    } else if (dragging.kind === 'wallEnd') {
-      const w = g.wallSegments[dragging.index];
-      if (dragging.end === 1) { w.x1 = c.x; w.y1 = c.y; }
-      else { w.x2 = c.x; w.y2 = c.y; }
-    } else if (dragging.kind === 'wallLine') {
-      const w = g.wallSegments[dragging.index];
-      const dx = Math.round(pt.x - dragging.startX);
-      const dy = Math.round(pt.y - dragging.startY);
-      w.x1 = dragging.orig.x1 + dx;
-      w.y1 = dragging.orig.y1 + dy;
-      w.x2 = dragging.orig.x2 + dx;
-      w.y2 = dragging.orig.y2 + dy;
-    }
-
-    syncLiveTable();
-    return true;
-  }
-
-  function onPointerUp() {
-    if (holdingTestBall) {
-      holdingTestBall = false;
-      if (physics.releaseHeldTestBall) {
-        physics.releaseHeldTestBall(pointerPt.x, pointerPt.y);
-      }
-      return true;
-    }
-    if (!dragging) return false;
-    dragging = null;
-    window.__tableEditorDraggingItem = null;
-    syncLiveTable();
-    return true;
-  }
-
-  function drawOverlay(ctx) {
-    if (!active) return;
-    const g = getGeom();
-    if (!g) return;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    for (let gx = 40; gx <= 400; gx += 20) {
-      for (let gy = 40; gy <= 700; gy += 20) {
-        ctx.fillRect(gx - 0.8, gy - 0.8, 1.6, 1.6);
-      }
-    }
-
-    // Wall handles
-    for (let i = 0; i < (g.wallSegments || []).length; i++) {
-      const w = g.wallSegments[i];
-      const isSel = !alignMode && selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd') && selected.index === i;
-      if (isSel) {
-        ctx.strokeStyle = '#38e8ff';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(w.x1, w.y1);
-        ctx.lineTo(w.x2, w.y2);
-        ctx.stroke();
-      }
-      for (const [ex, ey] of [[w.x1, w.y1], [w.x2, w.y2]]) {
-        ctx.fillStyle = isSel ? '#38e8ff' : '#ffcf54';
-        ctx.strokeStyle = '#140c06';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(ex, ey, 4.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Slingshot handles
-    for (let i = 0; i < (g.slingshots || []).length; i++) {
-      const sl = g.slingshots[i];
-      const isSel = !alignMode && selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner') && selected.index === i;
-      if (isSel) {
-        ctx.strokeStyle = '#38e8ff';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(sl.ax, sl.ay);
-        ctx.lineTo(sl.bx, sl.by);
-        ctx.lineTo(sl.cx, sl.cy);
-        ctx.closePath();
-        ctx.stroke();
-      }
-      for (const [sx, sy] of [[sl.ax, sl.ay], [sl.bx, sl.by], [sl.cx, sl.cy]]) {
-        ctx.fillStyle = isSel ? '#38e8ff' : '#ff7b47';
-        ctx.strokeStyle = '#140c06';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 5.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Draggable Background Bottom Boundary Line (purple dashed guide + pill handle)
-    const bgBotY = getBgBottomY();
-    const isBgSel = selected && selected.kind === 'bgBottom';
-    ctx.save();
-    ctx.strokeStyle = isBgSel ? '#38e8ff' : '#c084fc';
-    ctx.lineWidth = isBgSel ? 2.6 : 1.8;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.moveTo(24, bgBotY);
-    ctx.lineTo(404, bgBotY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = isBgSel ? '#38e8ff' : '#9333ea';
-    ctx.strokeStyle = '#faf5ff';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(172, bgBotY - 8, 84, 16, 4);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = isBgSel ? '#0c0a09' : '#ffffff';
-    ctx.font = 'bold 8.5px Oswald, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`↕ BG BOT (${Math.round(bgBotY)})`, 214, bgBotY + 0.5);
-    ctx.restore();
-
-    // Multi-Select Same-Size Amber Rings (1, 2, 3...)
-    if (sizeMode) {
-      sizeSelection.forEach((ref, idx) => {
+    // Multi-Select Alignment (lime) or Same-Size (amber) numbered badges (1, 2, 3, 4...)
+    if (alignMode || sizeMode) {
+      const list = alignMode ? alignSelection : sizeSelection;
+      const ringColor = alignMode ? '#a3e635' : '#fbbf24';
+      const txtColor = alignMode ? '#142605' : '#291502';
+      list.forEach((ref, idx) => {
         const c = getItemCenter(ref);
         if (!c) return;
-        if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
-          const w = getItemByRef(ref);
-          if (w) {
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.moveTo(w.x1, w.y1);
-            ctx.lineTo(w.x2, w.y2);
-            ctx.stroke();
-          }
+        const itemObj = getItemByRef(ref);
+        if ((ref.kind === 'wallLine' || ref.kind === 'wallEnd') && itemObj) {
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(itemObj.x1, itemObj.y1);
+          ctx.lineTo(itemObj.x2, itemObj.y2);
+          ctx.stroke();
+        } else if ((ref.kind === 'slingBody' || ref.kind === 'slingCorner') && itemObj) {
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(itemObj.ax, itemObj.ay);
+          ctx.lineTo(itemObj.bx, itemObj.by);
+          ctx.lineTo(itemObj.cx, itemObj.cy);
+          ctx.closePath();
+          ctx.stroke();
         }
-        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeStyle = ringColor;
         ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.arc(c.x, c.y, c.r + 7, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = '#fbbf24';
+
+        ctx.fillStyle = ringColor;
         ctx.beginPath();
         ctx.arc(c.x + c.r + 4, c.y - c.r - 2, 7.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#291502';
+        ctx.fillStyle = txtColor;
         ctx.font = 'bold 9px Oswald, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1579,7 +1173,7 @@ export function createTableEditor({
     } else {
       // Single-selection ring around selected part
       const selItem = getSelectedItem();
-      if (selItem && selected && !sizeMode && !alignMode && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
+      if (selItem && selected && !sizeMode && !alignMode && !sizeMode && !alignMode && !['wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'bgBottom'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
