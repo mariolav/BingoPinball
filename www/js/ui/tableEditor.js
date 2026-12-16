@@ -2331,61 +2331,150 @@ export function createTableEditor({
   }
 
   // Load saved custom & modified tables from persistent SQLite (/api/tables)
-  async function loadSavedTables(tableList = tables) {
-    try {
-      const resp = await fetch('/api/tables');
-      if (!resp.ok) return [];
-      const data = await resp.json();
-      const rows = Array.isArray(data.tables) ? data.tables : [];
-      const targetList = Array.isArray(tableList) ? tableList : [];
-
-      for (const row of rows) {
-        if (!row || !row.id || !row.geometry) continue;
-        const idx = targetList.findIndex(t => t.id === row.id);
-        if (idx >= 0) {
-          sanitizeApronCards(row.geometry);
-          targetList[idx].geometry = row.geometry;
-          targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);
-          if (row.geometry._customTheme) {
-            targetList[idx].customTheme = row.geometry._customTheme;
-            targetList[idx].theme = {
-              ...(targetList[idx].theme || {}),
-              glassBg: row.geometry._customTheme.glassBg,
-              marqueeBg: row.geometry._customTheme.marqueeBg
-            };
-          }
-          targetList[idx]._hasSavedMod = true;
-        } else {
-          const base = targetList.find(t => t.id === row.baseTableId) || targetList[0];
-          if (!base) continue;
-          const clone = JSON.parse(JSON.stringify(base));
-          clone.id = row.id;
-          clone.name = row.name || 'CUSTOM TABLE';
-          clone.manufacturer = 'CUSTOM SQLITE';
-          clone.description = row.description || `Custom mod based on ${base.name}.`;
-          sanitizeApronCards(row.geometry);
-          clone.geometry = row.geometry;
-          clone.hideBgArt = Boolean(row.geometry._hideBgArt);
-          if (row.geometry._customTheme) {
-            clone.customTheme = row.geometry._customTheme;
-            clone.theme = {
-              ...(clone.theme || {}),
-              glassBg: row.geometry._customTheme.glassBg,
-              marqueeBg: row.geometry._customTheme.marqueeBg
-            };
-          }
-          clone._isCustom = true;
-          clone._baseTableId = row.baseTableId || base.id;
-          targetList.push(clone);
+  function applyTableRows(rows, targetList, isShared = false) {
+    for (const row of rows) {
+      if (!row || !row.id || !row.geometry) continue;
+      sanitizeApronCards(row.geometry);
+      const idx = targetList.findIndex(t => t.id === row.id);
+      if (idx >= 0) {
+        targetList[idx].geometry = row.geometry;
+        targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);
+        if (row.geometry._customTheme) {
+          targetList[idx].customTheme = row.geometry._customTheme;
+          targetList[idx].theme = {
+            ...(targetList[idx].theme || {}),
+            glassBg: row.geometry._customTheme.glassBg,
+            marqueeBg: row.geometry._customTheme.marqueeBg
+          };
         }
+        targetList[idx]._hasSavedMod = true;
+      } else {
+        const base = targetList.find(t => t.id === row.baseTableId) || targetList[0];
+        if (!base) continue;
+        const clone = JSON.parse(JSON.stringify(base));
+        clone.id = row.id;
+        clone.name = row.name || 'CUSTOM TABLE';
+        clone.manufacturer = isShared ? 'SHARED TABLE' : 'CUSTOM SQLITE';
+        clone.description = row.description || `Custom mod based on ${base.name}.`;
+        clone.geometry = row.geometry;
+        clone.hideBgArt = Boolean(row.geometry._hideBgArt);
+        if (row.geometry._customTheme) {
+          clone.customTheme = row.geometry._customTheme;
+          clone.theme = {
+            ...(clone.theme || {}),
+            glassBg: row.geometry._customTheme.glassBg,
+            marqueeBg: row.geometry._customTheme.marqueeBg
+          };
+        }
+        clone._isCustom = true;
+        clone._baseTableId = row.baseTableId || base.id;
+        targetList.push(clone);
       }
-      if (onTablesChanged) onTablesChanged();
-      return rows;
-    } catch (_) {
-      return [];
     }
   }
 
+  // Load shared GitHub tables (www/tables/shared_tables.json) first, then overlay local SQLite (/api/tables)
+  async function loadSavedTables(tableList = tables) {
+    const targetList = Array.isArray(tableList) ? tableList : [];
+    let allRows = [];
+
+    try {
+      const sharedResp = await fetch(`./tables/shared_tables.json?v=3.5.0&_=${Date.now()}`);
+      if (sharedResp.ok) {
+        const sharedData = await sharedResp.json();
+        const sharedRows = Array.isArray(sharedData.tables) ? sharedData.tables : [];
+        applyTableRows(sharedRows, targetList, true);
+        allRows = sharedRows;
+      }
+    } catch (_) {}
+
+    try {
+      const resp = await fetch('/api/tables');
+      if (resp.ok) {
+        const data = await resp.json();
+        const rows = Array.isArray(data.tables) ? data.tables : [];
+        applyTableRows(rows, targetList, false);
+        allRows = rows;
+      }
+    } catch (_) {}
+
+    if (onTablesChanged) onTablesChanged();
+    return allRows;
+  }
+
+  // Export all saved SQLite tables to a downloadable shared_tables.json file
+  async function exportAllTablesToJson() {
+    try {
+      const resp = await fetch('/api/tables');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const rows = Array.isArray(data.tables) ? data.tables : [];
+      if (rows.length === 0) {
+        backglass.setStatus('NO SAVED EDITS IN SQLITE YET — CLICK 💾 SAVE ON A TABLE FIRST!');
+        return;
+      }
+      const bundle = {
+        ok: true,
+        exportedAt: new Date().toISOString(),
+        tables: rows
+      };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'shared_tables.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      audio.playWinChime();
+      backglass.setStatus(`📤 EXPORTED ${rows.length} TABLE${rows.length === 1 ? '' : 'S'} TO shared_tables.json!`);
+    } catch (err) {
+      backglass.setStatus(`EXPORT ERROR: ${err.message}`);
+    }
+  }
+
+  // Import a shared_tables.json file directly into persistent SQLite (/api/tables)
+  async function importTablesFromFile(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const rows = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed.tables) ? parsed.tables : []);
+
+      if (rows.length === 0) {
+        backglass.setStatus('IMPORT FAILED: NO TABLES FOUND IN THAT JSON FILE.');
+        return;
+      }
+
+      let importedCount = 0;
+      for (const row of rows) {
+        if (!row || !row.id || !row.geometry) continue;
+        const resp = await fetch('/api/tables', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: row.id,
+            baseTableId: row.baseTableId || row.id,
+            name: row.name || 'IMPORTED TABLE',
+            description: row.description || 'Imported custom table.',
+            geometry: row.geometry
+          })
+        });
+        if (resp.ok) importedCount++;
+      }
+
+      await loadSavedTables(tables);
+      if (typeof onReloadTable === 'function') onReloadTable();
+      backglass.closeModal('tablesModal');
+      audio.playWinChime();
+      backglass.setStatus(`📥 IMPORTED ${importedCount} TABLE${importedCount === 1 ? '' : 'S'} INTO SQLITE! OPEN "TABLES" TO PLAY.`);
+    } catch (err) {
+      backglass.setStatus(`IMPORT ERROR: ${err.message}`);
+    }
+  }
   // Save current table geometry (+ hideBgArt + customTheme + bgBottomY) to server.py SQLite API
   async function saveToServer(targetId, targetName, isCustom = false) {
     const t = resolveTable();
@@ -2681,6 +2770,19 @@ export function createTableEditor({
     closeResetConfirm();
     resetCurrentTable();
   });
+  document.getElementById('btnExportTables')?.addEventListener('click', exportAllTablesToJson);
+  const importFileInput = document.getElementById('importTablesFile');
+  document.getElementById('btnImportTables')?.addEventListener('click', () => {
+    if (importFileInput) {
+      importFileInput.value = '';
+      importFileInput.click();
+    }
+  });
+  importFileInput?.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) importTablesFromFile(f);
+  });
+
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
   // Precision Keyboard Controls in 🛠️ EDIT mode:
