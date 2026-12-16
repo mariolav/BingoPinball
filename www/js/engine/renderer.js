@@ -314,7 +314,14 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.closePath();
     sctx.clip();
 
-    if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
+    if (table.hideBgArt) {
+      const cleanGrad = sctx.createLinearGradient(0, 0, 0, g.PF_H);
+      cleanGrad.addColorStop(0, '#18141c');
+      cleanGrad.addColorStop(0.55, '#261e26');
+      cleanGrad.addColorStop(1, '#3b2b22');
+      sctx.fillStyle = cleanGrad;
+      sctx.fillRect(0, 0, g.PF_W, g.PF_H);
+    } else if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
       sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
     } else if (table.artStyle === 'royalTiger') {
       drawRoyalTigerArtwork(g);
@@ -701,7 +708,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.font = 'bold 9px Oswald, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('100', pb.x, pb.y + 0.5);
+      ctx.fillText(String(pb.lit && pb.litPoints ? pb.litPoints : (pb.points ?? 100)), pb.x, pb.y + 0.5);
       ctx.restore();
     }
 
@@ -866,6 +873,18 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.fillStyle = '#b81d18';
       ctx.fillText(st.label, st.x, st.y - 22);
       ctx.restore();
+    }
+
+    // Draw lit glow halos on custom-lit posts
+    for (const p of physics.posts) {
+      if (p.lit || (p.flash && p.flash > 0.05)) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 226, 92, 0.55)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     // Mechanical Flippers

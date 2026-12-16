@@ -137,7 +137,7 @@ export function createPhysicsEngine({
     outlanes.length = 0;
     starTargets.length = 0;
 
-    for (const p of (g.posts || [])) posts.push({ ...p });
+    for (const p of (g.posts || [])) posts.push({ ...p, flash: 0, cooldown: 0 });
     for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
@@ -332,6 +332,7 @@ export function createPhysicsEngine({
       rl.flash = Math.max(0, rl.flash - dt * 3.0);
       rl.cooldown = Math.max(0, rl.cooldown - dt);
     }
+    for (const p of posts) { p.flash = Math.max(0, (p.flash || 0) - dt * 3.5); p.cooldown = Math.max(0, (p.cooldown || 0) - dt); }
     for (const dtItem of dropTargets) dtItem.flash = Math.max(0, dtItem.flash - dt * 3.0);
 
     // Saucer hold & kickout timer
@@ -524,7 +525,7 @@ export function createPhysicsEngine({
                 sl.flash = 1.0;
                 sl.cooldown = 0.2;
                 if (audio.playSlingshot) audio.playSlingshot();
-                if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: sl.points, x: px, y: py });
+                if (onPinballEvent) onPinballEvent({ type: 'slingshot', points: (sl.lit && sl.litPoints ? sl.litPoints : (sl.points ?? 10)), x: px, y: py });
               }
             }
           }
@@ -547,7 +548,7 @@ export function createPhysicsEngine({
             if (!state.tilted) {
               pb.flash = 1.0;
               if (audio.playPopBumper) audio.playPopBumper(pb.id === 'pb1' ? 1.0 : (pb.id === 'pb2' ? 1.15 : 0.9));
-              if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pb.points, x: pb.x, y: pb.y });
+              if (onPinballEvent) onPinballEvent({ type: 'bumper', points: (pb.lit && pb.litPoints ? pb.litPoints : (pb.points ?? 100)), x: pb.x, y: pb.y });
             }
           }
         }
@@ -697,6 +698,14 @@ export function createPhysicsEngine({
                 ball.vy += ny * 0.58;
               }
               if (Math.abs(dot) > 0.9) audio.playPostThud(Math.abs(dot) / 6);
+              if (!state.tilted && (!p.cooldown || p.cooldown <= 0)) {
+                const postPts = p.lit && p.litPoints ? p.litPoints : (p.points || 0);
+                if (postPts > 0 && onPinballEvent) {
+                  p.flash = 1.0;
+                  p.cooldown = 0.16;
+                  onPinballEvent({ type: 'bumper', points: postPts, x: p.x, y: p.y });
+                }
+              }
             }
           }
         }
