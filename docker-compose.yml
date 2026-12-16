@@ -1,9 +1,9 @@
 services:
   bingo-pinball:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/mariolav/bingo-pinball:latest
     container_name: bally-magic-lines-bingo
     restart: unless-stopped
     ports:
       - "8190:80"
+    volumes:
+      - /Volume1/MNPpc/BingoPinball/data:/data

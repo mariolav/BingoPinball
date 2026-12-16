@@ -1043,11 +1043,17 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       }
     }
 
+
+    if (state.editMode && typeof window.__tableEditorDraw === 'function') {
+      window.__tableEditorDraw(ctx, g, nowMs);
+    }
+
     ctx.restore();
   }
 
   return {
     loadTable,
+    rebuildStatic: buildStaticCache,
     resize,
     getCanvasTransform,
     draw,

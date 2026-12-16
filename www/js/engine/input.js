@@ -50,6 +50,12 @@ export function bindInputs({
     audio.ensureContext();
     const pt = getLogicalPointer(e);
 
+    if (state.editMode && window.__tableEditorInput) {
+      window.__tableEditorInput.onDown(pt, e);
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+
     if (state.testMode) {
       const hole = findHoleAt(pt);
       if (hole) {
@@ -97,6 +103,11 @@ export function bindInputs({
 
   canvas.addEventListener('pointermove', (e) => {
     const pt = getLogicalPointer(e);
+    if (state.editMode && window.__tableEditorInput) {
+      window.__tableEditorInput.onMove(pt, e);
+      canvas.style.cursor = 'crosshair';
+      return;
+    }
     let hoveringCard = false;
     for (const card of physics.apronCards) {
       card.hover = pt.x >= card.x && pt.x <= card.x + card.w && pt.y >= card.y && pt.y <= card.y + card.h;
@@ -126,6 +137,9 @@ export function bindInputs({
   });
 
   const endDrag = () => {
+    if (state.editMode && window.__tableEditorInput) {
+      window.__tableEditorInput.onUp();
+    }
     if (isDraggingPlunger) {
       isDraggingPlunger = false;
       physics.releasePlunger();

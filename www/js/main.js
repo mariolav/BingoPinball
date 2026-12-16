@@ -6,6 +6,7 @@ import { createPlayfieldRenderer } from './engine/renderer.js';
 import { bindInputs } from './engine/input.js';
 import { createBackglassUI } from './ui/backglass.js';
 import { initTableSelector } from './ui/tableSelector.js';
+import { createTableEditor } from './ui/tableEditor.js';
 
 const audio = new VintageAudioEngine();
 const state = createGameState();
@@ -413,6 +414,19 @@ function handleTestPlayfieldDrop(pt) {
   physics.dropLiveTestBallAt(pt.x, pt.y);
 }
 
+
+const tableEditor = createTableEditor({
+  state,
+  tables: TABLES,
+  getActiveTable: () => activeTable,
+  audio,
+  physics,
+  renderer,
+  backglass,
+  onReloadTable: () => loadActiveTable(activeTable.id),
+  onSelectTable: (id) => loadActiveTable(id)
+});
+
 initTableSelector({
   tables: TABLES,
   getActiveId: () => activeTable.id,
@@ -454,10 +468,11 @@ function gameLoop(nowMs) {
   requestAnimationFrame(gameLoop);
 }
 
-function boot() {
+async function boot() {
   backglass.initCreditWheels();
   backglass.applyInclination(state.inclinationDeg);
   backglass.applyLeftRubber(Math.round(state.leftArchRubber * 100));
+  await tableEditor.loadSavedTables();
   loadActiveTable(activeTable.id);
 
   if (typeof ResizeObserver !== 'undefined') {

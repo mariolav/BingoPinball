@@ -37,7 +37,7 @@ def write_file(path: Path, content: str) -> None:
 # =============================================================================
 # 1. PERSISTENT SQLITE + STATIC WEB SERVER (server.py)
 # =============================================================================
-SERVER_PY = r"""
+SERVER_PY = r'''
 #!/usr/bin/env python3
 """
 BingoPinball Web & Persistent SQLite API Server.
@@ -245,7 +245,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-"""
+'''
 
 # =============================================================================
 # 2. UPDATED DOCKERFILE & DOCKER-COMPOSE.YML (Python + Persistent /data)

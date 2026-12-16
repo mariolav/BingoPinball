@@ -123,6 +123,30 @@ export function createPhysicsEngine({
     });
   }
 
+
+  // Live-sync edited geometry from the Visual Table Editor without resetting active ball
+  function reloadGeometry(nextTable) {
+    table = nextTable;
+    const g = table.geometry;
+    posts.length = 0;
+    wallSegments.length = 0;
+    popBumpers.length = 0;
+    dropTargets.length = 0;
+    rolloverLanes.length = 0;
+    outlanes.length = 0;
+    starTargets.length = 0;
+
+    for (const p of (g.posts || [])) posts.push({ ...p });
+    for (const seg of (g.wallSegments || [])) wallSegments.push({ ...seg });
+    for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
+    for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
+    for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
+    for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
+    for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
+    if (g.saucer) saucer = { ...g.saucer, holdTimer: 0, cooldown: 0, flash: 0 };
+    if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
+  }
+
   function resetBalls() {
     settledBalls.length = 0;
     holes.forEach(h => { h.occupied = false; });
@@ -768,6 +792,7 @@ export function createPhysicsEngine({
     getSpinner: () => spinner,
     getSaucer: () => saucer,
     loadTable,
+    reloadGeometry,
     resetBalls,
     resetDropTargets,
     triggerBallRelease,
