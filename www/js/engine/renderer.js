@@ -1218,6 +1218,90 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // 1970s EM Pinball Elements: 3 Pop Bumpers
+    // Vintage Standup Targets in 2-Bolt Protective Housing (v3.9.5)
+    for (const su of (physics.standupTargets || [])) {
+      const sr = su.r || 11;
+      const isLit = Boolean(su.lit) || su.flash > 0.1;
+      const housingW = sr * 2.35;
+      const housingH = sr * 1.28;
+      ctx.save();
+      ctx.translate(su.x, su.y);
+      if (su.rot) ctx.rotate(su.rot);
+
+      // Playfield insert glow ring right in front of the standup target
+      if (!state.tilted && isLit) {
+        const gGlow = ctx.createRadialGradient(0, sr * 0.55, 2, 0, sr * 0.55, sr * 1.45);
+        gGlow.addColorStop(0, 'rgba(255, 240, 140, 0.78)');
+        gGlow.addColorStop(1, 'rgba(255, 190, 40, 0)');
+        ctx.fillStyle = gGlow;
+        ctx.beginPath();
+        ctx.arc(0, sr * 0.55, sr * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Drop shadow under housing
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.beginPath();
+      ctx.roundRect(-housingW / 2 + 1.5, -housingH * 0.72 + 2.5, housingW, housingH, 4);
+      ctx.fill();
+
+      // Vintage plastic & steel protective housing plate (dark crimson-black + silver trim)
+      const hGrad = ctx.createLinearGradient(0, -housingH * 0.72, 0, housingH * 0.28);
+      hGrad.addColorStop(0, '#2a2224');
+      hGrad.addColorStop(0.5, '#191416');
+      hGrad.addColorStop(1, '#3d2c28');
+      ctx.fillStyle = hGrad;
+      ctx.strokeStyle = '#ff6b4a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-housingW / 2, -housingH * 0.72, housingW, housingH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2 Chrome mounting hex bolts on left & right shoulders of the housing
+      for (const bx of [-housingW * 0.38, housingW * 0.38]) {
+        ctx.fillStyle = '#dce4ec';
+        ctx.strokeStyle = '#2d353d';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.arc(bx, -housingH * 0.22, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Bright circular standup target face projecting from the front of the housing
+      const faceR = sr * 0.78;
+      const faceY = sr * 0.22;
+      const fGrad = ctx.createRadialGradient(-faceR * 0.25, faceY - faceR * 0.25, 1.5, 0, faceY, faceR);
+      if (su.flash > 0.1) {
+        fGrad.addColorStop(0, '#ffffff');
+        fGrad.addColorStop(0.6, '#fff399');
+        fGrad.addColorStop(1, '#ffb703');
+      } else {
+        fGrad.addColorStop(0, '#fff4a8');
+        fGrad.addColorStop(0.55, su.color || '#ffd000');
+        fGrad.addColorStop(1, '#b87400');
+      }
+      ctx.fillStyle = fGrad;
+      ctx.strokeStyle = '#3b2408';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, faceY, faceR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Center rivet on target face
+      ctx.fillStyle = '#b8c4d0';
+      ctx.strokeStyle = '#313942';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(0, faceY, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
     for (const pb of physics.popBumpers) {
       const r = pb.r + pb.flash * 3.0;
       ctx.save();
@@ -1600,22 +1684,21 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // Authentic Bally Upper-Right Arch-Mounted Mechanical Spring Gate (Unblocked Ball Passage)
+    // Authentic Bally Upper-Right Arch-Mounted Gate w/ Clean Hanging Dog-Door Spring Line (v3.9.5)
     ctx.save();
     const gateX = 406;
     const gateY = 104;
-    const flex = gateOpen * 0.12 - gateSpringAnim * 0.12;
+    const flex = gateOpen * 0.18 - gateSpringAnim * 0.14;
     const wireFlexX = -gateOpen * 7.5 + gateSpringAnim * 2.5;
 
-    // 1. Sleek flush chrome spring-guide connector from lowered divider top (y=192) to gate housing
-    //    (No round brass ball blocking the channel — ball glides freely through the 22px opening!)
+    // 1. Sleek flush chrome guide wire from lowered divider top (y=192) to gate housing
     const wallTopX = Math.max(g.LANE_X || 420, 420);
     const wallTopY = Math.max(g.GATE_PIVOT_Y || 158, 192);
     const gateJoinX = 397;
     const gateJoinY = 114;
 
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.lineWidth = 3.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(wallTopX + 1.2, wallTopY + 1.2);
@@ -1623,20 +1706,20 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.stroke();
 
     ctx.strokeStyle = '#38414a';
-    ctx.lineWidth = 3.0;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.moveTo(wallTopX, wallTopY);
     ctx.quadraticCurveTo(wallTopX - 11 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
     ctx.stroke();
 
     ctx.strokeStyle = '#e8eef3';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(wallTopX, wallTopY);
     ctx.quadraticCurveTo(wallTopX - 11 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
     ctx.stroke();
 
-    // Flush slim brass end-cap on the divider wall (zero protrusion into the ball channel)
+    // Flush slim brass end-cap on the divider wall
     ctx.fillStyle = '#e3b859';
     ctx.beginPath();
     ctx.roundRect(wallTopX - 2.5, wallTopY - 1.5, 5, 4, 1.5);
@@ -1646,41 +1729,40 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.translate(gateX, gateY);
     ctx.rotate(-0.74);
 
-    // Housing drop shadow on wood arch & playfield rim
+    // Housing drop shadow on wood arch
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.roundRect(-14, -13, 52, 27, 4);
+    ctx.roundRect(3, -13, 35, 26, 4);
     ctx.fill();
 
-    // Dark spring-loaded inner bumper/gate block peeking out on upper-left side
+    // Clean hanging dog-door spring wire & helical torsion coil (NO floating inner bouncing block!)
     ctx.save();
     ctx.rotate(flex);
-    ctx.fillStyle = '#1f2428';
-    ctx.strokeStyle = '#0d1012';
-    ctx.lineWidth = 1.1;
+    // Coiled spring tension line extending smoothly from the housing pivot into the arch
+    ctx.strokeStyle = '#313942';
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.roundRect(-10, -15, 16, 8, 2);
-    ctx.fill();
+    ctx.moveTo(5, 0);
+    ctx.lineTo(-14, 0);
     ctx.stroke();
 
-    // Inner rounded steel pivot tab protruding slightly into the arch opening
-    const tabGrad = ctx.createLinearGradient(-15, -10, 4, 12);
-    tabGrad.addColorStop(0, '#cfd6dc');
-    tabGrad.addColorStop(0.55, '#9ea8b2');
-    tabGrad.addColorStop(1, '#6f7982');
-    ctx.fillStyle = tabGrad;
-    ctx.strokeStyle = '#2d353d';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#eef4fa';
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
-    ctx.roundRect(-15, -10, 19, 21, 5);
-    ctx.fill();
+    ctx.moveTo(5, 0);
+    ctx.lineTo(-14, 0);
     ctx.stroke();
 
-    // Center pivot pin on the inner rounded plate
-    ctx.fillStyle = '#242a30';
-    ctx.beginPath();
-    ctx.arc(-5.5, 0.5, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    // Fine torsion spring coil ticks along the hanging door wire
+    ctx.strokeStyle = '#9aa6b2';
+    ctx.lineWidth = 1.2;
+    for (let sx = -10; sx <= 2; sx += 3) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -3.2);
+      ctx.lineTo(sx + 1.1, 3.2);
+      ctx.stroke();
+    }
     ctx.restore();
 
     // Upper mounting flange with 3 tiny frame rivets resting on the wood arch
@@ -1711,13 +1793,15 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.stroke();
 
-    // Crisp seam line between housing and pivot collar
-    ctx.strokeStyle = 'rgba(30, 36, 42, 0.55)';
-    ctx.lineWidth = 1.2;
+    // Pivot hinge pin seated cleanly at the front seam of the housing
+    ctx.fillStyle = '#313942';
     ctx.beginPath();
-    ctx.moveTo(5, -11);
-    ctx.lineTo(5, 10);
-    ctx.stroke();
+    ctx.arc(5, 0, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#eef4fa';
+    ctx.beginPath();
+    ctx.arc(4.5, -0.5, 1.0, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
 
@@ -2139,6 +2223,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const gLive = table.geometry || {};
     for (const rs of (gLive.rolloverStars || [])) {
       if (rs.label) drawElementLabel(rs.label, rs.x, rs.y + (rs.r || 16) + 5, dragItem === rs);
+    }
+    for (const su of (gLive.standupTargets || [])) {
+      if (su.label) drawElementLabel(su.label, su.x, su.y + (su.r || 11) + 7, dragItem === su);
     }
     for (const p of (gLive.posts || [])) {
       if (p.label) drawElementLabel(p.label, p.x, p.y + (p.r || 6) + 5, dragItem === p);

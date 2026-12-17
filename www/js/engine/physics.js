@@ -24,6 +24,7 @@ export function createPhysicsEngine({
   const slingshots = [];
   const rolloverLanes = [];
   const dropTargets = [];
+  const standupTargets = [];
   const outlanes = [];
   const wireRamps = [];
   const rolloverStars = [];
@@ -237,6 +238,7 @@ export function createPhysicsEngine({
     slingshots.length = 0;
     rolloverLanes.length = 0;
     dropTargets.length = 0;
+    standupTargets.length = 0;
     outlanes.length = 0;
     rolloverStars.length = 0;
     textItems.length = 0;
@@ -278,6 +280,7 @@ export function createPhysicsEngine({
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
+    for (const su of (g.standupTargets || [])) standupTargets.push({ ...su, flash: 0, cooldown: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
     syncWireRamps(g);
     for (const rs of (g.rolloverStars || [])) rolloverStars.push({ ...rs, flash: 0, cooldown: 0 });
@@ -317,6 +320,7 @@ export function createPhysicsEngine({
     popBumpers.length = 0;
     slingshots.length = 0;
     dropTargets.length = 0;
+    standupTargets.length = 0;
     rolloverLanes.length = 0;
     outlanes.length = 0;
     rolloverStars.length = 0;
@@ -328,6 +332,7 @@ export function createPhysicsEngine({
     for (const pb of (g.popBumpers || [])) popBumpers.push({ ...pb, flash: 0 });
     for (const sl of (g.slingshots || [])) slingshots.push({ ...sl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
+    for (const su of (g.standupTargets || [])) standupTargets.push({ ...su, flash: 0, cooldown: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
     syncWireRamps(g);
@@ -644,6 +649,16 @@ export function createPhysicsEngine({
           if (onPinballEvent) onPinballEvent({ type: 'dropTarget', id: dtItem.id, bank: dtItem.bank, points: pts, x: dtItem.x, y: dtItem.y });
         }
       }
+      for (const su of standupTargets) {
+        if (su.cooldown <= 0 && Math.hypot(ball.x - su.x, ball.y - su.y) < gBallR + (su.r || 11)) {
+          su.cooldown = 0.35;
+          su.flash = 1.0;
+          const pts = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
+          if (audio.playDropTarget) audio.playDropTarget();
+          else audio.playPostThud(0.8);
+          if (onPinballEvent) onPinballEvent({ type: 'standup', points: pts, x: su.x, y: su.y });
+        }
+      }
       for (const rl of rolloverLanes) {
         if (rl.cooldown <= 0 && Math.hypot(ball.x - rl.x, ball.y - rl.y) < (rl.r || 13) + gBallR * 0.5) {
           rl.cooldown = 0.55;
@@ -941,6 +956,34 @@ export function createPhysicsEngine({
         }
 
         // 5-Bank Drop Targets (1970s EM Pinball)
+        // Vintage Standup Targets in Housing (firm face rebound + score & flash!)
+        for (const su of standupTargets) {
+          const sr = su.r || 11;
+          const dx = ball.x - su.x;
+          const dy = ball.y - su.y;
+          const dist = Math.hypot(dx, dy);
+          const minD = g.BALL_R + sr;
+          if (dist < minD && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = su.x + nx * (minD + 0.4);
+            ball.y = su.y + ny * (minD + 0.4);
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+              ball.vx -= 1.82 * dot * nx;
+              ball.vy -= 1.82 * dot * ny;
+            }
+            if (!state.tilted && su.cooldown <= 0) {
+              su.cooldown = 0.18;
+              su.flash = 1.0;
+              const pts = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
+              if (audio.playDropTarget) audio.playDropTarget();
+              else audio.playPostThud(0.85);
+              if (onPinballEvent) onPinballEvent({ type: 'standup', points: pts, x: su.x, y: su.y });
+            }
+          }
+        }
+
         for (const dtItem of dropTargets) {
           if (dtItem.down) continue;
           const dx = ball.x - dtItem.x;
@@ -1188,6 +1231,7 @@ export function createPhysicsEngine({
     slingshots,
     rolloverLanes,
     dropTargets,
+    standupTargets,
     outlanes,
     wireRamps,
     rolloverStars,

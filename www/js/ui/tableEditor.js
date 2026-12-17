@@ -235,6 +235,7 @@ function generateProceduralTheme() {
 const ITEM_DESCRIPTIONS = {
   post: 'Deflection rubber post/pin. Bounces the ball and can award custom points.',
   popBumper: 'Active solenoid bumper — kicks ball hard in all directions & scores on hit.',
+  standupTarget: 'Standup Target in 2-bolt housing — firm bounce + 500 PTS (1,000 when lit)!',
   dropTarget: 'Numbered drop target (max 8 to fit Backglass). Clear bank for 5,000 + Extra Ball!',
   rolloverStar: 'Rollover Star — scores HIT points when unlit or LIT points when glowing!',
   textItem: 'Playfield Text Decal — display-only by default (HIT: 0), or set HIT > 0 to score!',
@@ -526,6 +527,7 @@ export function createTableEditor({
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
     if (ref.kind === 'popBumper') return (g.popBumpers || [])[ref.index] || null;
     if (ref.kind === 'dropTarget') return (g.dropTargets || [])[ref.index] || null;
+    if (ref.kind === 'standupTarget') return (g.standupTargets || [])[ref.index] || null;
     if (ref.kind === 'rolloverStar') return (g.rolloverStars || [])[ref.index] || null;
     if (ref.kind === 'textItem') return (g.textItems || [])[ref.index] || null;
     if (ref.kind === 'rollover') return (g.rolloverLanes || [])[ref.index] || null;
@@ -600,6 +602,7 @@ export function createTableEditor({
     if (sel.kind === 'post') return item.color === 'red' ? 'addRedPin' : 'addYellowPin';
     if (sel.kind === 'popBumper') return 'addPop';
     if (sel.kind === 'dropTarget') return 'addDropTarget';
+    if (sel.kind === 'standupTarget') return 'addStandup';
     if (sel.kind === 'rolloverStar') return 'addStar';
     if (sel.kind === 'textItem') return 'addText';
     if (sel.kind === 'saucer') return 'addSaucer';
@@ -675,6 +678,21 @@ export function createTableEditor({
       pctx.arc(cx, cy, 11, 0, Math.PI * 2);
       pctx.fill();
       drawMiniStar(8.5, 4.5, '#fff5c2', '#4a0c06');
+    } else if (mode === 'standupTarget' || mode === 'addStandup') {
+      pctx.fillStyle = '#221c1e';
+      pctx.strokeStyle = '#ff6b4a';
+      pctx.lineWidth = 1.6;
+      pctx.beginPath();
+      pctx.roundRect(cx - 13, cy - 9, 26, 12, 3);
+      pctx.fill();
+      pctx.stroke();
+      pctx.fillStyle = '#ffd000';
+      pctx.strokeStyle = '#3b2408';
+      pctx.lineWidth = 1.4;
+      pctx.beginPath();
+      pctx.arc(cx, cy + 4, 8.5, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.stroke();
     } else if (mode === 'dropTarget' || mode === 'addDropTarget') {
       pctx.fillStyle = '#ffe36e';
       pctx.strokeStyle = '#8f1414';
@@ -1118,7 +1136,7 @@ export function createTableEditor({
       item.length = Math.round(Math.max(36, Math.min(100, targetVal)));
     } else if (ref.kind === 'textItem') {
       item.size = Math.round(Math.max(8, Math.min(28, targetVal)));
-    } else if (typeof item.r === 'number' || ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(ref.kind)) {
+    } else if (typeof item.r === 'number' || ['post', 'popBumper', 'dropTarget', 'standupTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(ref.kind)) {
       item.r = Math.round(Math.max(3.5, Math.min(34, targetVal)) * 10) / 10;
     }
   }
@@ -1150,6 +1168,7 @@ export function createTableEditor({
 
   function updateInspectorUI() {
     updateThemeButton();
+    if (typeof updateSlingStyleButton === 'function') updateSlingStyleButton();
     updateToolButtonHighlights();
     drawItemPreview();
     const item = getSelectedItem();
@@ -1157,6 +1176,7 @@ export function createTableEditor({
     const kindNames = {
       post: 'PIN',
       popBumper: 'POP BUMPER',
+      standupTarget: 'STANDUP TARGET',
       dropTarget: 'DROP TARGET',
       rolloverStar: 'STAR TARGET',
       textItem: 'TEXT DECAL',
@@ -1184,6 +1204,7 @@ export function createTableEditor({
       addRedPin: 'ADD RED PIN',
       addYellowPin: 'ADD YELLOW PIN',
       addPop: 'ADD POP BUMPER',
+      addStandup: 'ADD STANDUP TARGET',
       addDropTarget: 'ADD DROP TARGET',
       addSaucer: 'ADD SAUCER HOLE',
       addStar: 'ADD ROLLOVER STAR',
@@ -1203,9 +1224,9 @@ export function createTableEditor({
       else selLabelEl.textContent = toolNames[activeTool] || 'NONE SELECTED';
     }
 
-    const canDup = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'flipper'].includes(selected.kind);
-    const canResize = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'helpCard', 'flipper', 'saucer', 'rollover', 'outlane', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
-    const canScore = hasSel && ['post', 'popBumper', 'dropTarget', 'rolloverStar', 'textItem', 'rollover', 'outlane', 'saucer', 'spinner', 'slingBody', 'slingCorner'].includes(selected.kind);
+    const canDup = hasSel && ['post', 'popBumper', 'dropTarget', 'standupTarget', 'rolloverStar', 'textItem', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner', 'flipper'].includes(selected.kind);
+    const canResize = hasSel && ['post', 'popBumper', 'dropTarget', 'standupTarget', 'rolloverStar', 'textItem', 'helpCard', 'flipper', 'saucer', 'rollover', 'outlane', 'wallLine', 'wallEnd', 'slingBody', 'slingCorner'].includes(selected.kind);
+    const canScore = hasSel && ['post', 'popBumper', 'dropTarget', 'standupTarget', 'rolloverStar', 'textItem', 'rollover', 'outlane', 'saucer', 'spinner', 'slingBody', 'slingCorner'].includes(selected.kind);
 
     if (dupBtn) dupBtn.disabled = !canDup;
     if (shrinkBtn) shrinkBtn.disabled = !canResize;
@@ -1410,6 +1431,7 @@ export function createTableEditor({
       addRedPin: 'CLICK PLAYFIELD TO PLACE A RED REBOUND PIN.',
       addYellowPin: 'CLICK PLAYFIELD TO PLACE A YELLOW GUIDE PIN.',
       addPop: 'CLICK PLAYFIELD TO PLACE AN ACTIVE POP BUMPER (100 PTS).',
+      addStandup: 'CLICK PLAYFIELD TO PLACE A VINTAGE STANDUP TARGET IN HOUSING (500 PTS).',
       addDropTarget: `CLICK PLAYFIELD TO PLACE A DROP TARGET (MAX ${MAX_DROP_TARGETS} TO FIT BACKGLASS).`,
       addSaucer: 'CLICK PLAYFIELD TO PLACE A KICKOUT SAUCER HOLE (SAUCER 1000).',
       addStar: 'CLICK PLAYFIELD TO PLACE A ROLLOVER STAR (100 PTS OFF / 1,000 PTS WHEN LIT).',
@@ -1721,6 +1743,15 @@ export function createTableEditor({
       copy.y = Math.min(640, copy.y + offset);
       g.dropTargets.push(copy);
       selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
+    } else if (selected.kind === 'standupTarget') {
+      if (!g.standupTargets) g.standupTargets = [];
+      copy.id = `su_${Date.now()}`;
+      copy.x = Math.min(410, copy.x + offset);
+      copy.y = Math.min(640, copy.y + offset);
+      g.standupTargets.push(copy);
+      selected = { kind: 'standupTarget', index: g.standupTargets.length - 1 };
+    } else if (selected.kind === 'standupTarget') {
+      item.r = Math.round(Math.max(7, Math.min(20, (item.r || 11) * factor)) * 10) / 10;
     } else if (selected.kind === 'rolloverStar') {
       copy.id = `rstar_${Date.now()}`;
       copy.x = Math.min(385, copy.x + offset);
@@ -1915,6 +1946,23 @@ export function createTableEditor({
       return true;
     }
 
+    if (activeTool === 'addStandup') {
+      pushUndo();
+      const c = clampPlayfield(pt.x, pt.y);
+      if (!g.standupTargets) g.standupTargets = [];
+      g.standupTargets.push({
+        id: `su_${Date.now()}`,
+        x: c.x, y: c.y, r: 11,
+        color: '#ffd000',
+        points: 500, litPoints: 1000, lit: false, label: ''
+      });
+      selected = { kind: 'standupTarget', index: g.standupTargets.length - 1 };
+      audio.playRelayClick(1.25);
+      syncLiveTable();
+      backglass.setStatus(`ADDED STANDUP TARGET IN HOUSING AT (${c.x}, ${c.y}) — 500 PTS / 1,000 LIT!`);
+      return true;
+    }
+
     if (activeTool === 'addDropTarget') {
       pushUndo();
       if (!g.dropTargets) g.dropTargets = [];
@@ -2080,6 +2128,7 @@ export function createTableEditor({
         g.dropTargets.splice(hit.index, 1);
         g.dropTargets.forEach((dt, idx) => { dt.id = idx; });
       }
+      else if (hit.kind === 'standupTarget') g.standupTargets.splice(hit.index, 1);
       else if (hit.kind === 'rolloverStar') g.rolloverStars.splice(hit.index, 1);
       else if (hit.kind === 'textItem') g.textItems.splice(hit.index, 1);
       else if (hit.kind === 'saucer') g.saucer = null;
@@ -2250,6 +2299,9 @@ export function createTableEditor({
     } else if (dragging.kind === 'popBumper') {
       g.popBumpers[dragging.index].x = c.x;
       g.popBumpers[dragging.index].y = c.y;
+    } else if (dragging.kind === 'standupTarget') {
+      g.standupTargets[dragging.index].x = c.x;
+      g.standupTargets[dragging.index].y = c.y;
     } else if (dragging.kind === 'dropTarget') {
       g.dropTargets[dragging.index].x = c.x;
       g.dropTargets[dragging.index].y = c.y;
@@ -2651,6 +2703,7 @@ export function createTableEditor({
       const titleMap = {
         post: selItem.color === 'red' ? '🔴 RED PIN' : '🟡 YELLOW PIN',
         popBumper: '💥 POP BUMPER',
+        standupTarget: '🧱 STANDUP TARGET',
         dropTarget: `🎯 DROP TARGET #${(selItem.id ?? selected.index) + 1}`,
         rolloverStar: '⭐ ROLLOVER STAR',
         textItem: '🔤 TEXT DECAL',
@@ -3393,6 +3446,76 @@ export function createTableEditor({
     backglass.setStatus(copied ? '📋 COPIED FULL SPRING TRACE LOG TO CLIPBOARD!' : 'SELECT & COPY THE GREEN LOG TEXT ABOVE.');
   });
 
+
+  // v3.9.5 🎨 SLING 3D Cover Color Cycling & 🚀 PULL & LAUNCH Test Button in Edit Workbench
+  const slingStyleBtn = document.getElementById('edSlingStyleBtn');
+  const SLING_STYLES = ['classic', 'match', 'amber', 'cyan', 'ruby', 'emerald'];
+
+  function updateSlingStyleButton() {
+    if (!slingStyleBtn) return;
+    const gCur = getGeom();
+    let st = 'classic';
+    if (selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner')) {
+      const sl = (gCur?.slingshots || [])[selected.index];
+      if (sl && sl.coverStyle) st = sl.coverStyle;
+    } else if (gCur?.slingshots?.length) {
+      st = gCur.slingshots[0].coverStyle || 'classic';
+    }
+    slingStyleBtn.textContent = `🎨 SLING: ${st.toUpperCase()}`;
+  }
+
+  if (slingStyleBtn) {
+    slingStyleBtn.addEventListener('click', () => {
+      const gCur = getGeom();
+      if (!gCur || !gCur.slingshots || gCur.slingshots.length === 0) {
+        backglass.setStatus('NO SLINGSHOTS ON THIS TABLE — ADD ONE WITH 📐 +SLING FIRST!');
+        return;
+      }
+      pushUndo();
+      const isSlingSel = selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner');
+      const targets = isSlingSel ? [gCur.slingshots[selected.index]].filter(Boolean) : gCur.slingshots;
+      const cur = targets[0]?.coverStyle || 'classic';
+      const next = SLING_STYLES[(SLING_STYLES.indexOf(cur) + 1) % SLING_STYLES.length];
+      for (const sl of targets) sl.coverStyle = next;
+      syncLiveTable(false);
+      updateSlingStyleButton();
+      backglass.setStatus(`🎨 3D SLINGSHOT COVER SET TO "${next.toUpperCase()}" — CLICK 💾 SAVE TO KEEP!`);
+    });
+  }
+
+  // 🚀 PULL & LAUNCH Button inside Edit Mode: hold to pull plunger, release to fire a live ball!
+  const edLaunchBtn = document.getElementById('edLaunchBtn');
+  if (edLaunchBtn) {
+    let edLaunching = false;
+    const startEdPull = (e) => {
+      e.preventDefault();
+      audio.ensureContext();
+      // If no ball is currently waiting in the shooter lane, spawn one cleanly!
+      if (!physics.ball.active || !physics.ball.inLane) {
+        if (physics.spawnBallInLane) {
+          physics.spawnBallInLane();
+        } else if (physics.resetBalls) {
+          physics.resetBalls();
+        }
+      }
+      edLaunching = true;
+      if (physics.setPlungerHeld) physics.setPlungerHeld(true);
+      edLaunchBtn.textContent = '🚀 PULLING...';
+    };
+    const endEdPull = (e) => {
+      if (!edLaunching) return;
+      if (e) e.preventDefault();
+      edLaunching = false;
+      if (physics.setPlungerHeld) physics.setPlungerHeld(false);
+      edLaunchBtn.textContent = '🚀 PULL & LAUNCH';
+      backglass.setStatus('🚀 LAUNCHED LIVE TEST BALL FROM SHOOTER LANE!');
+    };
+    edLaunchBtn.addEventListener('pointerdown', startEdPull);
+    edLaunchBtn.addEventListener('pointerup', endEdPull);
+    edLaunchBtn.addEventListener('pointerleave', endEdPull);
+    edLaunchBtn.addEventListener('pointercancel', endEdPull);
+  }
+
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
   // Precision Keyboard Controls in 🛠️ EDIT mode:
@@ -3535,7 +3658,7 @@ export function createTableEditor({
       return true;
     }
 
-    if (['post', 'popBumper', 'dropTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(selected.kind)) {
+    if (['post', 'popBumper', 'dropTarget', 'standupTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(selected.kind)) {
       const stepR = 0.5 * delta;
       item.r = Math.round(Math.max(3.5, Math.min(34, (item.r || 10) + stepR)) * 10) / 10;
       syncLiveTable();

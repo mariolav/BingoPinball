@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.4" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.5" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -156,7 +156,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.4
+              v3.9.5
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -257,7 +257,7 @@
             </div>
           </div>
 
-          <!-- PRESERVED ORIGINAL CENTER 1X-8X ODDS BOX (commented out in v3.9.4)
+          <!-- PRESERVED ORIGINAL CENTER 1X-8X ODDS BOX (commented out in v3.9.5)
 <div class="col-span-5 rounded-lg bg-teal-950/75 border border-amber-400/75 p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-inner">
             <div class="grid grid-cols-4 gap-0.5">
               <div id="odds1x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">1X</div>
@@ -332,7 +332,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.4 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.5 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -553,7 +553,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.4) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.5) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -563,6 +563,7 @@
             <button type="button" data-edtool="addYellowPin" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-300 border border-amber-400/60">🟡 +PIN</button>
             <button type="button" data-edtool="addPop" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-orange-300 border border-orange-400/60">💥 +POP</button>
             <button type="button" data-edtool="addDropTarget" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-yellow-200 border border-yellow-400/60">🎯 +DROP</button>
+            <button type="button" data-edtool="addStandup" title="Place a Vintage Standup Target in Housing (500 PTS / 1,000 LIT)" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-yellow-300 border border-yellow-400/70">🧱 +STANDUP</button>
             <button type="button" data-edtool="addSaucer" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-300/60">🕳️ +SAUCER</button>
             <button type="button" data-edtool="addStar" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-yellow-300 border border-yellow-300/60">⭐ +STAR</button>
             <button type="button" data-edtool="addText" class="ed-tool-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-teal-200 border border-teal-400/60">🔤 +TEXT</button>
@@ -578,6 +579,7 @@
             <button type="button" id="edSaveBtn" class="px-2.5 py-1 rounded text-[11px] font-oswald font-bold bg-emerald-500 text-stone-950 border border-emerald-200 hover:brightness-110">💾 SAVE</button>
             <button type="button" id="edSaveAsBtn" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100 hover:brightness-110">SAVE AS</button>
             <button type="button" id="edResetBtn" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-500 hover:brightness-110">↺ RESET</button>
+            <button type="button" id="edLaunchBtn" title="Hold to Pull Plunger & Release to Launch a Live Test Ball while Editing!" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 border border-amber-100 shadow hover:brightness-110 active:scale-95">🚀 PULL &amp; LAUNCH</button>
             <button type="button" id="edCloseBtn" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-red-700 text-white border border-red-400 hover:brightness-110">✕</button>
           </div>
         </div>
@@ -625,6 +627,10 @@
             <button type="button" id="edToggleCoverBtn" title="Show/Hide Bottom Apron Cover Plate (drag ↕ COVER line to adjust height)"
               class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/60 hover:brightness-110">
               🛡️ COVER: ON
+            </button>
+            <button type="button" id="edSlingStyleBtn" title="Cycle 3D Slingshot Cover Plate Colors (Selected Slingshot or All Slingshots)"
+              class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-rose-200 border border-rose-400/60 hover:brightness-110">
+              🎨 SLING: CLASSIC
             </button>
             <button type="button" id="edApronStyleBtn" title="Cycle Bottom Apron Color, Matching Theme & Star Designs"
               class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/60 hover:brightness-110">
@@ -1034,9 +1040,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.4"></script>
+  <script type="module" src="./js/main.js?v=3.9.5"></script>
 
-  <!-- v3.9.4 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.5 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {

@@ -1111,3 +1111,115 @@ html, body {
     width: 100% !important;
   }
 }
+
+/* === v3.9.5 Ultra-Compact iPad / Short-Screen Fit & Edit Workbench Launch Button === */
+#edLaunchBtn {
+  touch-action: none;
+  user-select: none;
+}
+
+/* Slim down ★ BALLY SHOWTIME LIGHTS ★ & backglass rhythm on iPad / short-wide screens (<= 780px tall) */
+@media (max-height: 780px) {
+  #backglassPanel {
+    padding: 4px 6px !important;
+    gap: 2px !important;
+  }
+  .marquee-header {
+    padding: 3px 6px !important;
+    margin-bottom: 2px !important;
+  }
+  #tableTitle {
+    font-size: 1.05rem !important;
+    line-height: 1.0 !important;
+  }
+  .bingo-card-sizer {
+    max-width: clamp(164px, 28dvh, 215px) !important;
+  }
+  .credit-wheel {
+    height: 22px !important;
+  }
+  .odds-medallion {
+    min-height: 30px !important;
+    padding: 1px 3px !important;
+  }
+  .odds-medallion .odds-mult {
+    font-size: 9px !important;
+  }
+  .odds-medallion .odds-p5 {
+    font-size: 10px !important;
+  }
+  .odds-medallion .odds-p4,
+  .odds-medallion .odds-p3 {
+    font-size: 8px !important;
+    line-height: 1.05 !important;
+  }
+  #bingoFeatureRow {
+    margin-top: 2px !important;
+    gap: 3px !important;
+  }
+  #bingoFeatureRow .p-1\.5,
+  #bingoFeatureRow .p-2 {
+    padding: 3px !important;
+  }
+  #bingoExtraStrip {
+    margin-top: 2px !important;
+    padding: 2px !important;
+  }
+  /* Turn Showtime panel into an ultra-slim single-row light bar (~34px tall) to reclaim ~65px! */
+  #bingoShowtimePanel {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    margin-top: 2px !important;
+    padding: 3px 5px !important;
+    gap: 2px !important;
+  }
+  #bingoShowtimePanel > div:nth-child(1) {
+    padding: 0 4px !important;
+  }
+  #bingoShowtimePanel > div:nth-child(3) {
+    display: none !important;
+  }
+  #bingoShowtimePanel .show-medallion {
+    padding: 2px 2px !important;
+    border-radius: 5px !important;
+  }
+  #bingoShowtimePanel .show-medallion > div:nth-child(2) {
+    display: none !important;
+  }
+  #bingoShowtimePanel .show-bulb {
+    width: 6px !important;
+    height: 6px !important;
+  }
+  #statusBar,
+  #statusText,
+  #statusDisplay,
+  #statusLine {
+    height: 18px !important;
+    min-height: 18px !important;
+    max-height: 18px !important;
+    line-height: 17px !important;
+    font-size: 10px !important;
+  }
+  #bottomActionRow {
+    margin-top: 2px !important;
+    padding-top: 2px !important;
+  }
+  #bottomActionRow button {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    font-size: 10px !important;
+  }
+}
+
+/* Even tighter tier for iPad Safari with address + bookmark + tab bars (~620px-680px usable height) */
+@media (max-height: 685px) {
+  .bingo-card-sizer {
+    max-width: clamp(148px, 25dvh, 184px) !important;
+  }
+  .bingo-cell {
+    font-size: 0.85rem !important;
+  }
+  #bingoShowtimePanel > div:nth-child(1) {
+    display: none !important;
+  }
+}
