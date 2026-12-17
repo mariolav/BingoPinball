@@ -157,14 +157,14 @@ export class VintageAudioEngine {
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(220 * pitch, now);
-    osc.frequency.exponentialRampToValueAtTime(75 * pitch, now + 0.038);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(310 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(115 * pitch, now + 0.024);
+    gain.gain.setValueAtTime(0.032, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.042);
+    osc.stop(now + 0.03);
   }
 
   playCounterStep() {

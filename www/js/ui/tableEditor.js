@@ -1377,6 +1377,14 @@ export function createTableEditor({
       if (Math.hypot(pt.x - w.x2, pt.y - w.y2) <= 11) return { kind: 'wallEnd', index: i, end: 2 };
     }
 
+    // 1.2. Direct Guide Line Body (tight 6px hit so nearby posts don't block selecting side walls)
+    for (let i = walls.length - 1; i >= 0; i--) {
+      const w = walls[i];
+      if (distToSegment(pt.x, pt.y, w.x1, w.y1, w.x2, w.y2) <= 6) {
+        return { kind: 'wallLine', index: i };
+      }
+    }
+
     // 2. Pop Bumpers
     for (let i = (g.popBumpers || []).length - 1; i >= 0; i--) {
       const pb = g.popBumpers[i];
@@ -1447,7 +1455,7 @@ export function createTableEditor({
     // 9. Wall Segment Mid-Bodies
     for (let i = walls.length - 1; i >= 0; i--) {
       const w = walls[i];
-      if (distToSegment(pt.x, pt.y, w.x1, w.y1, w.x2, w.y2) <= 8) {
+      if (distToSegment(pt.x, pt.y, w.x1, w.y1, w.x2, w.y2) <= 13) {
         return { kind: 'wallLine', index: i };
       }
     }
@@ -1896,7 +1904,6 @@ export function createTableEditor({
     } else {
       dragging = { ...hit };
     }
-    audio.playRelayClick(1.05);
     return true;
   }
 

@@ -964,7 +964,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         sctx.fillText(h.isOuthole ? 'OUTHOLE' : 'BALL RETURN', h.x, h.y - 20);
       } else {
         const by = h.y + h.r + 8.5;
-        sctx.fillStyle = h.badgeColor === 'red' ? '#cf231e' : '#e6a022';
+        sctx.fillStyle = '#b81d18'; // Unlit classic Bally crimson-red (lights yellow dynamically when hit!)
         sctx.beginPath();
         sctx.arc(h.x, by, 8.8, 0, Math.PI * 2);
         sctx.fill();
@@ -972,7 +972,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         sctx.lineWidth = 1.2;
         sctx.stroke();
 
-        sctx.fillStyle = h.badgeColor === 'red' ? '#ffffff' : '#241205';
+        sctx.fillStyle = '#fff5dc';
         sctx.font = 'bold 9.5px Oswald, sans-serif';
         sctx.textAlign = 'center';
         sctx.textBaseline = 'middle';
@@ -1849,6 +1849,52 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     for (const fl of physics.flippers) drawFlipper(fl);
 
     // Settled Balls (Bingo tables)
+    // Dynamic Incandescent Lit Bingo Hole Number Circles (classic Bally #44 yellow bulb glow!)
+    if (!state.tilted && state.litNumbers && state.litNumbers.size > 0) {
+      for (const h of physics.holes) {
+        if (h.isReturn || h.isOuthole || !state.litNumbers.has(h.num)) continue;
+        const by = h.y + h.r + 8.5;
+        ctx.save();
+        // Warm incandescent bulb halo around the lit number circle
+        const glow = ctx.createRadialGradient(h.x, by, 2, h.x, by, 17);
+        glow.addColorStop(0, 'rgba(255, 245, 160, 0.92)');
+        glow.addColorStop(0.55, 'rgba(255, 198, 56, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 170, 20, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(h.x, by, 17, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle warm rim glow around the hole bezel itself
+        ctx.strokeStyle = 'rgba(255, 224, 110, 0.65)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r + 3.2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Bright lit yellow-gold number circle
+        const badgeGrad = ctx.createRadialGradient(h.x - 2, by - 2, 1.5, h.x, by, 9.2);
+        badgeGrad.addColorStop(0, '#fffce0');
+        badgeGrad.addColorStop(0.55, '#ffd84d');
+        badgeGrad.addColorStop(1, '#e08e12');
+        ctx.fillStyle = badgeGrad;
+        ctx.beginPath();
+        ctx.arc(h.x, by, 9.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Crisp dark-brown illuminated number
+        ctx.fillStyle = '#2b1004';
+        ctx.font = 'bold 9.8px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(h.num), h.x, by + 0.5);
+        ctx.restore();
+      }
+    }
+
     for (const sb of physics.settledBalls) {
       // Disabled per user request to save per-frame computation (kept commented for future use)
       /*
