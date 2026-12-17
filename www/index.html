@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.8.2" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.8.3" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -147,7 +147,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.8.2
+              v3.8.3
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -248,7 +248,8 @@
             </div>
           </div>
 
-          <div class="col-span-5 rounded-lg bg-teal-950/75 border border-amber-400/75 p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-inner">
+          <!-- PRESERVED ORIGINAL CENTER 1X-8X ODDS BOX (commented out in v3.8.3)
+<div class="col-span-5 rounded-lg bg-teal-950/75 border border-amber-400/75 p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-inner">
             <div class="grid grid-cols-4 gap-0.5">
               <div id="odds1x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">1X</div>
               <div id="odds2x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">2X</div>
@@ -274,6 +275,33 @@
               </div>
             </div>
           </div>
+          -->
+          <div id="centerSuperOddsBox" class="col-span-5 rounded-lg bg-gradient-to-b from-indigo-950/90 via-purple-950/85 to-stone-950/90 border border-amber-400/80 p-1.5 flex flex-col justify-between shadow-inner">
+            <div class="flex items-center justify-between px-1">
+              <span class="font-oswald text-[10px] tracking-widest text-amber-300 font-bold">★ SUPER ODDS ★</span>
+              <span id="centerOddsBigVal" class="super-odds-val text-lg sm:text-xl tracking-wider">1X</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1 font-mono-retro text-[10px] my-0.5">
+              <div class="flex flex-col items-center bg-black/45 rounded py-0.5 border border-amber-400/40">
+                <span class="text-[8px] text-amber-200/80">5-LINE</span>
+                <span id="pay5" class="text-amber-300 font-bold">75 CR</span>
+              </div>
+              <div class="flex flex-col items-center bg-black/45 rounded py-0.5 border border-amber-400/30">
+                <span class="text-[8px] text-amber-200/80">4-LINE</span>
+                <span id="pay4" class="text-amber-200 font-bold">16 CR</span>
+              </div>
+              <div class="flex flex-col items-center bg-black/45 rounded py-0.5 border border-amber-400/25">
+                <span class="text-[8px] text-amber-200/80">3-LINE</span>
+                <span id="pay3" class="text-teal-200 font-bold">4 CR</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1 px-0.5">
+              <div id="centerArrow0" class="arrow-chase-lamp">➔</div>
+              <div id="centerArrow1" class="arrow-chase-lamp">➔</div>
+              <div id="centerArrow2" class="arrow-chase-lamp">➔</div>
+              <div id="centerArrow3" class="arrow-chase-lamp">➔</div>
+            </div>
+          </div>
 
           <div class="col-span-3 rounded-lg bg-teal-950/75 border border-amber-400/75 p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-inner">
             <div class="text-center font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider text-amber-200 leading-none">
@@ -294,6 +322,62 @@
           <div id="lampExtra2" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">2ND EXTRA BALL</div>
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
+
+        <!-- v3.8.3 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
+          <!-- Top Jeweled Bulb Chaser Row -->
+          <div class="flex items-center justify-between px-2">
+            <span id="showBulb0" class="show-bulb bulb-ruby"></span>
+            <span id="showBulb1" class="show-bulb bulb-gold"></span>
+            <span id="showBulb2" class="show-bulb bulb-emerald"></span>
+            <span id="showBulb3" class="show-bulb bulb-cyan"></span>
+            <span id="showBulb4" class="show-bulb bulb-magenta"></span>
+            <span class="font-oswald text-[10px] sm:text-xs tracking-[0.22em] text-amber-200/90 font-bold px-2">★ BALLY SHOWTIME LIGHTS ★</span>
+            <span id="showBulb5" class="show-bulb bulb-magenta"></span>
+            <span id="showBulb6" class="show-bulb bulb-cyan"></span>
+            <span id="showBulb7" class="show-bulb bulb-emerald"></span>
+            <span id="showBulb8" class="show-bulb bulb-gold"></span>
+            <span id="showBulb9" class="show-bulb bulb-ruby"></span>
+          </div>
+
+          <!-- 5 Glowing Showtime Feature Medallions -->
+          <div class="grid grid-cols-5 gap-1.5 px-1 my-auto">
+            <div id="showMed0" class="show-medallion">
+              <div class="font-oswald font-black text-[11px] sm:text-xs leading-tight">3 IN LINE</div>
+              <div class="font-mono-retro text-[9px] opacity-85">BONUS</div>
+            </div>
+            <div id="showMed1" class="show-medallion">
+              <div class="font-oswald font-black text-[11px] sm:text-xs leading-tight">4 IN LINE</div>
+              <div class="font-mono-retro text-[9px] opacity-85">SUPER</div>
+            </div>
+            <div id="showMed2" class="show-medallion">
+              <div class="font-oswald font-black text-[11px] sm:text-xs leading-tight">★ 5 LINE ★</div>
+              <div class="font-mono-retro text-[9px] opacity-85">JACKPOT</div>
+            </div>
+            <div id="showMed3" class="show-medallion">
+              <div class="font-oswald font-black text-[11px] sm:text-xs leading-tight">MAGIC</div>
+              <div class="font-mono-retro text-[9px] opacity-85">ACTIVE</div>
+            </div>
+            <div id="showMed4" class="show-medallion">
+              <div class="font-oswald font-black text-[11px] sm:text-xs leading-tight">8X MAX</div>
+              <div class="font-mono-retro text-[9px] opacity-85">600 CR</div>
+            </div>
+          </div>
+
+          <!-- Bottom Jeweled Bulb Chaser Row -->
+          <div class="flex items-center justify-between px-3">
+            <span id="showBulb10" class="show-bulb bulb-gold"></span>
+            <span id="showBulb11" class="show-bulb bulb-cyan"></span>
+            <span id="showBulb12" class="show-bulb bulb-ruby"></span>
+            <span id="showBulb13" class="show-bulb bulb-emerald"></span>
+            <span class="font-mono-retro text-[9px] tracking-widest text-amber-300/75">INSERT COIN OR BET TO ADVANCE ODDS UP TO 8X</span>
+            <span id="showBulb14" class="show-bulb bulb-emerald"></span>
+            <span id="showBulb15" class="show-bulb bulb-ruby"></span>
+            <span id="showBulb16" class="show-bulb bulb-cyan"></span>
+            <span id="showBulb17" class="show-bulb bulb-gold"></span>
+          </div>
+        </div>
+
 
         <!-- 1977 BALLY-STYLE 6-DIGIT PINBALL SCORE GLASS VIEW -->
         <div id="pinballBackglassView" class="hidden w-full flex-col items-center gap-2.5 mt-1">
@@ -460,7 +544,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.8.2) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.8.3) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -941,6 +1025,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.8.2"></script>
+  <script type="module" src="./js/main.js?v=3.8.3"></script>
 </body>
 </html>

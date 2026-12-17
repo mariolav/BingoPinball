@@ -426,35 +426,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
   let coinLightTimer = null;
   function triggerCoinLightShow() {
-    const table = getTable();
-    if (!table || table.mode === 'pinball') return;
-    if (coinLightTimer) {
-      clearInterval(coinLightTimer);
-      coinLightTimer = null;
-    }
-    const pool = [...BIG_ODDS_IDS, 'lampMagicLines', 'lampSpot25', 'lampSpot10'];
-    let tick = 0;
-    const totalTicks = 9;
-    const runTick = () => {
-      clearBetFlashClasses();
-      // Light 3 colorful random lamps across Left Wing, Right Wing & features
-      const leftId = BIG_ODDS_IDS[Math.floor(Math.random() * 4)];
-      const rightId = BIG_ODDS_IDS[4 + Math.floor(Math.random() * 4)];
-      const extraId = pool[Math.floor(Math.random() * pool.length)];
-      for (const id of [leftId, rightId, extraId]) {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('lamp-flash-step');
-      }
-      audio.playStepperTick(tick);
-      tick++;
-      if (tick >= totalTicks) {
-        clearInterval(coinLightTimer);
-        coinLightTimer = null;
-        clearBetFlashClasses();
-      }
-    };
-    runTick();
-    coinLightTimer = setInterval(runTick, 68);
+    runSequentialPayoutAndShowtimeShow(16, 62);
   }
 
   function applyTableTheme(table) {
@@ -487,10 +459,12 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     const bingoFrameBox = document.getElementById('bingoFrameBox');
     const bingoFeatureRow = document.getElementById('bingoFeatureRow');
     const bingoExtraStrip = document.getElementById('bingoExtraStrip');
+    const bingoShowtimePanel = document.getElementById('bingoShowtimePanel');
     const pinballView = document.getElementById('pinballBackglassView');
     if (bingoFrameBox) bingoFrameBox.classList.toggle('hidden', isPinball);
     if (bingoFeatureRow) bingoFeatureRow.classList.toggle('hidden', isPinball);
     if (bingoExtraStrip) bingoExtraStrip.classList.toggle('hidden', isPinball);
+    if (bingoShowtimePanel) bingoShowtimePanel.classList.toggle('hidden', isPinball);
     if (pinballView) {
       pinballView.classList.toggle('hidden', !isPinball);
       pinballView.classList.toggle('flex', isPinball);
@@ -612,6 +586,174 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     document.getElementById('btnExtraBall').disabled = true;
     document.getElementById('btnCollect').disabled = true;
     document.getElementById('btnLaunch').disabled = !(physics.ball.active && physics.ball.inLane);
+  }
+
+  // === v3.8.3 SEQUENTIAL 1X-8X PAYOUT CHASE + SHOWTIME LIGHT-BOX ENGINE ===
+  const SIDE_MEDALLION_IDS = [
+    'oddsMedallion0', 'oddsMedallion1', 'oddsMedallion2', 'oddsMedallion3',
+    'oddsMedallion4', 'oddsMedallion5', 'oddsMedallion6', 'oddsMedallion7'
+  ];
+  const RANDOM_FEATURE_IDS = [
+    'lampMagicTitle', 'lampBefore4', 'lampBefore5',
+    'lampSpot25', 'lampSpot10', 'lampExtra1', 'lampExtra2', 'lampExtra3'
+  ];
+  const CENTER_ARROW_IDS = ['centerArrow0', 'centerArrow1', 'centerArrow2', 'centerArrow3'];
+  const SHOW_MED_IDS = ['showMed0', 'showMed1', 'showMed2', 'showMed3', 'showMed4'];
+  const SHOW_MED_CLASSES = ['med-lit-cyan', 'med-lit-emerald', 'med-lit-gold', 'med-lit-magenta', 'med-lit-ruby'];
+  const SHOW_BULB_COUNT = 18;
+
+  let seqChaseTimer = null;
+  let attractTimer = null;
+  let attractTick = 0;
+
+  function clearShowtimeLights() {
+    SIDE_MEDALLION_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('bet-scan');
+    });
+    RANDOM_FEATURE_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('bet-flash', 'bet-scan');
+    });
+    CENTER_ARROW_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('arrow-lit');
+    });
+    for (let i = 0; i < SHOW_BULB_COUNT; i++) {
+      const b = document.getElementById(`showBulb${i}`);
+      if (b) b.classList.remove('bulb-lit');
+    }
+    SHOW_MED_IDS.forEach((id, idx) => {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove(SHOW_MED_CLASSES[idx]);
+    });
+  }
+
+  function applyRestingShowtimeState() {
+    const tbl = getTable();
+    if (!tbl || tbl.mode === 'pinball' || state.tilted) {
+      clearShowtimeLights();
+      return;
+    }
+
+    // Center Super Odds big readout
+    const bigOdds = document.getElementById('centerOddsBigVal');
+    if (bigOdds) {
+      const curMult = (tbl.oddsSteps && tbl.oddsSteps[state.oddsIndex]) || (state.oddsIndex + 1);
+      bigOdds.textContent = `${curMult}X`;
+      bigOdds.classList.toggle('tier-high', state.oddsIndex >= 4);
+    }
+
+    // Light the 4 center arrows proportionally to odds progress (1X-2X -> 1, 3X-4X -> 2, 5X-6X -> 3, 7X-8X -> 4)
+    const litArrows = Math.min(4, Math.floor(state.oddsIndex / 2) + 1);
+    CENTER_ARROW_IDS.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('arrow-lit', idx < litArrows);
+    });
+
+    // Light Showtime medallions based on active game progress / win
+    const maxLine = state.bestLineLen || 0;
+    const medStates = [
+      maxLine >= 3 || state.currentWin > 0,
+      maxLine >= 4,
+      maxLine >= 5,
+      Boolean(state.magicUnlocked),
+      state.oddsIndex >= 7
+    ];
+    SHOW_MED_IDS.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle(SHOW_MED_CLASSES[idx], Boolean(medStates[idx]));
+    });
+  }
+
+  // Gentle vintage carnival bulb-chase while waiting for coin/bet or after a win
+  function startShowtimeAttractLoop() {
+    if (attractTimer) return;
+    attractTimer = setInterval(() => {
+      const tbl = getTable();
+      if (!tbl || tbl.mode === 'pinball' || state.tilted || seqChaseTimer) return;
+      const isIdleOrWin = state.phase === 'BETTING' || state.phase === 'EXTRA_OR_COLLECT' || state.currentWin > 0;
+      attractTick = (attractTick + 1) % 60;
+
+      for (let i = 0; i < SHOW_BULB_COUNT; i++) {
+        const b = document.getElementById(`showBulb${i}`);
+        if (!b) continue;
+        if (state.currentWin > 0) {
+          // Fast celebratory alternating chase on win!
+          b.classList.toggle('bulb-lit', (i + attractTick) % 2 === 0);
+        } else if (isIdleOrWin) {
+          // Warm classic 3-bulb marquee marquee chase
+          b.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
+        } else {
+          // Subtle steady glow on every 4th bulb during active ball play
+          b.classList.toggle('bulb-lit', i % 4 === 0);
+        }
+      }
+    }, 220);
+  }
+  startShowtimeAttractLoop();
+
+  // Unified light show:
+  //   - 1X..8X Side Medallions ALWAYS chase IN SEQUENCE (0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7)
+  //   - Other feature options (Magic, Before 4/5, Spots, Extra Balls) flash RANDOMLY
+  //   - Center arrows & Bottom Showtime Marquee run a synchronized carnival chase!
+  function runSequentialPayoutAndShowtimeShow(totalSteps = 10, stepMs = 70) {
+    if (seqChaseTimer) {
+      clearInterval(seqChaseTimer);
+      seqChaseTimer = null;
+    }
+    const tbl = getTable();
+    if (!tbl || tbl.mode === 'pinball') return;
+
+    let step = 0;
+    const targetOddsIdx = Math.max(0, Math.min(7, state.oddsIndex || 0));
+
+    seqChaseTimer = setInterval(() => {
+      // 1. SEQUENTIAL 1X -> 8X payout ladder chase (never random!)
+      const seqIdx = step % SIDE_MEDALLION_IDS.length;
+      SIDE_MEDALLION_IDS.forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('bet-scan', i === seqIdx);
+      });
+
+      // 2. Center 4-arrow left-to-right sweep
+      const arrIdx = step % CENTER_ARROW_IDS.length;
+      CENTER_ARROW_IDS.forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('arrow-lit', i <= arrIdx);
+      });
+
+      // 3. RANDOM arcade twinkle on the non-payout feature lamps
+      RANDOM_FEATURE_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('bet-flash', Math.random() < 0.42);
+      });
+
+      // 4. Bottom Showtime Light-Box bulbs & medallions chase!
+      for (let i = 0; i < SHOW_BULB_COUNT; i++) {
+        const b = document.getElementById(`showBulb${i}`);
+        if (b) b.classList.toggle('bulb-lit', (i + step) % 2 === 0);
+      }
+      const medIdx = step % SHOW_MED_IDS.length;
+      SHOW_MED_IDS.forEach((id, i) => {
+        const m = document.getElementById(id);
+        if (m) m.classList.toggle(SHOW_MED_CLASSES[i], i === medIdx || i === (medIdx + 2) % SHOW_MED_IDS.length);
+      });
+
+      step++;
+      if (step >= totalSteps) {
+        clearInterval(seqChaseTimer);
+        seqChaseTimer = null;
+        clearShowtimeLights();
+        // Brief highlight settle on the player's current odds medallion
+        const settledEl = document.getElementById(`oddsMedallion${targetOddsIdx}`);
+        if (settledEl) {
+          settledEl.classList.add('bet-scan');
+          setTimeout(() => settledEl.classList.remove('bet-scan'), 220);
+        }
+        applyRestingShowtimeState();
+      }
+    }, stepMs);
   }
 
   function updateUI() {
