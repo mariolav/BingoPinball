@@ -434,6 +434,7 @@ html, body {
   gap: 5px;
   width: 66px;
   flex-shrink: 0;
+  margin: 0 auto; /* centers each wing midway between the 5x5 card and the outer backglass walls */
   padding-top: 34px; /* aligns neatly with the 5x5 Bingo card frame */
 }
 @media (min-width: 640px) {
@@ -445,6 +446,7 @@ html, body {
 @media (min-width: 1024px) {
   .bingo-card-stage .bingo-card-sizer {
     max-width: min(334px, 36.5vh);
+    flex-shrink: 0;
   }
 }
 @media (max-width: 479px) {
@@ -455,6 +457,7 @@ html, body {
   .odds-wing {
     width: 100%;
     flex-direction: row;
+    margin: 0;
     padding-top: 0;
   }
 }

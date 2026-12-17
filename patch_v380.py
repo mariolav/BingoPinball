@@ -82,6 +82,7 @@ ODDS_8X_CSS = r"""
   gap: 5px;
   width: 66px;
   flex-shrink: 0;
+  margin: 0 auto; /* centers each wing midway between the 5x5 card and the outer backglass walls */
   padding-top: 34px; /* aligns neatly with the 5x5 Bingo card frame */
 }
 @media (min-width: 640px) {
@@ -93,6 +94,7 @@ ODDS_8X_CSS = r"""
 @media (min-width: 1024px) {
   .bingo-card-stage .bingo-card-sizer {
     max-width: min(334px, 36.5vh);
+    flex-shrink: 0;
   }
 }
 @media (max-width: 479px) {
@@ -103,6 +105,7 @@ ODDS_8X_CSS = r"""
   .odds-wing {
     width: 100%;
     flex-direction: row;
+    margin: 0;
     padding-top: 0;
   }
 }
@@ -244,10 +247,10 @@ def patch_cabinet_css() -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version to v3.8.0, add Left (1X-4X) & Right (5X-8X) wings, and expand mini odds strip to 8X."""
+    """Bump version to v3.8.1, add Left (1X-4X) & Right (5X-8X) wings, expand mini odds to 8X & order payouts 5-4-3."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.8.0", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.8.0", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.8.1", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.8.1", html)
 
     # 1. Wrap bingo-card-sizer inside #bingoCardStage with Left (1X-4X) and Right (5X-8X) wings
     if 'id="bingoCardStage"' not in html:
@@ -311,6 +314,41 @@ def patch_index_html() -> None:
             print("  [WARN] Could not locate 4-step mini odds grid in index.html", file=sys.stderr)
     else:
         print("  [OK] Feature Row mini odds grid already upgraded to 1X-8X in index.html")
+
+    # 3. Reorder the Feature Row payout list from 3-4-5 to 5-4-3 (highest payout always at the top)
+    old_pay_list_re = re.compile(
+        r'<div class="flex flex-col gap-0\.5 font-mono-retro text-\[11px\] sm:text-xs">\s*'
+        r'<div class="flex justify-between items-center bg-black/35 rounded px-2 py-0\.5 border border-teal-800/60">\s*'
+        r'<span class="text-teal-100">3 IN LINE</span>\s*'
+        r'<span id="pay3"[^>]*>[^<]*</span>\s*</div>\s*'
+        r'<div class="flex justify-between items-center bg-black/35 rounded px-2 py-0\.5 border border-teal-800/60">\s*'
+        r'<span class="text-teal-100">4 IN LINE</span>\s*'
+        r'<span id="pay4"[^>]*>[^<]*</span>\s*</div>\s*'
+        r'<div class="flex justify-between items-center bg-black/35 rounded px-2 py-0\.5 border border-teal-800/60">\s*'
+        r'<span class="text-teal-100">5 IN LINE</span>\s*'
+        r'<span id="pay5"[^>]*>[^<]*</span>\s*</div>\s*</div>'
+    )
+    new_pay_list = (
+        '<div class="flex flex-col gap-0.5 font-mono-retro text-[11px] sm:text-xs">\n'
+        '              <div class="flex justify-between items-center bg-black/35 rounded px-2 py-0.5 border border-teal-800/60">\n'
+        '                <span class="text-teal-100">5 IN LINE</span>\n'
+        '                <span id="pay5" class="text-amber-300 font-bold">75 CR</span>\n'
+        '              </div>\n'
+        '              <div class="flex justify-between items-center bg-black/35 rounded px-2 py-0.5 border border-teal-800/60">\n'
+        '                <span class="text-teal-100">4 IN LINE</span>\n'
+        '                <span id="pay4" class="text-amber-300 font-bold">16 CR</span>\n'
+        '              </div>\n'
+        '              <div class="flex justify-between items-center bg-black/35 rounded px-2 py-0.5 border border-teal-800/60">\n'
+        '                <span class="text-teal-100">3 IN LINE</span>\n'
+        '                <span id="pay3" class="text-amber-300 font-bold">4 CR</span>\n'
+        '              </div>\n'
+        '            </div>'
+    )
+    html, reordered = old_pay_list_re.subn(new_pay_list, html, count=1)
+    if reordered:
+        print("  [OK] Reordered Feature Row payout list to 5, 4, 3 (highest payout at top) in index.html")
+    else:
+        print("  [OK] Feature Row payout list already ordered 5, 4, 3 in index.html")
 
     write_text("index.html", html)
 
@@ -539,15 +577,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.8.0 — 8X Bingo Odds & Bally Big Show Glowing Side Medallions...")
+    print("Applying v3.8.1 — 8X Bingo Odds, Centered Side Medallions & 5-4-3 Payout Order...")
     patch_cabinet_css()
     patch_index_html()
     patch_bingo_table_configs()
     patch_backglass_js()
     patch_input_js()
 
-    print("\n✅ Updated to v3.8.0! Now run:")
-    print('  ./Deploy.sh push "v3.8.0: Upgrade Bingo to 8X odds with glowing 1X-4X / 5X-8X side medallions & coin light show"')
+    print("\n✅ Updated to v3.8.1! Now run:")
+    print('  ./Deploy.sh push "v3.8.1: Center 8X side medallions & order payout list 5-4-3"')
 
 
 if __name__ == "__main__":
