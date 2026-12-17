@@ -110,7 +110,7 @@ export function createPhysicsEngine({
         py = ny;
       }
     } else {
-      wallSegments.push({ ...seg });
+      wallSegments.push({ ...seg, isSpring: Boolean(seg.isSpring) });
     }
   }
 

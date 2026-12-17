@@ -1130,21 +1130,22 @@ export function createTableEditor({
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
     if (toggleSpringBtn) {
-      const canSpring = hasSel && ['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind);
-      toggleSpringBtn.disabled = !canSpring;
-      const isSp = canSpring && Boolean(item.isSpring);
+      const isWall = hasSel && ['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind);
+      toggleSpringBtn.disabled = !isWall;
+      const isSp = isWall && Boolean(item.isSpring);
       toggleSpringBtn.textContent = isSp ? '〰️ SPRING: ON' : '〰️ SPRING: OFF';
       toggleSpringBtn.className = isSp
-        ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-cyan-300 text-stone-950 border border-white hover:brightness-110'
+        ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-emerald-400 text-stone-950 border border-emerald-100 hover:brightness-110'
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
     if (toggleSpringBtn) {
-    toggleSpringBtn.addEventListener('click', () => {
+    toggleSpringBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const item = getSelectedItem();
       if (!item || !selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
       pushUndo();
-      item.isSpring = !item.isSpring;
-      audio.playRelayClick(item.isSpring ? 1.28 : 0.9);
+      item.isSpring = !Boolean(item.isSpring);
       syncLiveTable();
       backglass.setStatus(
         item.isSpring

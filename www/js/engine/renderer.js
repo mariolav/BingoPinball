@@ -743,6 +743,99 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
   }
 
+  // Draw an authentic Bally SP-112A undulated/coiled steel extension spring along any straight or curved rail
+  function drawCoiledSpringWall(targetCtx, seg) {
+    const isCurved = typeof seg.cx === 'number' && typeof seg.cy === 'number';
+    const pts = [];
+    const sampleCount = 32;
+    let totalLen = 0;
+
+    for (let i = 0; i <= sampleCount; i++) {
+      const t = i / sampleCount;
+      let px, py;
+      if (isCurved) {
+        const u = 1 - t;
+        px = u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2;
+        py = u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2;
+      } else {
+        px = seg.x1 + (seg.x2 - seg.x1) * t;
+        py = seg.y1 + (seg.y2 - seg.y1) * t;
+      }
+      if (i > 0) {
+        totalLen += Math.hypot(px - pts[i - 1].x, py - pts[i - 1].y);
+      }
+      pts.push({ x: px, y: py, d: totalLen });
+    }
+
+    if (totalLen < 6) return;
+
+    // Resample evenly every ~4px so coils stay tight and uniform
+    const coilStep = 4.0;
+    const steps = Math.max(6, Math.round(totalLen / coilStep));
+    const coilPts = [];
+    let pIdx = 0;
+
+    for (let i = 0; i <= steps; i++) {
+      const targetD = (i / steps) * totalLen;
+      while (pIdx < pts.length - 2 && pts[pIdx + 1].d < targetD) pIdx++;
+      const a = pts[pIdx];
+      const b = pts[pIdx + 1];
+      const segD = Math.max(0.0001, b.d - a.d);
+      const f = Math.max(0, Math.min(1, (targetD - a.d) / segD));
+      const cx = a.x + (b.x - a.x) * f;
+      const cy = a.y + (b.y - a.y) * f;
+      const tx = b.x - a.x;
+      const ty = b.y - a.y;
+      const tLen = Math.hypot(tx, ty) || 1;
+      const nx = -ty / tLen;
+      const ny = tx / tLen;
+
+      // Taper coil amplitude at the very ends so it hooks cleanly onto anchor posts
+      const amp = (i === 0 || i === steps) ? 0 : (i % 2 === 0 ? 4.2 : -4.2);
+      coilPts.push({ x: cx + nx * amp, y: cy + ny * amp });
+    }
+
+    targetCtx.save();
+    targetCtx.lineCap = 'round';
+    targetCtx.lineJoin = 'round';
+
+    // Subtle drop shadow
+    targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+    targetCtx.lineWidth = 4.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(coilPts[0].x + 1.5, coilPts[0].y + 2);
+    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x + 1.5, coilPts[i].y + 2);
+    targetCtx.stroke();
+
+    // Dark steel outer coil outline
+    targetCtx.strokeStyle = '#3b444e';
+    targetCtx.lineWidth = 3.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(coilPts[0].x, coilPts[0].y);
+    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x, coilPts[i].y);
+    targetCtx.stroke();
+
+    // Bright metallic chrome spring wire core
+    targetCtx.strokeStyle = '#e5edf4';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(coilPts[0].x, coilPts[0].y);
+    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x, coilPts[i].y);
+    targetCtx.stroke();
+
+    // Brass-capped end anchor posts
+    for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
+      targetCtx.fillStyle = '#e3b859';
+      targetCtx.strokeStyle = '#3b2410';
+      targetCtx.lineWidth = 1.2;
+      targetCtx.beginPath();
+      targetCtx.arc(ax, ay, 3.8, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
   function buildStaticCache() {
     if (!table) return;
     const g = table.geometry;
@@ -823,93 +916,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.lineCap = 'round';
     // Render Chrome Guide Rails & Bally SP-112A Coiled Extension Spring-Rails
     for (const seg of (g.wallSegments || physics.wallSegments)) {
-      const hasCurve = typeof seg.cx === 'number' && typeof seg.cy === 'number';
       if (seg.isSpring) {
-        // Sample points along straight or curved segment to draw tightly-wound galvanized steel coils
-        const sampleCount = hasCurve
-          ? Math.max(18, Math.round((Math.hypot(seg.cx - seg.x1, seg.cy - seg.y1) + Math.hypot(seg.x2 - seg.cx, seg.y2 - seg.cy)) / 3.6))
-          : Math.max(10, Math.round(Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) / 3.6));
-        const pts = [];
-        for (let i = 0; i <= sampleCount; i++) {
-          const t = i / sampleCount;
-          if (hasCurve) {
-            const u = 1 - t;
-            pts.push({
-              x: u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2,
-              y: u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2
-            });
-          } else {
-            pts.push({
-              x: seg.x1 + (seg.x2 - seg.x1) * t,
-              y: seg.y1 + (seg.y2 - seg.y1) * t
-            });
-          }
-        }
-
-        sctx.save();
-        // Soft drop shadow beneath spring coil
-        sctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
-        sctx.lineWidth = 6.2;
-        sctx.lineCap = 'round';
-        sctx.beginPath();
-        sctx.moveTo(seg.x1 + 1.5, seg.y1 + 2);
-        if (hasCurve) sctx.quadraticCurveTo(seg.cx + 1.5, seg.cy + 2, seg.x2 + 1.5, seg.y2 + 2);
-        else sctx.lineTo(seg.x2 + 1.5, seg.y2 + 2);
-        sctx.stroke();
-
-        // Dark inner coil core shadow
-        sctx.strokeStyle = '#38424d';
-        sctx.lineWidth = 4.8;
-        sctx.beginPath();
-        sctx.moveTo(seg.x1, seg.y1);
-        if (hasCurve) sctx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
-        else sctx.lineTo(seg.x2, seg.y2);
-        sctx.stroke();
-
-        // Helical galvanized steel spring coils
-        const coilW = 3.2;
-        sctx.lineJoin = 'round';
-        sctx.lineCap = 'round';
-        for (let pass = 0; pass < 2; pass++) {
-          sctx.strokeStyle = pass === 0 ? '#6e7b88' : '#e6edf4';
-          sctx.lineWidth = pass === 0 ? 2.2 : 1.15;
-          sctx.beginPath();
-          for (let i = 0; i < pts.length; i++) {
-            const prev = pts[Math.max(0, i - 1)];
-            const next = pts[Math.min(pts.length - 1, i + 1)];
-            const dx = next.x - prev.x;
-            const dy = next.y - prev.y;
-            const len = Math.hypot(dx, dy) || 1;
-            const nx = -dy / len;
-            const ny = dx / len;
-            const side = (i === 0 || i === pts.length - 1) ? 0 : (i % 2 === 0 ? -coilW : coilW);
-            const px = pts[i].x + nx * side + (pass === 1 ? -0.35 : 0);
-            const py = pts[i].y + ny * side + (pass === 1 ? -0.35 : 0);
-            if (i === 0) sctx.moveTo(px, py);
-            else sctx.lineTo(px, py);
-          }
-          sctx.stroke();
-        }
-
-        // Steel mounting eyelet anchor posts at both ends of the extension spring
-        for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
-          sctx.fillStyle = '#c8d1da';
-          sctx.strokeStyle = '#2d353e';
-          sctx.lineWidth = 1.2;
-          sctx.beginPath();
-          sctx.arc(ax, ay, 3.4, 0, Math.PI * 2);
-          sctx.fill();
-          sctx.stroke();
-          sctx.fillStyle = '#3c454f';
-          sctx.beginPath();
-          sctx.arc(ax, ay, 1.3, 0, Math.PI * 2);
-          sctx.fill();
-        }
-        sctx.restore();
+        drawCoiledSpringWall(sctx, seg);
       } else {
         sctx.beginPath();
         sctx.moveTo(seg.x1, seg.y1);
-        if (hasCurve) {
+        if (typeof seg.cx === 'number' && typeof seg.cy === 'number') {
           sctx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
         } else {
           sctx.lineTo(seg.x2, seg.y2);
