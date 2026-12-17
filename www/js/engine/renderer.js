@@ -558,10 +558,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const baseScale = Math.min(canvas.width / g.PF_W, canvas.height / totalH);
     const zMode = window.__editorZoomMode || 'off';
     if (zMode !== 'off') {
-      const zoomFactor = 1.75;
+      const zoomFactor = 1.30;
       const scale = baseScale * zoomFactor;
-      const focusX = 214;
-      const focusY = zMode === 'bottom' ? 660 : (zMode === 'mid' ? 400 : 165);
+      const focusX = 230;
+      const focusY = zMode === 'bottom' ? 620 : (zMode === 'mid' ? 380 : 195);
       const offsetX = canvas.width / 2 - focusX * scale;
       const offsetY = canvas.height / 2 - focusY * scale;
       return { scale, offsetX, offsetY };
@@ -699,24 +699,26 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic Frame-Mounted Sideways Rubber Donut Bumper with 2-Screw Arch Bracket
+    // Authentic Frame-Mounted Sideways Rubber Donut Bumper Screwed Flush Into Wood Arch
     ctx.save();
-    const stopperX = 43;
-    const stopperY = 148;
+    const stopperX = 37;
+    const stopperY = 146;
     const softness = state.leftArchRubber ?? 0.90;
     const compress = leftRubberFlash * 2.2;
 
+    // Exact tangent angle of the top arch (center 234, 212) so the 2-screw bracket sits flush on the wood rim
+    const outwardAngle = Math.atan2(stopperY - 212, stopperX - 234);
     ctx.translate(stopperX, stopperY);
-    ctx.rotate(-0.62); // Mounted along the upper-left wooden arch curve
+    ctx.rotate(outwardAngle + Math.PI / 2);
 
     // Drop shadow beneath bracket & sideways rubber donut
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(2, 4, 15, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(1.5, 4, 14.5, 10.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brushed steel 2-screw mounting bracket seated on the wooden arch rim
-    const brkGrad = ctx.createLinearGradient(-14, -14, 14, -2);
+    // Brushed steel 2-screw mounting bracket seated flush on the brown wooden arch frame
+    const brkGrad = ctx.createLinearGradient(-13, -14, 13, -2);
     brkGrad.addColorStop(0, '#eef2f5');
     brkGrad.addColorStop(0.5, '#c2cbd3');
     brkGrad.addColorStop(1, '#7d8894');
@@ -724,28 +726,28 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#313942';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-14, -15, 28, 12, 5);
+    ctx.roundRect(-13.5, -14.5, 27, 11.5, 4.5);
     ctx.fill();
     ctx.stroke();
 
-    // Two mounting screws on the upper arch flange
-    for (const sx of [-7.5, 7.5]) {
+    // Two mounting screws anchored directly into the wooden arch frame
+    for (const sx of [-7.2, 7.2]) {
       ctx.fillStyle = '#505a64';
       ctx.beginPath();
-      ctx.arc(sx, -9, 2.3, 0, Math.PI * 2);
+      ctx.arc(sx, -8.8, 2.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#1f2429';
       ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(sx - 1.7, -9);
-      ctx.lineTo(sx + 1.7, -9);
+      ctx.moveTo(sx - 1.6, -8.8);
+      ctx.lineTo(sx + 1.6, -8.8);
       ctx.stroke();
     }
 
-    // Sideways vintage amber-tan rubber donut cylinder (compresses on impact)
-    const donutW = 11.8 + (1 - softness) * 1.4;
-    const donutH = Math.max(6.2, 8.6 - compress);
-    const donutY = 2.5 - compress * 0.4;
+    // Sideways vintage amber-tan rubber donut cylinder projecting inward (compresses on impact)
+    const donutW = 11.4 + (1 - softness) * 1.3;
+    const donutH = Math.max(6.0, 8.2 - compress);
+    const donutY = 2.6 - compress * 0.4;
     const donutGrad = ctx.createLinearGradient(-donutW, donutY - donutH, donutW, donutY + donutH);
     donutGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff2c2' : '#d6b48a');
     donutGrad.addColorStop(0.45, '#a88154');
@@ -767,7 +769,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.fillStyle = '#c8d1d9';
     ctx.beginPath();
-    ctx.arc(0, donutY, 3.3, 0, Math.PI * 2);
+    ctx.arc(0, donutY, 3.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#2d343b';
     ctx.lineWidth = 1.2;
@@ -776,8 +778,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.translate(0, donutY);
     ctx.rotate(screwAngle);
     ctx.beginPath();
-    ctx.moveTo(-2.4, 0);
-    ctx.lineTo(2.4, 0);
+    ctx.moveTo(-2.3, 0);
+    ctx.lineTo(2.3, 0);
     ctx.stroke();
     ctx.restore();
 
@@ -1179,16 +1181,59 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // Authentic Bally Upper-Right Arch-Mounted Mechanical One-Way Spring Gate (No Wire Stick)
+    // Authentic Bally Upper-Right Arch-Mounted Mechanical Spring Gate + Corridor Wall Connector
     ctx.save();
-    // Mounted high on the upper-right wooden arch rim (~1:45 position), matching real Bally hardware
     const gateX = 406;
     const gateY = 104;
-    ctx.translate(gateX, gateY);
-    ctx.rotate(-0.74); // Housing extends outward up-right onto the wood arch frame; tab faces inward
-
-    // Subtle mechanical flex when ball exits shooter lane or bounces off gate
     const flex = gateOpen * 0.08 - gateSpringAnim * 0.12;
+    const wireFlexX = -gateOpen * 4.5 + gateSpringAnim * 2.5;
+
+    // 1. Built-in chrome spring-guide connector joining the shooter corridor wall up to the gate housing
+    const wallTopX = g.LANE_X;
+    const wallTopY = g.GATE_PIVOT_Y;
+    const gateJoinX = 397;
+    const gateJoinY = 114;
+
+    // Soft shadow under connecting guide rod
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(wallTopX + 1.5, wallTopY + 1.5);
+    ctx.quadraticCurveTo(408 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX + 1.5, gateJoinY + 1.5);
+    ctx.stroke();
+
+    // Brushed steel guide rail connecting corridor wall to gate
+    ctx.strokeStyle = '#38414a';
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.moveTo(wallTopX, wallTopY);
+    ctx.quadraticCurveTo(407 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e8eef3';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(wallTopX, wallTopY);
+    ctx.quadraticCurveTo(407 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
+    ctx.stroke();
+
+    // Brass mounting collar / bumper post seated cleanly on top of the shooter corridor wall
+    ctx.fillStyle = '#e3b859';
+    ctx.strokeStyle = '#3b2410';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(wallTopX, wallTopY, 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath();
+    ctx.arc(wallTopX - 1.2, wallTopY - 1.2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Arch-mounted brushed-metal Bally spring gate housing (~1:45 position)
+    ctx.translate(gateX, gateY);
+    ctx.rotate(-0.74);
 
     // Housing drop shadow on wood arch & playfield rim
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';

@@ -742,7 +742,7 @@ export function createTableEditor({
       backglass.setStatus(
         zoomMode === 'off'
           ? '🔍 ZOOM RESET TO 1X (FULL TABLE).'
-          : `🔍 ZOOMED 1.75X ON ${zoomMode.toUpperCase()} PLAYFIELD — CLICK AGAIN TO CYCLE OR RESET.`
+          : `🔍 ZOOMED 1.3X ON ${zoomMode.toUpperCase()} PLAYFIELD — CLICK AGAIN TO CYCLE OR RESET.`
       );
     });
   }
