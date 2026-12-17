@@ -1120,25 +1120,26 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const FRAME_W = Math.max(g.PF_W, 468);
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic Thick Side-Profile Vulcanized Rubber Bumper Pad at 95° Tilt (5° off vertical, v3.9.8)
+    // Authentic Thick Side-Profile Vulcanized Rubber Bumper Following the Wood Arch Curve (v3.9.9)
     ctx.save();
-    const stopperX = 35;
+    const stopperX = 33.5;
     const stopperY = 148;
     const softness = state.leftArchRubber ?? 0.90;
     const compress = leftRubberFlash * 2.0;
 
-    // 95° slant = just 5° outward past true vertical (NOT the steep arch tangent!)
+    // Follow the exact upper-left arch curve tangent (arch center 234, 212 -> ~17.5° clockwise)
+    const inwardAngle = Math.atan2(212 - stopperY, 234 - stopperX);
     ctx.translate(stopperX, stopperY);
-    ctx.rotate((5 * Math.PI) / 180);
+    ctx.rotate(inwardAngle);
 
-    // Subtle drop shadow under the bracket and thick rubber bumper
+    // Subtle drop shadow under the curved bracket and thick rubber bumper
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.beginPath();
     ctx.roundRect(-8, -14.5, 22, 31, 6);
     ctx.fill();
 
-    // Brushed steel backing bracket screwed vertically into the left cabinet frame
-    const brkGrad = ctx.createLinearGradient(-9, -15, -1, 15);
+    // Brushed steel backing bracket gently curved to hug the wooden arch rim
+    const brkGrad = ctx.createLinearGradient(-9.5, -15.5, -1, 15.5);
     brkGrad.addColorStop(0, '#eef2f5');
     brkGrad.addColorStop(0.5, '#b8c3cc');
     brkGrad.addColorStop(1, '#737f8a');
@@ -1146,25 +1147,29 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#2d353d';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-9.5, -15.5, 8.5, 31, 2.5);
+    ctx.moveTo(-7.2, -15.5);
+    ctx.quadraticCurveTo(-10.2, 0, -7.2, 15.5);
+    ctx.lineTo(-1.0, 14.5);
+    ctx.quadraticCurveTo(-2.4, 0, -1.0, -14.5);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Two tiny mounting screw heads along the steel flange
-    for (const sy of [-9.5, 9.5]) {
+    // Two mounting screw holes following the slight arch curvature
+    for (const [sx, sy] of [[-4.8, -9.5], [-4.8, 9.5]]) {
       ctx.fillStyle = '#47515c';
       ctx.beginPath();
-      ctx.arc(-5.2, sy, 1.8, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 1.85, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#1d2228';
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.moveTo(-6.4, sy);
-      ctx.lineTo(-4.0, sy);
+      ctx.moveTo(sx - 1.2, sy);
+      ctx.lineTo(sx + 1.2, sy);
       ctx.stroke();
     }
 
-    // Thick side-profile vulcanized rubber rebound cylinder (solid pill profile — zero CD/disc look!)
+    // Thick side-profile vulcanized rubber rebound cylinder projecting cleanly inward
     const padThick = Math.max(8.5, 12.2 + (1 - softness) * 1.4 - compress);
     const padHeight = 25.0;
     const padGrad = ctx.createLinearGradient(-1, -padHeight / 2, padThick, padHeight / 2);
@@ -1180,7 +1185,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.fill();
     ctx.stroke();
 
-    // Subtle specular highlight strip along the curved front rubber rebound face
+    // Specular highlight strip along the curved front rubber rebound face
     ctx.strokeStyle = leftRubberFlash > 0.1 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 232, 194, 0.36)';
     ctx.lineWidth = 1.5;
     ctx.lineCap = 'round';

@@ -1231,6 +1231,8 @@ export function createTableEditor({
     if (dupBtn) dupBtn.disabled = !canDup;
     if (shrinkBtn) shrinkBtn.disabled = !canResize;
     if (growBtn) growBtn.disabled = !canResize;
+    const _rotBtn = document.getElementById('edRotateBtn');
+    if (_rotBtn) _rotBtn.disabled = !(hasSel && selected.kind === 'standupTarget');
 
     if (hitPtsInput) {
       hitPtsInput.disabled = !canScore;
@@ -3454,6 +3456,12 @@ export function createTableEditor({
   function updateSlingStyleButton() {
     if (!slingStyleBtn) return;
     const gCur = getGeom();
+    if (selected && selected.kind === 'standupTarget') {
+      const su = (gCur?.standupTargets || [])[selected.index];
+      const match = STANDUP_COLORS.find(c => c.hex.toLowerCase() === String(su?.color || '#ffd000').toLowerCase());
+      slingStyleBtn.textContent = `🎨 TARGET: ${match ? match.name : 'YELLOW'}`;
+      return;
+    }
     let st = 'classic';
     if (selected && (selected.kind === 'slingBody' || selected.kind === 'slingCorner')) {
       const sl = (gCur?.slingshots || [])[selected.index];
@@ -3467,6 +3475,18 @@ export function createTableEditor({
   if (slingStyleBtn) {
     slingStyleBtn.addEventListener('click', () => {
       const gCur = getGeom();
+      if (selected && selected.kind === 'standupTarget') {
+        const su = (gCur?.standupTargets || [])[selected.index];
+        if (!su) return;
+        pushUndo();
+        const curIdx = STANDUP_COLORS.findIndex(c => c.hex.toLowerCase() === String(su.color || '#ffd000').toLowerCase());
+        const nextCol = STANDUP_COLORS[(curIdx + 1) % STANDUP_COLORS.length];
+        su.color = nextCol.hex;
+        syncLiveTable(false);
+        updateSlingStyleButton();
+        backglass.setStatus(`Standup target color set to ${nextCol.name} — click Save to keep!`);
+        return;
+      }
       if (!gCur || !gCur.slingshots || gCur.slingshots.length === 0) {
         backglass.setStatus('NO SLINGSHOTS ON THIS TABLE — ADD ONE WITH 📐 +SLING FIRST!');
         return;
@@ -3508,6 +3528,46 @@ export function createTableEditor({
     edLaunchBtn.addEventListener('pointercancel', endEdPull);
     window.addEventListener('pointerup', endEdPull);
   }
+
+
+  // v3.9.9 Standup Target Rotation (↻ ROT button + 'R' key) & Face Color Cycling
+  const rotBtn = document.getElementById('edRotateBtn');
+  const STANDUP_COLORS = [
+    { name: 'YELLOW', hex: '#ffd000' },
+    { name: 'RED',    hex: '#ef4444' },
+    { name: 'CYAN',   hex: '#38bdf8' },
+    { name: 'GREEN',  hex: '#34d399' },
+    { name: 'WHITE',  hex: '#f8fafc' }
+  ];
+
+  function rotateSelectedStandup(stepDeg = 15) {
+    const item = getSelectedItem();
+    if (!item || !selected || selected.kind !== 'standupTarget') return false;
+    pushUndo();
+    const curDeg = Math.round(((item.rot || 0) * 180) / Math.PI);
+    const nextDeg = (curDeg + stepDeg + 360) % 360;
+    item.rot = (nextDeg * Math.PI) / 180;
+    syncLiveTable(false);
+    backglass.setStatus(`Rotated standup target to ${nextDeg}° (click Save to keep).`);
+    return true;
+  }
+
+  if (rotBtn) {
+    rotBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      rotateSelectedStandup(15);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!active) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key && e.key.toLowerCase() === 'r' && selected && selected.kind === 'standupTarget') {
+      e.preventDefault();
+      rotateSelectedStandup(e.shiftKey ? -15 : 15);
+    }
+  });
 
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
