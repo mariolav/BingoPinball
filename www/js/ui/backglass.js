@@ -164,7 +164,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function clearBetFlashClasses() {
     FLASH_LAMP_IDS.forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.classList.remove('lamp-flash-step');
+      if (el) el?.classList.remove('lamp-flash-step');
     });
   }
 
@@ -185,9 +185,9 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     lampIds.forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.classList.remove('lamp-flash-award');
+      el?.classList.remove('lamp-flash-award');
       void el.offsetWidth;
-      el.classList.add('lamp-flash-award');
+      el?.classList.add('lamp-flash-award');
     });
   }
 
@@ -466,8 +466,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     const isPinballMode = table.mode === 'pinball';
     const leftWing = document.getElementById('oddsLeftWing');
     const rightWing = document.getElementById('oddsRightWing');
-    if (leftWing) leftWing.classList.toggle('hidden', isPinballMode);
-    if (rightWing) rightWing.classList.toggle('hidden', isPinballMode);
+    if (leftWing) leftWing?.classList.toggle('hidden', isPinballMode);
+    if (rightWing) rightWing?.classList.toggle('hidden', isPinballMode);
     const isPinball = table.mode === 'pinball';
     document.title = `${table.manufacturer} — ${table.name} ${isPinball ? 'Pinball' : 'Bingo Pinball'}`;
     const titleEl = document.getElementById('marqueeTitle');
@@ -490,13 +490,13 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     const bingoExtraStrip = document.getElementById('bingoExtraStrip');
     const bingoShowtimePanel = document.getElementById('bingoShowtimePanel');
     const pinballView = document.getElementById('pinballBackglassView');
-    if (bingoFrameBox) bingoFrameBox.classList.toggle('hidden', isPinball);
-    if (bingoFeatureRow) bingoFeatureRow.classList.toggle('hidden', isPinball);
-    if (bingoExtraStrip) bingoExtraStrip.classList.toggle('hidden', isPinball);
-    if (bingoShowtimePanel) bingoShowtimePanel.classList.toggle('hidden', isPinball);
+    if (bingoFrameBox) bingoFrameBox?.classList.toggle('hidden', isPinball);
+    if (bingoFeatureRow) bingoFeatureRow?.classList.toggle('hidden', isPinball);
+    if (bingoExtraStrip) bingoExtraStrip?.classList.toggle('hidden', isPinball);
+    if (bingoShowtimePanel) bingoShowtimePanel?.classList.toggle('hidden', isPinball);
     if (pinballView) {
-      pinballView.classList.toggle('hidden', !isPinball);
-      pinballView.classList.toggle('flex', isPinball);
+      pinballView?.classList.toggle('hidden', !isPinball);
+      pinballView?.classList.toggle('flex', isPinball);
     }
 
     const isSq = Boolean(table.features?.magicSquares);
@@ -507,19 +507,19 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     const sqTray = document.getElementById('magicSquaresTray');
     const flipperBar = document.getElementById('flipperBar');
 
-    if (linesHdr) linesHdr.classList.toggle('hidden', isSq || isPinball);
-    if (sqHdr) sqHdr.classList.toggle('hidden', !isSq || isPinball);
+    if (linesHdr) linesHdr?.classList.toggle('hidden', isSq || isPinball);
+    if (sqHdr) sqHdr?.classList.toggle('hidden', !isSq || isPinball);
     if (linesTray) {
-      linesTray.classList.toggle('hidden', isSq || isPinball);
-      linesTray.classList.toggle('flex', !isSq && !isPinball);
+      linesTray?.classList.toggle('hidden', isSq || isPinball);
+      linesTray?.classList.toggle('flex', !isSq && !isPinball);
     }
     if (sqTray) {
-      sqTray.classList.toggle('hidden', !isSq || isPinball);
-      sqTray.classList.toggle('flex', isSq && !isPinball);
+      sqTray?.classList.toggle('hidden', !isSq || isPinball);
+      sqTray?.classList.toggle('flex', isSq && !isPinball);
     }
     if (flipperBar) {
-      flipperBar.classList.toggle('hidden', !hasFlippers);
-      flipperBar.classList.toggle('grid', hasFlippers);
+      flipperBar?.classList.toggle('hidden', !hasFlippers);
+      flipperBar?.classList.toggle('grid', hasFlippers);
     }
     renderMatchingBackglassArt(table);
   }
@@ -527,8 +527,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function openModal(id, focusSectionId = null) {
     const modal = document.getElementById(id);
     if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    modal?.classList.remove('hidden');
+    modal?.classList.add('flex');
     if (focusSectionId) {
       const sec = document.getElementById(focusSectionId);
       if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -538,8 +538,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function closeModal(id) {
     const modal = document.getElementById(id);
     if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
   }
 
   function applyInclination(deg) {
@@ -572,13 +572,13 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     if (bonusTxt) bonusTxt.textContent = `${(state.pinballBonus * 1000).toLocaleString()} × ${state.bonusMultiplier}X`;
 
     const lampSA = document.getElementById('lampShootAgain');
-    if (lampSA) lampSA.classList.toggle('lamp-amber-lit', !state.tilted && state.shootAgain);
+    if (lampSA) lampSA?.classList.toggle('lamp-amber-lit', !state.tilted && state.shootAgain);
     const lampBR = document.getElementById('lampBonusReady');
-    if (lampBR) lampBR.classList.toggle('lamp-green-lit', !state.tilted && state.countingBonus);
+    if (lampBR) lampBR?.classList.toggle('lamp-green-lit', !state.tilted && state.countingBonus);
 
     ['A', 'B', 'C'].forEach(k => {
       const el = document.getElementById(`lampLane${k}`);
-      if (el) el.classList.toggle('lamp-amber-lit', !state.tilted && state.abcLit[k]);
+      if (el) el?.classList.toggle('lamp-amber-lit', !state.tilted && state.abcLit[k]);
     });
     const dtCount = (getTable()?.geometry?.dropTargets || []).length || 5;
     const dtGrid = document.getElementById('dropTargetsGrid');
@@ -587,25 +587,25 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const el = document.getElementById(`lampDrop${i}`);
       if (!el) continue;
       el.style.display = i < dtCount ? '' : 'none';
-      el.classList.toggle('lamp-red-lit', !state.tilted && state.dropTargetsDown[i]);
+      el?.classList.toggle('lamp-red-lit', !state.tilted && state.dropTargetsDown[i]);
     }
     const m2 = document.getElementById('lampMult2x');
     const m3 = document.getElementById('lampMult3x');
     const m5 = document.getElementById('lampMult5x');
-    if (m2) m2.classList.toggle('lamp-amber-lit', !state.tilted && state.bonusMultiplier >= 2);
-    if (m3) m3.classList.toggle('lamp-amber-lit', !state.tilted && state.bonusMultiplier >= 3);
-    if (m5) m5.classList.toggle('lamp-red-lit', !state.tilted && state.bonusMultiplier >= 5);
+    if (m2) m2?.classList.toggle('lamp-amber-lit', !state.tilted && state.bonusMultiplier >= 2);
+    if (m3) m3?.classList.toggle('lamp-amber-lit', !state.tilted && state.bonusMultiplier >= 3);
+    if (m5) m5?.classList.toggle('lamp-red-lit', !state.tilted && state.bonusMultiplier >= 5);
 
     for (let s = 1; s <= 10; s++) {
       const pill = document.getElementById(`bonusStep${s}`);
-      if (pill) pill.classList.toggle('lit', !state.tilted && state.pinballBonus >= s);
+      if (pill) pill?.classList.toggle('lit', !state.tilted && state.pinballBonus >= s);
     }
 
     document.getElementById('gamesPlayedDisplay').textContent = String(state.gamesPlayed).padStart(3, '0');
     document.getElementById('ballsLeftDisplay').textContent = String(state.ballsRemaining).padStart(2, '0');
     document.getElementById('winDisplay').textContent = String(Math.floor(state.pinballScore / 100)).padStart(3, '0');
-    document.getElementById('lampDanger').classList.toggle('lamp-amber-lit', state.tiltMeter >= 55 && !state.tilted);
-    document.getElementById('lampTilt').classList.toggle('lamp-red-lit', state.tilted);
+    document.getElementById('lampDanger')?.classList.toggle('lamp-amber-lit', state.tiltMeter >= 55 && !state.tilted);
+    document.getElementById('lampTilt')?.classList.toggle('lamp-red-lit', state.tilted);
     document.getElementById('tiltBar').style.width = `${state.tiltMeter}%`;
 
     const btnBet = document.getElementById('btnBet');
@@ -638,23 +638,23 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function clearShowtimeLights() {
     SIDE_MEDALLION_IDS.forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.classList.remove('bet-scan');
+      if (el) el?.classList.remove('bet-scan');
     });
     RANDOM_FEATURE_IDS.forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.classList.remove('bet-flash', 'bet-scan');
+      if (el) el?.classList.remove('bet-flash', 'bet-scan');
     });
     CENTER_ARROW_IDS.forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.classList.remove('arrow-lit');
+      if (el) el?.classList.remove('arrow-lit');
     });
     for (let i = 0; i < SHOW_BULB_COUNT; i++) {
       const b = document.getElementById(`showBulb${i}`);
-      if (b) b.classList.remove('bulb-lit');
+      if (b) b?.classList.remove('bulb-lit');
     }
     SHOW_MED_IDS.forEach((id, idx) => {
       const m = document.getElementById(id);
-      if (m) m.classList.remove(SHOW_MED_CLASSES[idx]);
+      if (m) m?.classList.remove(SHOW_MED_CLASSES[idx]);
     });
   }
 
@@ -702,7 +702,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const litAt = (r, c) => {
       const el = cells[r * 5 + c];
-      return Boolean(el && el.classList.contains('lit'));
+      return Boolean(el && el?.classList.contains('lit'));
     };
 
     const lines = [];
@@ -738,25 +738,25 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     if (bigOdds) {
       const curMult = (tbl.oddsSteps && tbl.oddsSteps[state.oddsIndex]) || (state.oddsIndex + 1);
       bigOdds.textContent = `${curMult}X`;
-      bigOdds.classList.toggle('tier-high', state.oddsIndex >= 4);
+      bigOdds?.classList.toggle('tier-high', state.oddsIndex >= 4);
     }
 
     // Light the 4 center arrows proportionally to odds progress (1X-2X -> 1, 3X-4X -> 2, 5X-6X -> 3, 7X-8X -> 4)
     const litArrows = Math.min(4, Math.floor(state.oddsIndex / 2) + 1);
     CENTER_ARROW_IDS.forEach((id, idx) => {
       const el = document.getElementById(id);
-      if (el) el.classList.toggle('arrow-lit', idx < litArrows);
+      if (el) el?.classList.toggle('arrow-lit', idx < litArrows);
     });
 
     // Detect whether MAGIC LINES / MAGIC SQUARES is active via state flags OR the live DOM lamp
     const magicTitleEl = document.getElementById('lampMagicTitle');
     const magicLampLit = Boolean(
       magicTitleEl && (
-        magicTitleEl.classList.contains('lit') ||
-        magicTitleEl.classList.contains('lit-amber') ||
-        magicTitleEl.classList.contains('lit-gold') ||
-        magicTitleEl.classList.contains('lit-green') ||
-        magicTitleEl.classList.contains('on')
+        magicTitleEl?.classList.contains('lit') ||
+        magicTitleEl?.classList.contains('lit-amber') ||
+        magicTitleEl?.classList.contains('lit-gold') ||
+        magicTitleEl?.classList.contains('lit-green') ||
+        magicTitleEl?.classList.contains('on')
       )
     );
     const isMagicActive = Boolean(
@@ -779,7 +779,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     ];
     SHOW_MED_IDS.forEach((id, idx) => {
       const el = document.getElementById(id);
-      if (el) el.classList.toggle(SHOW_MED_CLASSES[idx], Boolean(medStates[idx]));
+      if (el) el?.classList.toggle(SHOW_MED_CLASSES[idx], Boolean(medStates[idx]));
     });
   }
 
@@ -797,13 +797,13 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         if (!b) continue;
         if (state.currentWin > 0) {
           // Fast celebratory alternating chase on win!
-          b.classList.toggle('bulb-lit', (i + attractTick) % 2 === 0);
+          b?.classList.toggle('bulb-lit', (i + attractTick) % 2 === 0);
         } else if (isIdleOrWin) {
           // Warm classic 3-bulb marquee marquee chase
-          b.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
+          b?.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
         } else {
           // Keep jeweled Showtime bulbs chasing smoothly throughout active gameplay!
-          b.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
+          b?.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
         }
       }
     }, 220);
@@ -830,31 +830,31 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const seqIdx = step % SIDE_MEDALLION_IDS.length;
       SIDE_MEDALLION_IDS.forEach((id, i) => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('bet-scan', i === seqIdx);
+        if (el) el?.classList.toggle('bet-scan', i === seqIdx);
       });
 
       // 2. Center 4-arrow left-to-right sweep
       const arrIdx = step % CENTER_ARROW_IDS.length;
       CENTER_ARROW_IDS.forEach((id, i) => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('arrow-lit', i <= arrIdx);
+        if (el) el?.classList.toggle('arrow-lit', i <= arrIdx);
       });
 
       // 3. RANDOM arcade twinkle on the non-payout feature lamps
       RANDOM_FEATURE_IDS.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('bet-flash', Math.random() < 0.42);
+        if (el) el?.classList.toggle('bet-flash', Math.random() < 0.42);
       });
 
       // 4. Bottom Showtime Light-Box bulbs & medallions chase!
       for (let i = 0; i < SHOW_BULB_COUNT; i++) {
         const b = document.getElementById(`showBulb${i}`);
-        if (b) b.classList.toggle('bulb-lit', (i + step) % 2 === 0);
+        if (b) b?.classList.toggle('bulb-lit', (i + step) % 2 === 0);
       }
       const medIdx = step % SHOW_MED_IDS.length;
       SHOW_MED_IDS.forEach((id, i) => {
         const m = document.getElementById(id);
-        if (m) m.classList.toggle(SHOW_MED_CLASSES[i], i === medIdx || i === (medIdx + 2) % SHOW_MED_IDS.length);
+        if (m) m?.classList.toggle(SHOW_MED_CLASSES[i], i === medIdx || i === (medIdx + 2) % SHOW_MED_IDS.length);
       });
 
       step++;
@@ -865,8 +865,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         // Brief highlight settle on the player's current odds medallion
         const settledEl = document.getElementById(`oddsMedallion${targetOddsIdx}`);
         if (settledEl) {
-          settledEl.classList.add('bet-scan');
-          setTimeout(() => settledEl.classList.remove('bet-scan'), 220);
+          settledEl?.classList.add('bet-scan');
+          setTimeout(() => settledEl?.classList.remove('bet-scan'), 220);
         }
         applyRestingShowtimeState();
       }
@@ -944,10 +944,10 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     if (lampMagic) lampMagic.textContent = isSq ? 'MAGIC SQUARES' : 'MAGIC LINES';
     if (lampTurn) lampTurn.textContent = isSq ? 'ROTATE SQUARES NOW' : 'TURN KNOBS NOW';
 
-    lampMagic.classList.toggle('lamp-amber-lit', !state.tilted && state.magicLinesLevel > 0);
-    document.getElementById('lampBefore4th').classList.toggle('lamp-red-lit', !state.tilted && state.magicLinesLevel >= 1);
-    document.getElementById('lampBefore5th').classList.toggle('lamp-red-lit', !state.tilted && state.magicLinesLevel >= 2);
-    lampTurn.classList.toggle('lamp-green-lit', knobsOk);
+    lampMagic?.classList.toggle('lamp-amber-lit', !state.tilted && state.magicLinesLevel > 0);
+    document.getElementById('lampBefore4th')?.classList.toggle('lamp-red-lit', !state.tilted && state.magicLinesLevel >= 1);
+    document.getElementById('lampBefore5th')?.classList.toggle('lamp-red-lit', !state.tilted && state.magicLinesLevel >= 2);
+    lampTurn?.classList.toggle('lamp-green-lit', knobsOk);
 
     for (let c = 0; c < 3; c++) {
       document.getElementById(`knob${c}Up`).disabled = !knobsOk;
@@ -967,14 +967,14 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const lit = !state.tilted && idx <= safeOddsIdx;
       const isCurrentTop = !state.tilted && idx === safeOddsIdx;
       const el = document.getElementById(`odds${m}x`);
-      if (el) el.classList.toggle('lamp-amber-lit', lit);
+      if (el) el?.classList.toggle('lamp-amber-lit', lit);
 
       const bigEl = document.getElementById(`bigOdds${m}x`);
       if (bigEl) {
         const themeCls = BIG_ODDS_THEMES[idx] || 'big-odds-lit-amber';
-        BIG_ODDS_THEMES.forEach(cls => bigEl.classList.remove(cls));
-        bigEl.classList.toggle(themeCls, lit);
-        bigEl.classList.toggle('big-odds-active', isCurrentTop);
+        BIG_ODDS_THEMES.forEach(cls => bigEl?.classList.remove(cls));
+        bigEl?.classList.toggle(themeCls, lit);
+        bigEl?.classList.toggle('big-odds-active', isCurrentTop);
         const p5El = document.getElementById(`bigOdds${m}xP5`);
         const p4El = document.getElementById(`bigOdds${m}xP4`);
         const p3El = document.getElementById(`bigOdds${m}xP3`);
@@ -988,18 +988,18 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     document.getElementById('pay5').textContent = `${table.payouts[5] * mult} CR`;
     if (!seqChaseTimer) applyRestingShowtimeState();
 
-    document.getElementById('lampSpot25').classList.toggle('lamp-amber-lit', !state.tilted && state.spot25Lit);
-    document.getElementById('lampSpot10').classList.toggle('lamp-red-lit', !state.tilted && state.spot10Lit);
+    document.getElementById('lampSpot25')?.classList.toggle('lamp-amber-lit', !state.tilted && state.spot25Lit);
+    document.getElementById('lampSpot10')?.classList.toggle('lamp-red-lit', !state.tilted && state.spot10Lit);
 
     for (let i = 1; i <= 3; i++) {
-      document.getElementById(`lampExtra${i}`).classList.toggle('lamp-amber-lit', state.extraBallsAwarded >= i);
+      document.getElementById(`lampExtra${i}`)?.classList.toggle('lamp-amber-lit', state.extraBallsAwarded >= i);
     }
 
     document.getElementById('gamesPlayedDisplay').textContent = String(state.gamesPlayed).padStart(3, '0');
     document.getElementById('ballsLeftDisplay').textContent = String(state.ballsRemaining).padStart(2, '0');
     document.getElementById('winDisplay').textContent = String(state.currentWin).padStart(3, '0');
-    document.getElementById('lampDanger').classList.toggle('lamp-amber-lit', state.tiltMeter >= 55 && !state.tilted);
-    document.getElementById('lampTilt').classList.toggle('lamp-red-lit', state.tilted);
+    document.getElementById('lampDanger')?.classList.toggle('lamp-amber-lit', state.tiltMeter >= 55 && !state.tilted);
+    document.getElementById('lampTilt')?.classList.toggle('lamp-red-lit', state.tilted);
     document.getElementById('tiltBar').style.width = `${state.tiltMeter}%`;
 
     const btnBet = document.getElementById('btnBet');
@@ -1137,7 +1137,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const id3 = scanPool[(step * 3 + Math.floor(Math.random() * scanPool.length)) % scanPool.length];
       for (const fid of [id1, id2, id3]) {
         const fel = document.getElementById(fid);
-        if (fel) fel.classList.add('lamp-flash-step');
+        if (fel) fel?.classList.add('lamp-flash-step');
       }
       audio.playStepperTick(step);
       step++;
@@ -1202,7 +1202,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       clearBetFlashClasses();
       const activeIdx = (step + Math.floor(Math.random() * 2)) % EXTRA_SCAN_IDS.length;
       const el = document.getElementById(EXTRA_SCAN_IDS[activeIdx]);
-      if (el) el.classList.add('lamp-flash-step');
+      if (el) el?.classList.add('lamp-flash-step');
       audio.playStepperTick(step);
       step++;
 
@@ -1307,15 +1307,15 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     if (!menuBtn || !menuDrop) return;
 
     const closeMenu = () => {
-      menuDrop.classList.add('hidden');
-      menuDrop.classList.remove('flex');
+      menuDrop?.classList.add('hidden');
+      menuDrop?.classList.remove('flex');
     };
 
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const willOpen = menuDrop.classList.contains('hidden');
-      menuDrop.classList.toggle('hidden', !willOpen);
-      menuDrop.classList.toggle('flex', willOpen);
+      const willOpen = menuDrop?.classList.contains('hidden');
+      menuDrop?.classList.toggle('hidden', !willOpen);
+      menuDrop?.classList.toggle('flex', willOpen);
     });
 
     document.addEventListener('click', (e) => {
@@ -1344,7 +1344,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     // Wire 📜 HISTORY inside menu & hide the floating playfield History button so the table stays clean
     const histMenuBtn = document.getElementById('menuItemHistory');
     const floatingHistBtn = document.getElementById('btnTableHistory');
-    if (floatingHistBtn) floatingHistBtn.classList.add('hidden');
+    if (floatingHistBtn) floatingHistBtn?.classList.add('hidden');
     if (histMenuBtn) {
       histMenuBtn.addEventListener('click', () => {
         closeMenu();
