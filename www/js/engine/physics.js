@@ -1,3 +1,5 @@
+import { applySpringWallBounce, springLog } from './springRail.js';
+
 export function createPhysicsEngine({
   state,
   audio,
@@ -306,6 +308,7 @@ export function createPhysicsEngine({
 
   // Live-sync edited geometry from the Visual Table Editor without resetting active ball
   function reloadGeometry(nextTable) {
+    if (window.__springTraceActive) springLog('PHYSICS_RELOAD_GEOM_START');
     table = nextTable;
     const g = table.geometry;
     syncHolesFromGeom(g, true);

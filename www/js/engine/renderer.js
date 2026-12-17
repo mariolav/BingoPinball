@@ -1,3 +1,5 @@
+import { drawSpringRail, springLog } from './springRail.js';
+
 export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   const ctx = canvas.getContext('2d');
   const staticCanvas = document.createElement('canvas');
@@ -743,103 +745,13 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
   }
 
-  // Loop-safe zero-while helical Bally SP-112A coiled spring (cannot hang Chrome)
   function drawCoiledSpringWall(targetCtx, seg) {
-    if (!seg || !Number.isFinite(seg.x1) || !Number.isFinite(seg.y1) || !Number.isFinite(seg.x2) || !Number.isFinite(seg.y2)) return;
-    const isCurved = Number.isFinite(seg.cx) && Number.isFinite(seg.cy);
-
-    const SAMPLES = 24;
-    let prevX = seg.x1;
-    let prevY = seg.y1;
-    let totalLen = 0;
-    for (let i = 1; i <= SAMPLES; i++) {
-      const t = i / SAMPLES;
-      const u = 1 - t;
-      const px = isCurved ? (u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2) : (seg.x1 + (seg.x2 - seg.x1) * t);
-      const py = isCurved ? (u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2) : (seg.y1 + (seg.y2 - seg.y1) * t);
-      totalLen += Math.hypot(px - prevX, py - prevY);
-      prevX = px;
-      prevY = py;
-    }
-    if (!Number.isFinite(totalLen) || totalLen < 8) return;
-
-    const count = Math.max(4, Math.min(110, Math.floor((totalLen - 6) / 3.2)));
-    const halfW = 4.2;
-
-    targetCtx.save();
-    targetCtx.lineCap = 'round';
-
-    // Shadow & dark steel core spine
-    targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.30)';
-    targetCtx.lineWidth = 6.0;
-    targetCtx.beginPath();
-    targetCtx.moveTo(seg.x1 + 1.2, seg.y1 + 1.5);
-    if (isCurved) targetCtx.quadraticCurveTo(seg.cx + 1.2, seg.cy + 1.5, seg.x2 + 1.2, seg.y2 + 1.5);
-    else targetCtx.lineTo(seg.x2 + 1.2, seg.y2 + 1.5);
-    targetCtx.stroke();
-
-    targetCtx.strokeStyle = '#2c343d';
-    targetCtx.lineWidth = 5.0;
-    targetCtx.beginPath();
-    targetCtx.moveTo(seg.x1, seg.y1);
-    if (isCurved) targetCtx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
-    else targetCtx.lineTo(seg.x2, seg.y2);
-    targetCtx.stroke();
-
-    // Direct parametric sampling (zero while loops = guaranteed fast O(count) finish)
-    const turns = [];
-    for (let i = 1; i <= count; i++) {
-      const t = i / (count + 1);
-      const u = 1 - t;
-      const cx = isCurved ? (u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2) : (seg.x1 + (seg.x2 - seg.x1) * t);
-      const cy = isCurved ? (u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2) : (seg.y1 + (seg.y2 - seg.y1) * t);
-      const tx = isCurved ? (2 * u * (seg.cx - seg.x1) + 2 * t * (seg.x2 - seg.cx)) : (seg.x2 - seg.x1);
-      const ty = isCurved ? (2 * u * (seg.cy - seg.y1) + 2 * t * (seg.y2 - seg.cy)) : (seg.y2 - seg.y1);
-      const tLen = Math.hypot(tx, ty) || 1;
-      const ux = tx / tLen;
-      const uy = ty / tLen;
-      const nx = -uy;
-      const ny = ux;
-      turns.push({
-        x1: cx - nx * halfW - ux * 1.0,
-        y1: cy - ny * halfW - uy * 1.0,
-        x2: cx + nx * halfW + ux * 1.0,
-        y2: cy + ny * halfW + uy * 1.0
-      });
-    }
-
-    targetCtx.strokeStyle = '#8b97a4';
-    targetCtx.lineWidth = 2.0;
-    targetCtx.beginPath();
-    for (const tr of turns) {
-      targetCtx.moveTo(tr.x1, tr.y1);
-      targetCtx.lineTo(tr.x2, tr.y2);
-    }
-    targetCtx.stroke();
-
-    targetCtx.strokeStyle = '#eef4fa';
-    targetCtx.lineWidth = 1.0;
-    targetCtx.beginPath();
-    for (const tr of turns) {
-      targetCtx.moveTo(tr.x1, tr.y1);
-      targetCtx.lineTo(tr.x2, tr.y2);
-    }
-    targetCtx.stroke();
-
-    for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
-      targetCtx.fillStyle = '#e3b859';
-      targetCtx.strokeStyle = '#3b2410';
-      targetCtx.lineWidth = 1.1;
-      targetCtx.beginPath();
-      targetCtx.arc(ax, ay, 3.2, 0, Math.PI * 2);
-      targetCtx.fill();
-      targetCtx.stroke();
-    }
-    targetCtx.restore();
+    drawSpringRail(targetCtx, seg);
   }
 
   function buildStaticCache() {
     if (!table) return;
+    if (window.__springTraceActive) springLog('RENDERER_BUILD_CACHE_START', { walls: (table.geometry?.wallSegments || []).length });
     const g = table.geometry;
     const FRAME_W = Math.max(g.PF_W, 468);
     const effLaneX = Math.max(g.LANE_X || 420, 420);
@@ -924,7 +836,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     // Render Chrome Guide Rails & Bally SP-112A Coiled Extension Spring-Rails
     for (const seg of (g.wallSegments || physics.wallSegments)) {
       if (seg.isSpring) {
-        drawCoiledSpringWall(sctx, seg);
+        if (window.__springTraceActive) springLog('RENDERER_DRAW_SPRING_WALL', { x1: seg.x1, y1: seg.y1, x2: seg.x2, y2: seg.y2 });
+        drawSpringRail(sctx, seg);
       } else {
         sctx.beginPath();
         sctx.moveTo(seg.x1, seg.y1);

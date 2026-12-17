@@ -1,3 +1,5 @@
+import { findSpringWallAt, toggleSpringWall, springLogReset, springLog, dumpPreviousSpringLog } from '../engine/springRail.js';
+
 function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
   const vy = y2 - y1;
@@ -260,6 +262,7 @@ export function createTableEditor({
   onSelectTable,
   onTablesChanged
 }) {
+  dumpPreviousSpringLog();
   let active = false;
   let activeTool = 'move';
   let selected = null;
@@ -921,6 +924,42 @@ export function createTableEditor({
     if (msg) backglass.setStatus(msg);
   }
 
+  function getItemBounds(ref) {
+    const item = getItemByRef(ref);
+    if (!item) return null;
+    if (ref.kind === 'helpCard') {
+      const w = item.w || 122, h = item.h || 58;
+      return { left: item.x, right: item.x + w, top: item.y, bottom: item.y + h, cx: item.x + w / 2, cy: item.y + h / 2 };
+    }
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd' || ref.kind === 'wallCurve') {
+      const left = Math.min(item.x1, item.x2);
+      const right = Math.max(item.x1, item.x2);
+      const top = Math.min(item.y1, item.y2);
+      const bottom = Math.max(item.y1, item.y2);
+      return { left, right, top, bottom, cx: (item.x1 + item.x2) / 2, cy: (item.y1 + item.y2) / 2 };
+    }
+    if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+      const left = Math.min(item.ax, item.bx, item.cx);
+      const right = Math.max(item.ax, item.bx, item.cx);
+      const top = Math.min(item.ay, item.by, item.cy);
+      const bottom = Math.max(item.ay, item.by, item.cy);
+      return { left, right, top, bottom, cx: (item.ax + item.bx + item.cx) / 3, cy: (item.ay + item.by + item.cy) / 3 };
+    }
+    if (ref.kind === 'flipper') {
+      const len = item.length || 66;
+      const ang = item.restAngle ?? (item.side === 'right' ? Math.PI - 0.44 : 0.44);
+      const tx = item.x + Math.cos(ang) * len;
+      const ty = item.y + Math.sin(ang) * len;
+      return {
+        left: Math.min(item.x, tx), right: Math.max(item.x, tx),
+        top: Math.min(item.y, ty), bottom: Math.max(item.y, ty),
+        cx: (item.x + tx) / 2, cy: (item.y + ty) / 2
+      };
+    }
+    const r = item.r || 12;
+    return { left: item.x - r, right: item.x + r, top: item.y - r, bottom: item.y + r, cx: item.x, cy: item.y };
+  }
+
   function applyAlignment() {
     if (alignSelection.length < 2) {
       backglass.setStatus('ALIGN: CLICK AT LEAST 2 ITEMS ON THE PLAYFIELD FIRST!');
@@ -1148,6 +1187,7 @@ export function createTableEditor({
       addFlipper: 'ADD FLIPPER',
       addSling: 'ADD SLINGSHOT',
       addWall: 'ADD GUIDE LINE',
+      toggleSpring: 'SPRING TOOL',
       delete: 'DELETE PART',
       dropBall: 'TEST BALL'
     };
@@ -1196,25 +1236,8 @@ export function createTableEditor({
     toggleSpringBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const item = getSelectedItem();
-      if (!item || !selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
-      try {
-        pushUndo();
-        item.isSpring = !Boolean(item.isSpring);
-        console.info('[SpringRail] Wall #' + selected.index + ' isSpring=' + item.isSpring, {
-          x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, cx: item.cx, cy: item.cy
-        });
-        syncLiveTable();
-      } catch (err) {
-        console.error('[SpringRail] Failed to toggle spring:', err);
-        backglass.setStatus('SPRING ERROR: ' + err.message);
-        return;
-      }
-      backglass.setStatus(
-        item.isSpring
-          ? '〰️ COILED SPRING-RAIL ON (BALLY SP-112A SPRINGY BOUNCE) — CLICK 💾 SAVE TO KEEP!'
-          : '📏 REVERTED TO RIGID CHROME GUIDE RAIL.'
-      );
+      if (!selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
+      applySpringToggleToWall(selected.index, 'inspectorBtn');
     });
   }
 
@@ -1289,6 +1312,49 @@ export function createTableEditor({
     updateInspectorUI();
   }
 
+
+  // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
+  function applySpringToggleToWall(wallIndex, source = 'tool') {
+    const g = getGeom();
+    const walls = g?.wallSegments || [];
+    const wall = walls[wallIndex];
+    if (!wall) {
+      springLog('ABORT_MISSING_WALL', { wallIndex, count: walls.length });
+      return false;
+    }
+
+    springLogReset(`SPRING_TOGGLE via ${source} (wall #${wallIndex})`);
+    window.__springTraceActive = true;
+    try {
+      springLog('STEP_1_PUSH_UNDO');
+      pushUndo();
+
+      springLog('STEP_2_TOGGLE_FLAG');
+      const nowSpring = toggleSpringWall(wall, wallIndex);
+
+      selected = { kind: 'wallLine', index: wallIndex };
+
+      springLog('STEP_3_SYNC_LIVE_TABLE_BEGIN');
+      syncLiveTable(false);
+      springLog('STEP_4_SYNC_LIVE_TABLE_END');
+
+      backglass.setStatus(
+        nowSpring
+          ? `〰️ WALL #${wallIndex + 1} -> COILED SPRING ON (BALLY SP-112A) — CLICK 💾 SAVE TO KEEP!`
+          : `📏 WALL #${wallIndex + 1} -> RIGID CHROME RAIL.`
+      );
+      springLog('DONE', { wallIndex, isSpring: nowSpring });
+      return true;
+    } catch (err) {
+      springLog('ERROR_CAUGHT', err?.message || String(err));
+      console.error('[SpringRail] Error:', err);
+      backglass.setStatus(`SPRING ERROR: ${err?.message || err}`);
+      return false;
+    } finally {
+      window.__springTraceActive = false;
+    }
+  }
+
   function setTool(tool) {
     if (!tool) return;
     if (alignMode) exitAlignMode();
@@ -1308,6 +1374,7 @@ export function createTableEditor({
       addFlipper: 'CLICK PLAYFIELD TO PLACE A LEFT OR RIGHT MECHANICAL FLIPPER.',
       addSling: 'CLICK PLAYFIELD TO PLACE A TRIANGULAR SLINGSHOT KICKER.',
       addWall: 'CLICK START POINT, THEN CLICK END POINT TO DRAW A CHROME GUIDE LINE.',
+      toggleSpring: 'ONE-CLICK SPRING TOOL: CLICK ANY WALL LINE (IGNORES PINS/POSTS) TO TOGGLE COILED SPRING!',
       delete: 'CLICK ANY PIN, BUMPER, DROP TARGET, STAR, TEXT, SAUCER, SLINGSHOT, OR LINE TO DELETE.',
       dropBall: 'HOLD BUTTON TO DRAG STEEL BALL & TEST TOUCHING TARGETS/SCORE — RELEASE TO DROP!'
     };
@@ -1885,6 +1952,17 @@ export function createTableEditor({
       return true;
     }
 
+    // Dedicated One-Click 〰️ SPRING Tool (ignores all pins, bumpers, holes & cards)
+    if (activeTool === 'toggleSpring') {
+      const found = findSpringWallAt(g.wallSegments || [], pt, 16);
+      if (!found) {
+        backglass.setStatus('〰️ SPRING TOOL: CLICK DIRECTLY ON ANY WALL LINE TO TOGGLE COILED SPRING.');
+        return true;
+      }
+      applySpringToggleToWall(found.index, 'oneClickTool');
+      return true;
+    }
+
     if (activeTool === 'addWall') {
       const useSnap = Boolean((e && (e.shiftKey || e.ctrlKey)) || snapKeyHeld);
       const c = (wallStart && useSnap)
@@ -2176,6 +2254,23 @@ export function createTableEditor({
       }
     }
 
+    // Highlight all walls when 〰️ SPRING tool is active (emerald = spring, amber = chrome)
+    if (activeTool === 'toggleSpring' && !alignMode && !sizeMode) {
+      for (let i = 0; i < (g.wallSegments || []).length; i++) {
+        const w = g.wallSegments[i];
+        ctx.save();
+        ctx.strokeStyle = w.isSpring ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        if (Number.isFinite(w.cx) && Number.isFinite(w.cy)) ctx.quadraticCurveTo(w.cx, w.cy, w.x2, w.y2);
+        else ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Wall handles
     for (let i = 0; i < (g.wallSegments || []).length; i++) {
       const w = g.wallSegments[i];
@@ -2383,7 +2478,15 @@ export function createTableEditor({
         ctx.font = 'bold 9px Oswald, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(idx + 1), c.x + c.r + 4, c.y - c.r - 1.5);
+        const isMaster = alignMode && idx === 0;
+        if (isMaster) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(c.x + c.r + 4, c.y - c.r - 2, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#291502';
+        }
+        ctx.fillText(isMaster ? '★1' : String(idx + 1), c.x + c.r + 4, c.y - c.r - 1.5);
       });
     } else {
       const selItem = getSelectedItem();
