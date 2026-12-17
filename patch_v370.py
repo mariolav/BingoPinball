@@ -65,6 +65,8 @@ export function springLogReset(actionLabel) {
   const line = `[SPRING_LOG ${stamp} +0.00ms] === ${actionLabel} ===`;
   traceEntries = [line];
   console.info(line);
+  const box = document.getElementById('edSpringLogText');
+  if (box) box.textContent = traceEntries.slice(-4).join('\n');
   try {
     localStorage.setItem(TRACE_STORAGE_KEY, JSON.stringify({
       active: true,
@@ -83,6 +85,8 @@ export function springLog(stage, detail = null) {
   traceEntries.push(line);
   if (traceEntries.length > 40) traceEntries.shift();
   console.info(line);
+  const box = document.getElementById('edSpringLogText');
+  if (box) box.textContent = traceEntries.slice(-4).join('\n');
   try {
     localStorage.setItem(TRACE_STORAGE_KEY, JSON.stringify({
       active: stage !== 'DONE',
@@ -90,6 +94,10 @@ export function springLog(stage, detail = null) {
       entries: traceEntries
     }));
   } catch (_) {}
+}
+
+export function getSpringLogText() {
+  return traceEntries.join('\n');
 }
 
 export function dumpPreviousSpringLog() {
@@ -287,17 +295,16 @@ export function drawSpringRail(targetCtx, seg) {
     }
     targetCtx.stroke();
 
-    // 3. Brass end anchor rings
+    // 3. Compact brass end anchor rings
     for (const [ax, ay] of [[x1, y1], [x2, y2]]) {
       targetCtx.fillStyle = '#e3b859';
       targetCtx.strokeStyle = '#3b2410';
       targetCtx.lineWidth = 1.1;
       targetCtx.beginPath();
-      targetCtx.arc(ax, ay, 3.1, 0, Math.PI * 2);
+      targetCtx.arc(ax, ay, 3.2, 0, Math.PI * 2);
       targetCtx.fill();
       targetCtx.stroke();
     }
-
     targetCtx.restore();
   } catch (err) {
     springLog('DRAW_SPRING_ERROR', err?.message || String(err));
@@ -306,11 +313,33 @@ export function drawSpringRail(targetCtx, seg) {
 '''
 
 
+def replace_js_function(code: str, func_sig: str, replacement: str) -> tuple[str, bool]:
+    """Replace a JS function block using balanced brace counting (safe with nested parens)."""
+    idx = code.find(func_sig)
+    if idx == -1:
+        return code, False
+    brace_start = code.find("{", idx)
+    if brace_start == -1:
+        return code, False
+    depth = 0
+    pos = brace_start
+    while pos < len(code):
+        ch = code[pos]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return code[:idx] + replacement + code[pos + 1:], True
+        pos += 1
+    return code, False
+
+
 def patch_index_html() -> None:
-    """Bump version to v3.7.0 and add dedicated one-click 〰️ SPRING tool button in Row 1."""
+    """Bump version to v3.7.1, add 〰️ SPRING tool & removable on-screen Spring Log strip."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.7.0", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.7.0", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.7.1", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.7.1", html)
 
     if 'data-edtool="toggleSpring"' not in html:
         spring_tool_btn = (
@@ -331,6 +360,24 @@ def patch_index_html() -> None:
             print("  [WARN] Could not locate addWall button in index.html", file=sys.stderr)
     else:
         print("  [OK] Dedicated 〰️ SPRING tool button already present in index.html")
+
+    # Add removable on-screen Spring Debug Log bar inside #tableEditorBar (shown when 〰️ SPRING is used)
+    if 'id="edSpringLogBar"' not in html:
+        log_bar_html = (
+            '\n        <!-- [SPRING_DEBUG_LOG] Removable on-screen timestamped spring trace -->\n'
+            '        <div id="edSpringLogBar" class="hidden items-start justify-between gap-2 pt-1.5 border-t border-emerald-400/40">\n'
+            '          <pre id="edSpringLogText" class="flex-1 text-[10px] leading-tight font-mono-retro text-emerald-200 bg-black/70 rounded px-2 py-1 overflow-x-auto whitespace-pre-wrap select-text">SPRING LOG READY — CLICK ANY WALL LINE (W1, W2, W3...)</pre>\n'
+            '          <button type="button" id="edCopySpringLogBtn" class="px-2 py-1 rounded text-[10px] font-oswald font-bold bg-emerald-500 text-stone-950 border border-emerald-200 shrink-0 hover:brightness-110">📋 COPY LOG</button>\n'
+            '        </div>\n'
+        )
+        anchor = 'id="edSizeBar"'
+        idx = html.find(anchor)
+        if idx != -1:
+            # Insert right before #edSizeBar
+            div_start = html.rfind("<div", 0, idx)
+            if div_start != -1:
+                html = html[:div_start] + log_bar_html + "        " + html[div_start:]
+                print("  [OK] Added removable on-screen Spring Debug Log strip to #tableEditorBar")
 
     write_text("index.html", html)
 
@@ -412,10 +459,16 @@ def patch_table_editor_js() -> None:
     # 1. Import isolated springRail.js helpers at top of tableEditor.js
     if "from '../engine/springRail.js'" not in code:
         code = (
-            "import { findSpringWallAt, toggleSpringWall, springLogReset, springLog, dumpPreviousSpringLog } from '../engine/springRail.js';\n\n"
+            "import { findSpringWallAt, toggleSpringWall, springLogReset, springLog, getSpringLogText, dumpPreviousSpringLog } from '../engine/springRail.js';\n\n"
             + code
         )
         print("  [OK] Imported isolated springRail.js helpers into tableEditor.js")
+    elif "getSpringLogText" not in code:
+        code = code.replace(
+            "springLog, dumpPreviousSpringLog",
+            "springLog, getSpringLogText, dumpPreviousSpringLog",
+            1,
+        )
 
     # Dump any previous session's spring trace on boot so a prior hang is immediately visible in F12
     if "dumpPreviousSpringLog();" not in code:
@@ -452,6 +505,8 @@ def patch_table_editor_js() -> None:
     }
 
     springLogReset(`SPRING_TOGGLE via ${source} (wall #${wallIndex})`);
+    const logBar = document.getElementById('edSpringLogBar');
+    if (logBar) { logBar.classList.remove('hidden'); logBar.classList.add('flex'); }
     window.__springTraceActive = true;
     try {
       springLog('STEP_1_PUSH_UNDO');
@@ -495,9 +550,10 @@ def patch_table_editor_js() -> None:
     if "activeTool === 'toggleSpring'" not in code:
         spring_tool_click = r"""    // Dedicated One-Click 〰️ SPRING Tool (ignores all pins, bumpers, holes & cards)
     if (activeTool === 'toggleSpring') {
-      const found = findSpringWallAt(g.wallSegments || [], pt, 16);
+      const found = findSpringWallAt(g.wallSegments || [], pt, 20);
       if (!found) {
-        backglass.setStatus('〰️ SPRING TOOL: CLICK DIRECTLY ON ANY WALL LINE TO TOGGLE COILED SPRING.');
+        springLog('CLICK_MISS', { x: Math.round(pt.x), y: Math.round(pt.y), walls: (g.wallSegments || []).length });
+        backglass.setStatus('〰️ SPRING TOOL: CLICK DIRECTLY ON ANY WALL LINE (W1, W2, W3...) TO TOGGLE SPRING.');
         return true;
       }
       applySpringToggleToWall(found.index, 'oneClickTool');
@@ -509,31 +565,58 @@ def patch_table_editor_js() -> None:
         if anchor in code:
             code = code.replace(anchor, spring_tool_click + anchor, 1)
             print("  [OK] Wired dedicated one-click 〰️ SPRING tool in onPointerDown()")
+    else:
+        code = code.replace("findSpringWallAt(g.wallSegments || [], pt, 16);", "findSpringWallAt(g.wallSegments || [], pt, 20);")
+
+    # Show on-screen log bar when toggleSpring tool is selected & wire 📋 COPY LOG button
+    if "edCopySpringLogBtn" not in code:
+        code = code.replace(
+            "    activeTool = tool;\n    wallStart = null;",
+            "    activeTool = tool;\n    wallStart = null;\n    const _sLogBar = document.getElementById('edSpringLogBar');\n    if (_sLogBar && tool === 'toggleSpring') { _sLogBar.classList.remove('hidden'); _sLogBar.classList.add('flex'); }",
+            1,
+        )
+        copy_btn_js = r"""  document.getElementById('edCopySpringLogBtn')?.addEventListener('click', async () => {
+    const txt = getSpringLogText() || document.getElementById('edSpringLogText')?.textContent || '';
+    if (!txt) return;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(txt);
+      backglass.setStatus('📋 COPIED SPRING TRACE LOG TO CLIPBOARD!');
+    } catch (_) {
+      backglass.setStatus('SELECT & COPY THE GREEN LOG TEXT ABOVE.');
+    }
+  });
+
+"""
+        code = code.replace(
+            "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+            copy_btn_js + "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+            1,
+        )
+        print("  [OK] Wired on-screen Spring Log strip & 📋 COPY LOG button in tableEditor.js")
 
     # 5. Route the Row-2 #edToggleSpringBtn click handler through applySpringToggleToWall()
-    old_btn_re = re.compile(
-        r"  if \(toggleSpringBtn\) \{\s*toggleSpringBtn\.addEventListener\('click',[\s\S]*?\n  \}"
-    )
-    new_btn_handler = r"""  if (toggleSpringBtn) {
+    row2_spring_click = r"""  if (toggleSpringBtn) {
     toggleSpringBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (!selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
-      applySpringToggleToWall(selected.index, 'inspectorBtn');
+      applySpringToggleToWall(selected.index, 'row2Button');
     });
   }"""
-    if old_btn_re.search(code):
-        code = old_btn_re.sub(new_btn_handler, code, count=1)
+    old_row2_re = re.compile(
+        r"  if \(toggleSpringBtn\) \{\s*toggleSpringBtn\.addEventListener\('click',[\s\S]*?\n  \}"
+    )
+    if old_row2_re.search(code):
+        code = old_row2_re.sub(row2_spring_click, code, count=1)
         print("  [OK] Routed Row-2 〰️ SPRING button through isolated applySpringToggleToWall()")
 
-    # 6. Highlight all walls clearly when the dedicated 〰️ SPRING tool is active in drawOverlay()
-    if "Highlight all walls when 〰️ SPRING tool is active" not in code:
-        spring_overlay = r"""    // Highlight all walls when 〰️ SPRING tool is active (emerald = spring, amber = chrome)
+    # 6. Highlight all walls with W1/W2/W3 badges when the dedicated 〰️ SPRING tool is active
+    spring_overlay = r"""    // Highlight all walls when 〰️ SPRING tool is active (emerald = spring, amber = chrome + W# badges)
     if (activeTool === 'toggleSpring' && !alignMode && !sizeMode) {
       for (let i = 0; i < (g.wallSegments || []).length; i++) {
         const w = g.wallSegments[i];
         ctx.save();
-        ctx.strokeStyle = w.isSpring ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.72)';
+        ctx.strokeStyle = w.isSpring ? 'rgba(52, 211, 153, 0.88)' : 'rgba(251, 191, 36, 0.78)';
         ctx.lineWidth = 3.2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
@@ -541,15 +624,31 @@ def patch_table_editor_js() -> None:
         if (Number.isFinite(w.cx) && Number.isFinite(w.cy)) ctx.quadraticCurveTo(w.cx, w.cy, w.x2, w.y2);
         else ctx.lineTo(w.x2, w.y2);
         ctx.stroke();
+        ctx.setLineDash([]);
+        const mx = Number.isFinite(w.cx) ? (0.25 * w.x1 + 0.5 * w.cx + 0.25 * w.x2) : (w.x1 + w.x2) / 2;
+        const my = Number.isFinite(w.cy) ? (0.25 * w.y1 + 0.5 * w.cy + 0.25 * w.y2) : (w.y1 + w.y2) / 2;
+        ctx.fillStyle = w.isSpring ? '#10b981' : '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(mx - 15, my - 7, 30, 14, 4);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.font = 'bold 8.5px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`W${i + 1}`, mx, my + 0.5);
         ctx.restore();
       }
-    }
+    }"""
 
-"""
-        anchor = "    // Wall handles"
-        if anchor in code:
-            code = code.replace(anchor, spring_overlay + anchor, 1)
-            print("  [OK] Added wall-line highlighting for dedicated 〰️ SPRING tool in drawOverlay()")
+    old_overlay_re = re.compile(
+        r"    // Highlight all walls when 〰️ SPRING tool is active[^\n]*\n    if \(activeTool === 'toggleSpring' && !alignMode && !sizeMode\) \{[\s\S]*?\n    \}"
+    )
+    if old_overlay_re.search(code):
+        code = old_overlay_re.sub(spring_overlay, code, count=1)
+        print("  [OK] Upgraded 〰️ SPRING tool overlay with W1/W2/W3... wall badges")
+    elif "    // Wall handles" in code:
+        code = code.replace("    // Wall handles", spring_overlay + "\n\n    // Wall handles", 1)
+        print("  [OK] Added wall-line highlighting & W# badges for dedicated 〰️ SPRING tool in drawOverlay()")
 
     # 7. Upgrade ⊞ ALIGN so Item #1 (first clicked) is ALWAYS the MASTER reference!
     if "function getItemBounds(ref)" not in code:
@@ -649,9 +748,8 @@ def patch_table_editor_js() -> None:
     exitAlignMode(`ALIGNED ${pts.length - 1} ITEM${pts.length - 1 === 1 ? '' : 'S'} TO MASTER ★#1 (${alignDir.toUpperCase()})!`);
   }'''
 
-    align_fn_re = re.compile(r"  function applyAlignment\(\) \{[\s\S]*?exitAlignMode\([^\)]*\);\n  \}")
-    if align_fn_re.search(code):
-        code = align_fn_re.sub(new_apply_alignment, code, count=1)
+    code, ok_align = replace_js_function(code, "  function applyAlignment() {", new_apply_alignment)
+    if ok_align:
         print("  [OK] Updated applyAlignment() so Item #1 (first selected) is the Master reference")
     else:
         print("  [WARN] Could not locate applyAlignment() in tableEditor.js", file=sys.stderr)
@@ -681,15 +779,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.7.0 — Isolated Spring-Rail Module, Timestamped Debug Log & Align Master #1...")
+    print("Applying v3.7.1 — Fix Master #1 Align, On-Screen Spring Log & Wall Badges...")
     write_text("js/engine/springRail.js", SPRING_RAIL_JS)
     patch_index_html()
     patch_renderer_js()
     patch_physics_js()
     patch_table_editor_js()
 
-    print("\n✅ Updated to v3.7.0! Now run:")
-    print('  ./Deploy.sh push "v3.7.0: Isolate springRail.js, add timestamped spring log & make Align #1 Master"')
+    print("\n✅ Updated to v3.7.1! Now run:")
+    print('  ./Deploy.sh push "v3.7.1: Fix Master #1 Align, add on-screen spring log & W1/W2/W3 wall badges"')
 
 
 if __name__ == "__main__":

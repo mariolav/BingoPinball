@@ -14,6 +14,8 @@ export function springLogReset(actionLabel) {
   const line = `[SPRING_LOG ${stamp} +0.00ms] === ${actionLabel} ===`;
   traceEntries = [line];
   console.info(line);
+  const box = document.getElementById('edSpringLogText');
+  if (box) box.textContent = traceEntries.slice(-4).join('\n');
   try {
     localStorage.setItem(TRACE_STORAGE_KEY, JSON.stringify({
       active: true,
@@ -32,6 +34,8 @@ export function springLog(stage, detail = null) {
   traceEntries.push(line);
   if (traceEntries.length > 40) traceEntries.shift();
   console.info(line);
+  const box = document.getElementById('edSpringLogText');
+  if (box) box.textContent = traceEntries.slice(-4).join('\n');
   try {
     localStorage.setItem(TRACE_STORAGE_KEY, JSON.stringify({
       active: stage !== 'DONE',
@@ -39,6 +43,10 @@ export function springLog(stage, detail = null) {
       entries: traceEntries
     }));
   } catch (_) {}
+}
+
+export function getSpringLogText() {
+  return traceEntries.join('\n');
 }
 
 export function dumpPreviousSpringLog() {
@@ -236,17 +244,16 @@ export function drawSpringRail(targetCtx, seg) {
     }
     targetCtx.stroke();
 
-    // 3. Brass end anchor rings
+    // 3. Compact brass end anchor rings
     for (const [ax, ay] of [[x1, y1], [x2, y2]]) {
       targetCtx.fillStyle = '#e3b859';
       targetCtx.strokeStyle = '#3b2410';
       targetCtx.lineWidth = 1.1;
       targetCtx.beginPath();
-      targetCtx.arc(ax, ay, 3.1, 0, Math.PI * 2);
+      targetCtx.arc(ax, ay, 3.2, 0, Math.PI * 2);
       targetCtx.fill();
       targetCtx.stroke();
     }
-
     targetCtx.restore();
   } catch (err) {
     springLog('DRAW_SPRING_ERROR', err?.message || String(err));

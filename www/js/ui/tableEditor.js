@@ -1,4 +1,4 @@
-import { findSpringWallAt, toggleSpringWall, springLogReset, springLog, dumpPreviousSpringLog } from '../engine/springRail.js';
+import { findSpringWallAt, toggleSpringWall, springLogReset, springLog, getSpringLogText, dumpPreviousSpringLog } from '../engine/springRail.js';
 
 function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
@@ -962,20 +962,13 @@ export function createTableEditor({
 
   function applyAlignment() {
     if (alignSelection.length < 2) {
-      backglass.setStatus('ALIGN: CLICK AT LEAST 2 ITEMS ON THE PLAYFIELD FIRST!');
+      backglass.setStatus('ALIGN: CLICK MASTER (#1) FIRST, THEN CLICK OTHER ITEMS TO ALIGN TO IT!');
       return;
     }
-    const pts = alignSelection.map(ref => ({ ref, c: getItemCenter(ref) })).filter(x => x.c);
+    const pts = alignSelection
+      .map(ref => ({ ref, c: getItemCenter(ref), b: getItemBounds(ref) }))
+      .filter(x => x.c && x.b);
     if (pts.length < 2) return;
-
-    const xs = pts.map(p => p.c.x);
-    const ys = pts.map(p => p.c.y);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
-    const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
-    const avgY = ys.reduce((a, b) => a + b, 0) / ys.length;
 
     if (alignDir === 'distH' || alignDir === 'distV') {
       if (pts.length < 3) {
@@ -1000,21 +993,28 @@ export function createTableEditor({
           moveItemByDelta(sorted[i].ref, 0, (firstY + stepY * i) - sorted[i].c.y);
         }
       }
-    } else {
-      pushUndo();
-      for (const { ref, c } of pts) {
-        if (alignDir === 'top') moveItemByDelta(ref, 0, minY - c.y);
-        else if (alignDir === 'bottom') moveItemByDelta(ref, 0, maxY - c.y);
-        else if (alignDir === 'left') moveItemByDelta(ref, minX - c.x, 0);
-        else if (alignDir === 'right') moveItemByDelta(ref, maxX - c.x, 0);
-        else if (alignDir === 'centerX') moveItemByDelta(ref, avgX - c.x, 0);
-        else if (alignDir === 'centerY') moveItemByDelta(ref, 0, avgY - c.y);
-      }
+      audio.playWinChime();
+      syncLiveTable();
+      exitAlignMode(`SPACED ${pts.length} ITEMS EVENLY (${alignDir === 'distH' ? 'HORIZONTAL' : 'VERTICAL'})!`);
+      return;
+    }
+
+    // Master = Item #1 (first selected item stays locked; all others align to #1's edge/center)
+    pushUndo();
+    const master = pts[0].b;
+    for (let i = 1; i < pts.length; i++) {
+      const { ref, b } = pts[i];
+      if (alignDir === 'top') moveItemByDelta(ref, 0, master.top - b.top);
+      else if (alignDir === 'bottom') moveItemByDelta(ref, 0, master.bottom - b.bottom);
+      else if (alignDir === 'left') moveItemByDelta(ref, master.left - b.left, 0);
+      else if (alignDir === 'right') moveItemByDelta(ref, master.right - b.right, 0);
+      else if (alignDir === 'centerX') moveItemByDelta(ref, master.cx - b.cx, 0);
+      else if (alignDir === 'centerY') moveItemByDelta(ref, 0, master.cy - b.cy);
     }
 
     audio.playWinChime();
     syncLiveTable();
-    exitAlignMode(`ALIGNED ${pts.length} ITEMS (${alignDir.toUpperCase()})!`);
+    exitAlignMode(`ALIGNED ${pts.length - 1} ITEM${pts.length - 1 === 1 ? '' : 'S'} TO MASTER ★#1 (${alignDir.toUpperCase()})!`);
   }
 
   function updateSizeBarUI() {
@@ -1237,7 +1237,7 @@ export function createTableEditor({
       e.preventDefault();
       e.stopPropagation();
       if (!selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
-      applySpringToggleToWall(selected.index, 'inspectorBtn');
+      applySpringToggleToWall(selected.index, 'row2Button');
     });
   }
 
@@ -1361,6 +1361,8 @@ export function createTableEditor({
     if (sizeMode) exitSizeMode();
     activeTool = tool;
     wallStart = null;
+    const _sLogBar = document.getElementById('edSpringLogBar');
+    if (_sLogBar && tool === 'toggleSpring') { _sLogBar.classList.remove('hidden'); _sLogBar.classList.add('flex'); }
     updateInspectorUI();
     const labels = {
       move: 'MOVE: DRAG ITEMS OR THE ↕ COVER LINE — LABELS HIDE WHILE MOVING & SHOW ON DROP.',
@@ -1954,7 +1956,7 @@ export function createTableEditor({
 
     // Dedicated One-Click 〰️ SPRING Tool (ignores all pins, bumpers, holes & cards)
     if (activeTool === 'toggleSpring') {
-      const found = findSpringWallAt(g.wallSegments || [], pt, 16);
+      const found = findSpringWallAt(g.wallSegments || [], pt, 20);
       if (!found) {
         backglass.setStatus('〰️ SPRING TOOL: CLICK DIRECTLY ON ANY WALL LINE TO TOGGLE COILED SPRING.');
         return true;
@@ -2254,12 +2256,12 @@ export function createTableEditor({
       }
     }
 
-    // Highlight all walls when 〰️ SPRING tool is active (emerald = spring, amber = chrome)
+    // Highlight all walls when 〰️ SPRING tool is active (emerald = spring, amber = chrome + W# badges)
     if (activeTool === 'toggleSpring' && !alignMode && !sizeMode) {
       for (let i = 0; i < (g.wallSegments || []).length; i++) {
         const w = g.wallSegments[i];
         ctx.save();
-        ctx.strokeStyle = w.isSpring ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.72)';
+        ctx.strokeStyle = w.isSpring ? 'rgba(52, 211, 153, 0.88)' : 'rgba(251, 191, 36, 0.78)';
         ctx.lineWidth = 3.2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
@@ -2267,6 +2269,18 @@ export function createTableEditor({
         if (Number.isFinite(w.cx) && Number.isFinite(w.cy)) ctx.quadraticCurveTo(w.cx, w.cy, w.x2, w.y2);
         else ctx.lineTo(w.x2, w.y2);
         ctx.stroke();
+        ctx.setLineDash([]);
+        const mx = Number.isFinite(w.cx) ? (0.25 * w.x1 + 0.5 * w.cx + 0.25 * w.x2) : (w.x1 + w.x2) / 2;
+        const my = Number.isFinite(w.cy) ? (0.25 * w.y1 + 0.5 * w.cy + 0.25 * w.y2) : (w.y1 + w.y2) / 2;
+        ctx.fillStyle = w.isSpring ? '#10b981' : '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(mx - 15, my - 7, 30, 14, 4);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.font = 'bold 8.5px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`W${i + 1}`, mx, my + 0.5);
         ctx.restore();
       }
     }
@@ -3268,6 +3282,17 @@ export function createTableEditor({
       }
     } catch (err) {
       backglass.setStatus(`BG JSON ERROR: ${err.message}`);
+    }
+  });
+
+  document.getElementById('edCopySpringLogBtn')?.addEventListener('click', async () => {
+    const txt = getSpringLogText() || document.getElementById('edSpringLogText')?.textContent || '';
+    if (!txt) return;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(txt);
+      backglass.setStatus('📋 COPIED SPRING TRACE LOG TO CLIPBOARD!');
+    } catch (_) {
+      backglass.setStatus('SELECT & COPY THE GREEN LOG TEXT ABOVE.');
     }
   });
 
