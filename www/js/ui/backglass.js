@@ -173,6 +173,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     else if (vName.includes('RED ROCKET')) motif = 'redRocket';
     else if (vName.includes('BLUE ROCKET')) motif = 'blueRocket';
     else if (vName.includes('NEON CYBER')) motif = 'neonCyber';
+    else if (vName.includes('SOFIA TIGER')) motif = 'sofiaTigerSoccer';
 
     const drawStar = (cx, cy, outerR, innerR, spikes = 5) => {
       let rot = (Math.PI / 2) * 3;
@@ -251,7 +252,29 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const maxR = Math.hypot(w, h) * 0.72;
 
-    if (motif === 'galacticRamp') {
+    if (motif === 'sofiaTigerSoccer') {
+      drawSunburst(w * 0.5, h * 0.44, maxR, 22, 'rgba(255, 240, 175, 0.14)', 'rgba(18, 72, 36, 0.12)');
+      // Soccer ball & golden tiger stripe accents on the backglass
+      gctx.save();
+      gctx.translate(w * 0.14, h * 0.26);
+      gctx.fillStyle = 'rgba(255, 252, 240, 0.72)';
+      gctx.strokeStyle = 'rgba(24, 34, 44, 0.65)';
+      gctx.lineWidth = 2;
+      gctx.beginPath(); gctx.arc(0, 0, 22, 0, Math.PI * 2); gctx.fill(); gctx.stroke();
+      gctx.fillStyle = 'rgba(24, 34, 44, 0.65)';
+      gctx.beginPath(); gctx.arc(0, 0, 7, 0, Math.PI * 2); gctx.fill();
+      gctx.restore();
+
+      gctx.save();
+      gctx.translate(w * 0.86, h * 0.26);
+      gctx.fillStyle = 'rgba(255, 198, 64, 0.55)';
+      for (let i = -1; i <= 1; i++) {
+        gctx.beginPath();
+        gctx.ellipse(0, i * 16, 22, 6, -0.2, 0, Math.PI * 2);
+        gctx.fill();
+      }
+      gctx.restore();
+    } else if (motif === 'galacticRamp') {
       drawSunburst(w * 0.5, h * 0.42, maxR, 24, 'rgba(72, 214, 240, 0.10)', 'rgba(10, 18, 32, 0.08)');
       const neb = gctx.createRadialGradient(w * 0.5, h * 0.36, 18, w * 0.5, h * 0.36, w * 0.55);
       neb.addColorStop(0, 'rgba(72, 214, 240, 0.32)');

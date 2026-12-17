@@ -41,6 +41,39 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
 const MAX_DROP_TARGETS = 8;
 
 const VECTOR_BG_PRESETS = {
+  sofiaTigerSoccer: {
+    name: 'SOFIA TIGER SOCCER',
+    glassBg: 'linear-gradient(180deg, #1b5e20 0%, #2e7d32 45%, #e65100 84%, #4e2204 100%)',
+    marqueeBg: 'linear-gradient(180deg, #ff8f00 0%, #e65100 55%, #8c2d04 100%)',
+    bgGradient: [[0, '#2e7d32'], [0.48, '#388e3c'], [0.78, '#f57c00'], [1, '#bf360c']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 420, r: 580, rays: 20, colorA: 'rgba(255,243,176,0.16)', colorB: 'rgba(14,56,22,0.10)' },
+      // Soccer pitch center circle & halfway line
+      { type: 'circle', x: 214, y: 420, r: 78, fill: 'rgba(255,255,255,0.06)', stroke: 'rgba(255,255,255,0.45)', lineWidth: 2.5 },
+      { type: 'rect', x: 214, y: 420, w: 360, h: 3, r: 1, fill: 'rgba(255,255,255,0.38)' },
+      // Playful tiger stripes along left & right borders
+      { type: 'ellipse', x: 46, y: 210, rx: 28, ry: 7, rot: 0.25, fill: '#261408' },
+      { type: 'ellipse', x: 44, y: 260, rx: 32, ry: 7, rot: 0.18, fill: '#261408' },
+      { type: 'ellipse', x: 48, y: 312, rx: 26, ry: 7, rot: 0.22, fill: '#261408' },
+      { type: 'ellipse', x: 382, y: 210, rx: 28, ry: 7, rot: -0.25, fill: '#261408' },
+      { type: 'ellipse', x: 384, y: 260, rx: 32, ry: 7, rot: -0.18, fill: '#261408' },
+      { type: 'ellipse', x: 380, y: 312, rx: 26, ry: 7, rot: -0.22, fill: '#261408' },
+      // Cute golden tiger face badge in center-upper playfield
+      { type: 'circle', x: 184, y: 272, r: 14, fill: '#ff9800', stroke: '#3e1f08', lineWidth: 2 },
+      { type: 'circle', x: 244, y: 272, r: 14, fill: '#ff9800', stroke: '#3e1f08', lineWidth: 2 },
+      { type: 'circle', x: 214, y: 306, r: 38, fill: '#ffa726', stroke: '#3e1f08', lineWidth: 2.5 },
+      { type: 'ellipse', x: 214, y: 318, rx: 20, ry: 14, fill: '#fff3e0' },
+      { type: 'circle', x: 200, y: 298, r: 4.5, fill: '#261408' },
+      { type: 'circle', x: 228, y: 298, r: 4.5, fill: '#261408' },
+      { type: 'polygon', pts: [[208, 311], [220, 311], [214, 318]], fill: '#d84315' },
+      // Classic black & white soccer ball in center circle
+      { type: 'circle', x: 214, y: 420, r: 28, fill: '#ffffff', stroke: '#1b2631', lineWidth: 2.5 },
+      { type: 'polygon', pts: [[214, 408], [225, 416], [221, 429], [207, 429], [203, 416]], fill: '#1b2631' },
+      // Sparkling stars & Sofia banner
+      { type: 'stars', fill: '#fff59d', pts: [[92, 92, 7], [214, 58, 9], [336, 92, 7], [96, 510, 6], [332, 510, 6]] },
+      { type: 'text', x: 214, y: 368, text: 'SOFIA TIGER GOAL!', size: 15, fill: '#fff59d', stroke: '#4e2204' }
+    ]
+  },
   goldVault: {
     name: 'GOLD VAULT',
     glassBg: 'linear-gradient(180deg, #0b2b1d 0%, #165438 45%, #0f3825 80%, #061a11 100%)',

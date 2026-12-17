@@ -743,75 +743,63 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
   }
 
-  // Ultra-fast zero-join helical Bally SP-112A coiled steel spring (never stalls Chrome Skia)
+  // Loop-safe zero-while helical Bally SP-112A coiled spring (cannot hang Chrome)
   function drawCoiledSpringWall(targetCtx, seg) {
     if (!seg || !Number.isFinite(seg.x1) || !Number.isFinite(seg.y1) || !Number.isFinite(seg.x2) || !Number.isFinite(seg.y2)) return;
     const isCurved = Number.isFinite(seg.cx) && Number.isFinite(seg.cy);
 
-    // Measure approximate arc length safely
     const SAMPLES = 24;
-    const pts = [];
+    let prevX = seg.x1;
+    let prevY = seg.y1;
     let totalLen = 0;
-    for (let i = 0; i <= SAMPLES; i++) {
+    for (let i = 1; i <= SAMPLES; i++) {
       const t = i / SAMPLES;
-      let px, py;
-      if (isCurved) {
-        const u = 1 - t;
-        px = u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2;
-        py = u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2;
-      } else {
-        px = seg.x1 + (seg.x2 - seg.x1) * t;
-        py = seg.y1 + (seg.y2 - seg.y1) * t;
-      }
-      if (i > 0) totalLen += Math.hypot(px - pts[i - 1].x, py - pts[i - 1].y);
-      pts.push({ x: px, y: py, d: totalLen });
+      const u = 1 - t;
+      const px = isCurved ? (u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2) : (seg.x1 + (seg.x2 - seg.x1) * t);
+      const py = isCurved ? (u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2) : (seg.y1 + (seg.y2 - seg.y1) * t);
+      totalLen += Math.hypot(px - prevX, py - prevY);
+      prevX = px;
+      prevY = py;
     }
     if (!Number.isFinite(totalLen) || totalLen < 8) return;
 
-    // Cap coil count at 140 individual slanted turns (zero path joins = instant GPU draw!)
-    const coilPitch = 3.1;
-    const count = Math.max(4, Math.min(140, Math.floor((totalLen - 6) / coilPitch)));
+    const count = Math.max(4, Math.min(90, Math.floor((totalLen - 6) / 3.4)));
     const halfW = 3.6;
 
     targetCtx.save();
     targetCtx.lineCap = 'round';
 
-    // 1. Soft dark shadow & cylindrical spring core
-    const traceSpine = (ox, oy) => {
-      targetCtx.beginPath();
-      targetCtx.moveTo(seg.x1 + ox, seg.y1 + oy);
-      if (isCurved) targetCtx.quadraticCurveTo(seg.cx + ox, seg.cy + oy, seg.x2 + ox, seg.y2 + oy);
-      else targetCtx.lineTo(seg.x2 + ox, seg.y2 + oy);
-      targetCtx.stroke();
-    };
-    targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
-    targetCtx.lineWidth = 6.4;
-    traceSpine(1.4, 1.8);
+    // Shadow & dark steel core spine
+    targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.30)';
+    targetCtx.lineWidth = 6.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(seg.x1 + 1.2, seg.y1 + 1.5);
+    if (isCurved) targetCtx.quadraticCurveTo(seg.cx + 1.2, seg.cy + 1.5, seg.x2 + 1.2, seg.y2 + 1.5);
+    else targetCtx.lineTo(seg.x2 + 1.2, seg.y2 + 1.5);
+    targetCtx.stroke();
 
     targetCtx.strokeStyle = '#2c343d';
-    targetCtx.lineWidth = 5.4;
-    traceSpine(0, 0);
+    targetCtx.lineWidth = 5.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(seg.x1, seg.y1);
+    if (isCurved) targetCtx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
+    else targetCtx.lineTo(seg.x2, seg.y2);
+    targetCtx.stroke();
 
-    // 2. Batch all individual slanted chrome coil turns into ONE disconnected stroke (no round-join overhead)
+    // Direct parametric sampling (zero while loops = guaranteed fast O(count) finish)
     const turns = [];
-    let pIdx = 0;
     for (let i = 1; i <= count; i++) {
-      const targetD = 3 + ((i - 0.5) / count) * (totalLen - 6);
-      while (pIdx < pts.length - 2 && pts[pIdx + 1].d < targetD) pIdx++;
-      const a = pts[pIdx];
-      const b = pts[pIdx + 1];
-      const segD = Math.max(0.0001, b.d - a.d);
-      const f = Math.max(0, Math.min(1, (targetD - a.d) / segD));
-      const cx = a.x + (b.x - a.x) * f;
-      const cy = a.y + (b.y - a.y) * f;
-      const tx = b.x - a.x;
-      const ty = b.y - a.y;
+      const t = i / (count + 1);
+      const u = 1 - t;
+      const cx = isCurved ? (u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2) : (seg.x1 + (seg.x2 - seg.x1) * t);
+      const cy = isCurved ? (u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2) : (seg.y1 + (seg.y2 - seg.y1) * t);
+      const tx = isCurved ? (2 * u * (seg.cx - seg.x1) + 2 * t * (seg.x2 - seg.cx)) : (seg.x2 - seg.x1);
+      const ty = isCurved ? (2 * u * (seg.cy - seg.y1) + 2 * t * (seg.y2 - seg.cy)) : (seg.y2 - seg.y1);
       const tLen = Math.hypot(tx, ty) || 1;
       const ux = tx / tLen;
       const uy = ty / tLen;
       const nx = -uy;
       const ny = ux;
-      // Slight helical slant along tangent for authentic coiled-wire look
       turns.push({
         x1: cx - nx * halfW - ux * 1.0,
         y1: cy - ny * halfW - uy * 1.0,
@@ -830,7 +818,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     targetCtx.stroke();
 
     targetCtx.strokeStyle = '#eef4fa';
-    targetCtx.lineWidth = 1.05;
+    targetCtx.lineWidth = 1.0;
     targetCtx.beginPath();
     for (const tr of turns) {
       targetCtx.moveTo(tr.x1, tr.y1);
@@ -838,7 +826,6 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     targetCtx.stroke();
 
-    // 3. Compact brass end anchor rings
     for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
       targetCtx.fillStyle = '#e3b859';
       targetCtx.strokeStyle = '#3b2410';
