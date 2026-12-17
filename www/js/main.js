@@ -359,11 +359,11 @@ function resolveTableCredits(tbl) {
     const stored = localStorage.getItem(`bingoPinballCredits_${tbl.id}`);
     if (stored !== null && stored !== '') {
       const parsed = parseInt(stored, 10);
-      if (Number.isFinite(parsed) && parsed >= 0) return Math.min(999, parsed);
+      if (Number.isFinite(parsed) && parsed >= 0) return Math.min(9999, parsed);
     }
   } catch (_) {}
   if (tbl.geometry && typeof tbl.geometry._savedCredits === 'number' && Number.isFinite(tbl.geometry._savedCredits)) {
-    return Math.max(0, Math.min(999, Math.floor(tbl.geometry._savedCredits)));
+    return Math.max(0, Math.min(9999, Math.floor(tbl.geometry._savedCredits)));
   }
   return 15;
 }

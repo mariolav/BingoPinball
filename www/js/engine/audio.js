@@ -167,7 +167,8 @@ export class VintageAudioEngine {
     osc.stop(now + 0.03);
   }
 
-  playCounterStep() {
+  // Saved previous counter sound (soft electronic triangle chirp)
+  playCounterStepClassic() {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -181,6 +182,37 @@ export class VintageAudioEngine {
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.03);
+  }
+
+  // Authentic 1950s Bally electromechanical replay-wheel mechanical "toc"
+  playCounterStep() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Woody cabinet / solenoid pawl thump ("toc")
+    const bodyOsc = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime(245, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(76, now + 0.022);
+    bodyGain.gain.setValueAtTime(0.095, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.026);
+    bodyOsc.connect(bodyGain).connect(ctx.destination);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.028);
+
+    // 2. Crisp short metallic ratchet click
+    const clickOsc = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    clickOsc.type = 'sine';
+    clickOsc.frequency.setValueAtTime(1180, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(340, now + 0.009);
+    clickGain.gain.setValueAtTime(0.032, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.011);
+    clickOsc.connect(clickGain).connect(ctx.destination);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.013);
   }
 
   playStepperTick(step = 0) {

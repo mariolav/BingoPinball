@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.8.1" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.8.2" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -147,13 +147,14 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.8.1
+              v3.8.2
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
                 <div class="credit-wheel"><div class="credit-strip" id="creditWheel0"></div></div>
                 <div class="credit-wheel"><div class="credit-strip" id="creditWheel1"></div></div>
                 <div class="credit-wheel"><div class="credit-strip" id="creditWheel2"></div></div>
+                <div class="credit-wheel"><div class="credit-strip" id="creditWheel3"></div></div>
               </div>
             </div>
           </div>
@@ -441,6 +442,10 @@
       <div id="playfieldWrapper" class="playfield-wrapper flex-1 min-h-[74dvh] lg:min-h-0">
         
         <canvas id="playfieldCanvas"></canvas>
+        <button type="button" id="btnTableHistory" title="Read the Prohibition Story of Bingo Pinball"
+          class="absolute top-2 right-2 z-20 px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px">
+          📜 HISTORY
+        </button>
       </div>
 
       
@@ -455,7 +460,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.8.1) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.8.2) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -883,6 +888,59 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.8.1"></script>
+  <!-- MODAL 4: THE PROHIBITION STORY OF BINGO PINBALL -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[#fbf3de] text-stone-900 border-4 border-[#8f241e] p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b-2 border-[#8f241e]/30 pb-2.5 mb-3">
+        <div>
+          <div class="font-oswald text-xs tracking-widest text-[#8f241e] font-bold">VINTAGE ARCADE ARCHIVES • 1951–1981</div>
+          <h2 class="font-serif-retro text-2xl font-black text-stone-900 leading-tight">The Prohibition Story of Bingo Pinball</h2>
+        </div>
+        <button type="button" id="closeHistoryBtn" class="px-3 py-1 rounded bg-[#8f241e] text-amber-50 font-bold text-sm hover:brightness-110 shrink-0 ml-2">✕</button>
+      </div>
+
+      <section class="help-history space-y-3 text-sm leading-relaxed">
+        <p class="italic text-stone-800 bg-amber-100/70 border-l-4 border-[#8f241e] px-3 py-2 rounded-r-lg">
+          Gambling prohibition didn't just end bingo pinball's mainstream run in the United States—it actually created the game in the first place.
+        </p>
+
+        <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
+          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">1. BORN FROM A LOOPHOLE (1951)</h3>
+          <p class="mt-1">
+            In January 1951, the U.S. Congress passed the <strong>Johnson Act</strong>, banning the interstate shipment of slot machines and cash-paying one-ball pinball machines. To survive, engineers at <strong>United</strong> and <strong>Bally</strong> invented bingo pinball: five balls instead of one, no coin payout chute, and a <em>"For Amusement Only"</em> label. Winning lines only awarded "free games" on a replay counter.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
+          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">2. GAMBLING IN DISGUISE</h3>
+          <p class="mt-1">
+            In bars and taverns, everyone knew how the machines really worked. Players pumped in extra coins before shooting to boost odds, unlock features, or buy extra balls—all without flippers. When a player racked up free games, the bartender paid out cash under the counter and pressed a hidden <strong>knock-off switch</strong> to clear the replay counter while an internal meter tracked payouts.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-lg bg-red-50 border border-[#8f241e]/35">
+          <h3 class="font-oswald font-bold text-base text-[#b81d18] tracking-wide">3. THE FEDERAL CRACKDOWN (1956–1962)</h3>
+          <p class="mt-1">
+            Courts soon ruled that replay meters and knock-off circuits made bingo pinballs illegal gambling devices. In 1962, the <strong>Gambling Devices Act</strong> closed the 1951 loophole permanently, outlawing interstate shipment of bingo machines and parts and requiring manufacturers and dealers to register with the U.S. Attorney General.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-lg bg-amber-100/80 border border-amber-700/25">
+          <h3 class="font-oswald font-bold text-base text-[#8f241e] tracking-wide">4. FLIPPERS LEGALIZED, BINGOS EXPORTED</h3>
+          <p class="mt-1">
+            Flipper pinball eventually proved itself a game of skill and beat the bans in 1976. Bingo pinball never shed its gambling status in the U.S. and was pushed into back rooms and private clubs. Because the law allowed exports, Bally kept building bingo machines in Chicago until 1981, shipping most of them overseas where they stayed legal and popular.
+          </p>
+        </div>
+      </section>
+
+      <div class="mt-4 flex justify-end">
+        <button type="button" id="doneHistoryBtn" class="retro-btn px-5 py-2 text-xs bg-gradient-to-b from-[#a82620] to-[#781410] text-amber-50 border border-amber-200">
+          BACK TO TABLE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=3.8.2"></script>
 </body>
 </html>

@@ -43,7 +43,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   let pendingBetCommit = null;
 
   function initCreditWheels() {
-    for (let w = 0; w < 3; w++) {
+    for (let w = 0; w < 4; w++) {
       const strip = document.getElementById(`creditWheel${w}`);
       if (!strip) continue;
       strip.innerHTML = '';
@@ -72,9 +72,9 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   }
 
   function renderCreditWheels(val) {
-    const clamped = Math.max(0, Math.min(999, Math.floor(val)));
-    const str = String(clamped).padStart(3, '0');
-    for (let w = 0; w < 3; w++) {
+    const clamped = Math.max(0, Math.min(9999, Math.floor(val)));
+    const str = String(clamped).padStart(4, '0');
+    for (let w = 0; w < 4; w++) {
       const digit = parseInt(str[w], 10);
       const strip = document.getElementById(`creditWheel${w}`);
       if (strip) strip.style.transform = `translateY(${-digit * 28}px)`;
@@ -94,7 +94,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function saveTableCredits(val) {
     const t = getTable();
     if (!t || !t.id) return;
-    const clean = Math.max(0, Math.min(999, Math.floor(val)));
+    const clean = Math.max(0, Math.min(9999, Math.floor(val)));
     if (t.geometry) t.geometry._savedCredits = clean;
     try {
       localStorage.setItem(`bingoPinballCredits_${t.id}`, String(clean));
@@ -102,7 +102,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   }
 
   function setCreditsImmediate(val) {
-    const clean = Math.max(0, Math.min(999, Math.floor(val)));
+    const clean = Math.max(0, Math.min(9999, Math.floor(val)));
     if (creditAnimTimer) {
       clearInterval(creditAnimTimer);
       creditAnimTimer = null;
@@ -957,22 +957,68 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     betFlashTimer = setInterval(flashExtraStep, 60);
   }
 
+  let payoutTimer = null;
   function collectWin(autoNewGame = false) {
     if (state.currentWin <= 0 || state.phase === 'PAYING') return;
-    const prize = state.currentWin;
+    if (payoutTimer) {
+      clearInterval(payoutTimer);
+      payoutTimer = null;
+    }
+    if (creditAnimTimer) {
+      clearInterval(creditAnimTimer);
+      creditAnimTimer = null;
+    }
+
+    const totalPrize = state.currentWin;
+    let paidSoFar = 0;
     state.phase = 'PAYING';
-    state.credits = Math.min(999, state.credits + prize);
-    state.currentWin = 0;
-    animateCreditsTo(state.credits, true);
+    state.displayedCredits = state.credits;
     audio.playWinChime();
-    setStatus(`PAID ${prize} CREDITS! PRESS BET / ADVANCE FOR NEXT GAME.`);
+    setStatus(`PAYING ${totalPrize} CREDITS...`);
     updateUI();
 
-    setTimeout(() => {
+    // Brisk mechanical stepping for huge 8X wins so 600 CR pays out smoothly with authentic 'toc' cadence
+    const stepMs = totalPrize > 200 ? 22 : (totalPrize > 60 ? 36 : 58);
+
+    const finishPayout = () => {
+      if (payoutTimer) {
+        clearInterval(payoutTimer);
+        payoutTimer = null;
+      }
+      saveTableCredits(state.credits);
+      if (state.currentWin > 0 && state.credits >= 9999) {
+        setStatus(`COUNTER FULL (9999)! PAID ${paidSoFar} CR — ${state.currentWin} CR REMAINING IN WON.`);
+      } else {
+        setStatus(`PAID ${paidSoFar} CREDITS! PRESS BET / ADVANCE FOR NEXT GAME.`);
+      }
       state.phase = 'EXTRA_OR_COLLECT';
-      if (autoNewGame) onStartNewGame(true);
-      else updateUI();
-    }, 650);
+      updateUI();
+      if (autoNewGame && state.currentWin === 0) {
+        setTimeout(() => onStartNewGame(true), 260);
+      }
+    };
+
+    payoutTimer = setInterval(() => {
+      if (state.currentWin <= 0 || state.credits >= 9999) {
+        finishPayout();
+        return;
+      }
+      // Step 1 credit at a time (or 2 on mega 250+ wins while finishing 1-by-1 at the end)
+      const chunk = (state.currentWin > 250 && state.credits + 2 <= 9999) ? 2 : 1;
+      state.credits += chunk;
+      state.displayedCredits = state.credits;
+      state.currentWin -= chunk;
+      paidSoFar += chunk;
+
+      renderCreditWheels(state.displayedCredits);
+      const winEl = document.getElementById('winDisplay');
+      if (winEl) winEl.textContent = String(state.currentWin).padStart(3, '0');
+      audio.playCounterStep();
+
+      if (state.currentWin <= 0 || state.credits >= 9999) {
+        finishPayout();
+      }
+    }, stepMs);
   }
 
   function slideMagicColumn(colIndex, dir) {

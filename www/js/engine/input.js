@@ -200,7 +200,7 @@ export function bindInputs({
   document.getElementById('btnCollect').addEventListener('click', () => backglass.collectWin(false));
   document.getElementById('btnInsertCoin').addEventListener('click', () => {
     audio.ensureContext();
-    state.credits = Math.min(999, state.credits + 10);
+    state.credits = Math.min(9999, state.credits + 10);
     backglass.animateCreditsTo(state.credits, true);
     if (backglass.triggerCoinLightShow) backglass.triggerCoinLightShow();
     backglass.setStatus('+10 CREDITS ADDED! PRESS BET / ADVANCE OR LAUNCH!');
@@ -251,6 +251,17 @@ export function bindInputs({
   document.getElementById('doneSettingsBtn').addEventListener('click', () => backglass.closeModal('settingsModal'));
   document.getElementById('closeHelpBtn').addEventListener('click', () => backglass.closeModal('helpModal'));
   document.getElementById('doneHelpBtn').addEventListener('click', () => backglass.closeModal('helpModal'));
+  document.getElementById('btnTableHistory')?.addEventListener('click', () => {
+    audio.ensureContext();
+    audio.playRelayClick(1.15);
+    backglass.openModal('historyModal');
+  });
+  document.getElementById('closeHistoryBtn')?.addEventListener('click', () => backglass.closeModal('historyModal'));
+  document.getElementById('doneHistoryBtn')?.addEventListener('click', () => backglass.closeModal('historyModal'));
+  document.getElementById('historyModal')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'historyModal') backglass.closeModal('historyModal');
+  });
+
 
   document.getElementById('inclinationSlider').addEventListener('input', (e) => backglass.applyInclination(e.target.value));
   document.querySelectorAll('.pitch-preset').forEach(btn => {
