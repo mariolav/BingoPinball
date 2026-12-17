@@ -833,3 +833,17 @@ html, body {
   padding: 6px 8px;
   border-radius: 7px;
 }
+
+/* === v3.9.2 Bulletproof Top-Layer ☰ MENU Portal === */
+#backglassPanel > *:has(#cabMenuWrap),
+*:has(> #cabMenuWrap) {
+  position: relative !important;
+  z-index: 90 !important;
+  overflow: visible !important;
+}
+
+#cabMenuDropdown {
+  z-index: 99999 !important;
+  background: rgba(16, 11, 22, 0.97) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 210, 90, 0.35);
+}
