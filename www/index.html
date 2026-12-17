@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.7.1" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.7.2" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -111,7 +111,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.7.1
+              v3.7.2
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -379,7 +379,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.7.1) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.7.2) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -493,10 +493,13 @@
 
         <!-- Bottom Multi-Select Same-Size Bar (opens here when 📏 =SIZE is clicked) -->
         
-        <!-- [SPRING_DEBUG_LOG] Removable on-screen timestamped spring trace -->
-        <div id="edSpringLogBar" class="hidden items-start justify-between gap-2 pt-1.5 border-t border-emerald-400/40">
-          <pre id="edSpringLogText" class="flex-1 text-[10px] leading-tight font-mono-retro text-emerald-200 bg-black/70 rounded px-2 py-1 overflow-x-auto whitespace-pre-wrap select-text">SPRING LOG READY — CLICK ANY WALL LINE (W1, W2, W3...)</pre>
-          <button type="button" id="edCopySpringLogBtn" class="px-2 py-1 rounded text-[10px] font-oswald font-bold bg-emerald-500 text-stone-950 border border-emerald-200 shrink-0 hover:brightness-110">📋 COPY LOG</button>
+        <!-- [SPRING_DEBUG_LOG] Removable on-screen timestamped spring trace & wall pills -->
+        <div id="edSpringLogBar" class="hidden flex-col gap-1.5 pt-1.5 border-t border-emerald-400/40">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <div id="edSpringWallPills" class="flex flex-wrap items-center gap-1"></div>
+            <button type="button" id="edCopySpringLogBtn" class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-emerald-500 text-stone-950 border border-emerald-200 shrink-0 hover:brightness-110">📋 COPY LOG</button>
+          </div>
+          <pre id="edSpringLogText" class="w-full max-h-24 overflow-y-auto text-[10px] leading-tight font-mono-retro text-emerald-200 bg-black/70 rounded px-2 py-1 overflow-x-auto whitespace-pre-wrap select-text">SPRING LOG READY — CLICK ANY WALL ON TABLE OR W1/W2/W3 PILL ABOVE</pre>
         </div>
         <div id="edSizeBar" class="hidden flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-amber-400/40">
           <div class="flex flex-wrap items-center gap-1">
@@ -804,6 +807,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.7.1"></script>
+  <script type="module" src="./js/main.js?v=3.7.2"></script>
 </body>
 </html>

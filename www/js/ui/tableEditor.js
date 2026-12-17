@@ -263,6 +263,7 @@ export function createTableEditor({
   onTablesChanged
 }) {
   dumpPreviousSpringLog();
+  checkPreviousSpringCrash();
   let active = false;
   let activeTool = 'move';
   let selected = null;
@@ -962,13 +963,13 @@ export function createTableEditor({
 
   function applyAlignment() {
     if (alignSelection.length < 2) {
-      backglass.setStatus('ALIGN: CLICK MASTER (#1) FIRST, THEN CLICK OTHER ITEMS TO ALIGN TO IT!');
+      backglass.setStatus('ALIGN: CLICK YOUR MASTER ITEM FIRST (★1), THEN 1+ OTHER ITEMS!');
       return;
     }
-    const pts = alignSelection
-      .map(ref => ({ ref, c: getItemCenter(ref), b: getItemBounds(ref) }))
-      .filter(x => x.c && x.b);
+    const pts = alignSelection.map(ref => ({ ref, c: getItemCenter(ref) })).filter(x => x.c);
     if (pts.length < 2) return;
+
+    const master = pts[0];
 
     if (alignDir === 'distH' || alignDir === 'distV') {
       if (pts.length < 3) {
@@ -993,106 +994,24 @@ export function createTableEditor({
           moveItemByDelta(sorted[i].ref, 0, (firstY + stepY * i) - sorted[i].c.y);
         }
       }
-      audio.playWinChime();
-      syncLiveTable();
-      exitAlignMode(`SPACED ${pts.length} ITEMS EVENLY (${alignDir === 'distH' ? 'HORIZONTAL' : 'VERTICAL'})!`);
-      return;
-    }
-
-    // Master = Item #1 (first selected item stays locked; all others align to #1's edge/center)
-    pushUndo();
-    const master = pts[0].b;
-    for (let i = 1; i < pts.length; i++) {
-      const { ref, b } = pts[i];
-      if (alignDir === 'top') moveItemByDelta(ref, 0, master.top - b.top);
-      else if (alignDir === 'bottom') moveItemByDelta(ref, 0, master.bottom - b.bottom);
-      else if (alignDir === 'left') moveItemByDelta(ref, master.left - b.left, 0);
-      else if (alignDir === 'right') moveItemByDelta(ref, master.right - b.right, 0);
-      else if (alignDir === 'centerX') moveItemByDelta(ref, master.cx - b.cx, 0);
-      else if (alignDir === 'centerY') moveItemByDelta(ref, 0, master.cy - b.cy);
+    } else {
+      // Master = Item #1 (★1): Item #1 NEVER moves; all other items align directly to Master #1!
+      pushUndo();
+      for (let i = 1; i < pts.length; i++) {
+        const { ref, c } = pts[i];
+        if (alignDir === 'top') moveItemByDelta(ref, 0, (master.c.y - master.c.r) - (c.y - c.r));
+        else if (alignDir === 'bottom') moveItemByDelta(ref, 0, (master.c.y + master.c.r) - (c.y + c.r));
+        else if (alignDir === 'left') moveItemByDelta(ref, (master.c.x - master.c.r) - (c.x - c.r), 0);
+        else if (alignDir === 'right') moveItemByDelta(ref, (master.c.x + master.c.r) - (c.x + c.r), 0);
+        else if (alignDir === 'centerX') moveItemByDelta(ref, master.c.x - c.x, 0);
+        else if (alignDir === 'centerY') moveItemByDelta(ref, 0, master.c.y - c.y);
+      }
     }
 
     audio.playWinChime();
-    syncLiveTable();
-    exitAlignMode(`ALIGNED ${pts.length - 1} ITEM${pts.length - 1 === 1 ? '' : 'S'} TO MASTER ★#1 (${alignDir.toUpperCase()})!`);
-  }
-
-  function updateSizeBarUI() {
-    if (sizeBarEl) {
-      sizeBarEl.classList.toggle('hidden', !sizeMode);
-      sizeBarEl.classList.toggle('flex', sizeMode);
-    }
-    if (sizeCountEl) {
-      sizeCountEl.textContent = `${sizeSelection.length} SEL`;
-    }
-    (sizeBarEl || document).querySelectorAll('.ed-size-rule').forEach(btn => {
-      const isSel = btn.dataset.sizerule === sizeRule;
-      btn.classList.toggle('bg-amber-400', isSel);
-      btn.classList.toggle('text-stone-950', isSel);
-      btn.classList.toggle('border-amber-200', isSel);
-      btn.classList.toggle('bg-stone-800', !isSel);
-      btn.classList.toggle('text-stone-200', !isSel);
-      btn.classList.toggle('border-stone-600', !isSel);
-    });
-    updateToolButtonHighlights();
-    drawItemPreview();
-  }
-
-  function exitSizeMode(msg = null) {
-    sizeMode = false;
-    sizeSelection = [];
-    updateSizeBarUI();
-    if (msg) backglass.setStatus(msg);
-  }
-
-  function getItemSizeMetric(ref) {
-    const item = getItemByRef(ref);
-    if (!item) return null;
-    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
-      return Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
-    }
-    if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
-      const d1 = Math.hypot(item.bx - item.ax, item.by - item.ay);
-      const d2 = Math.hypot(item.cx - item.bx, item.cy - item.by);
-      const d3 = Math.hypot(item.ax - item.cx, item.ay - item.cy);
-      return d1 + d2 + d3;
-    }
-    if (ref.kind === 'flipper') return item.length || 66;
-    if (ref.kind === 'textItem') return item.size || 13;
-    return item.r || 12;
-  }
-
-  function setItemSizeMetric(ref, targetVal) {
-    const g = getGeom();
-    const item = getItemByRef(ref);
-    if (!g || !item || !targetVal || targetVal <= 0) return;
-
-    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
-      const curLen = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
-      if (curLen < 0.001) return;
-      const oldX1 = item.x1, oldY1 = item.y1;
-      const oldX2 = item.x2, oldY2 = item.y2;
-      const mx = (item.x1 + item.x2) / 2;
-      const my = (item.y1 + item.y2) / 2;
-      const ux = (item.x2 - item.x1) / curLen;
-      const uy = (item.y2 - item.y1) / curLen;
-      const half = targetVal / 2;
-      item.x1 = Math.round(mx - ux * half);
-      item.y1 = Math.round(my - uy * half);
-      item.x2 = Math.round(mx + ux * half);
-      item.y2 = Math.round(my + uy * half);
-
-      // Keep any cap pins/posts seated on this line's endpoints attached to the resized line
-      for (const p of (g.posts || [])) {
-        if (Math.hypot(p.x - oldX1, p.y - oldY1) <= 4.5) {
-          p.x = item.x1;
-          p.y = item.y1;
-        } else if (Math.hypot(p.x - oldX2, p.y - oldY2) <= 4.5) {
-          p.x = item.x2;
-          p.y = item.y2;
-        }
-      }
-    } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+    syncLiveTable(false);
+    exitAlignMode(`ALIGNED ${pts.length - 1} ITEM(S) TO MASTER ★1 (${alignDir.toUpperCase()})!`);
+  } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
       const curPerim = getItemSizeMetric(ref);
       if (!curPerim || curPerim < 1) return;
       const factor = targetVal / curPerim;
@@ -1314,6 +1233,31 @@ export function createTableEditor({
 
 
   // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
+  // [SPRING_DEBUG_LOG] Render direct clickable W1, W2, W3... wall toggle pills in #edSpringWallPills
+  function renderSpringWallPills() {
+    const host = document.getElementById('edSpringWallPills');
+    const g = getGeom();
+    if (!host || !g) return;
+    const walls = g.wallSegments || [];
+    host.innerHTML = '<span class="font-oswald text-[10px] font-bold text-emerald-300 mr-0.5">WALLS:</span>';
+    walls.forEach((w, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const on = Boolean(w.isSpring);
+      btn.textContent = `W${idx + 1}: ${on ? 'ON' : 'OFF'}`;
+      btn.className = on
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-emerald-400 text-stone-950 border border-emerald-100 hover:brightness-110'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/60 hover:brightness-110';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        applySpringToggleToWall(idx, 'wallPill');
+      });
+      host.appendChild(btn);
+    });
+  }
+
+  // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   function applySpringToggleToWall(wallIndex, source = 'tool') {
     const g = getGeom();
     const walls = g?.wallSegments || [];
@@ -1323,7 +1267,9 @@ export function createTableEditor({
       return false;
     }
 
-    springLogReset(`SPRING_TOGGLE via ${source} (wall #${wallIndex})`);
+    springLogReset(`SPRING_TOGGLE via ${source} (W${wallIndex + 1})`);
+    const logBar = document.getElementById('edSpringLogBar');
+    if (logBar) { logBar.classList.remove('hidden'); logBar.classList.add('flex'); }
     window.__springTraceActive = true;
     try {
       springLog('STEP_1_PUSH_UNDO');
@@ -1338,12 +1284,18 @@ export function createTableEditor({
       syncLiveTable(false);
       springLog('STEP_4_SYNC_LIVE_TABLE_END');
 
+      renderSpringWallPills();
+
       backglass.setStatus(
         nowSpring
-          ? `〰️ WALL #${wallIndex + 1} -> COILED SPRING ON (BALLY SP-112A) — CLICK 💾 SAVE TO KEEP!`
-          : `📏 WALL #${wallIndex + 1} -> RIGID CHROME RAIL.`
+          ? `〰️ W${wallIndex + 1} -> COILED SPRING ON (BALLY SP-112A) — CLICK 💾 SAVE TO KEEP!`
+          : `📏 W${wallIndex + 1} -> RIGID CHROME RAIL.`
       );
-      springLog('DONE', { wallIndex, isSpring: nowSpring });
+      springLog('DONE', {
+        wall: `W${wallIndex + 1}`,
+        isSpring: nowSpring,
+        allWalls: walls.map((w, i) => `W${i + 1}:${w.isSpring ? 'ON' : 'OFF'}`).join(' ')
+      });
       return true;
     } catch (err) {
       springLog('ERROR_CAUGHT', err?.message || String(err));
@@ -1362,7 +1314,7 @@ export function createTableEditor({
     activeTool = tool;
     wallStart = null;
     const _sLogBar = document.getElementById('edSpringLogBar');
-    if (_sLogBar && tool === 'toggleSpring') { _sLogBar.classList.remove('hidden'); _sLogBar.classList.add('flex'); }
+    if (_sLogBar && tool === 'toggleSpring') { _sLogBar.classList.remove('hidden'); _sLogBar.classList.add('flex'); renderSpringWallPills(); }
     updateInspectorUI();
     const labels = {
       move: 'MOVE: DRAG ITEMS OR THE ↕ COVER LINE — LABELS HIDE WHILE MOVING & SHOW ON DROP.',
@@ -3288,12 +3240,27 @@ export function createTableEditor({
   document.getElementById('edCopySpringLogBtn')?.addEventListener('click', async () => {
     const txt = getSpringLogText() || document.getElementById('edSpringLogText')?.textContent || '';
     if (!txt) return;
+    let copied = false;
     try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(txt);
-      backglass.setStatus('📋 COPIED SPRING TRACE LOG TO CLIPBOARD!');
-    } catch (_) {
-      backglass.setStatus('SELECT & COPY THE GREEN LOG TEXT ABOVE.');
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(txt);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
     }
+    backglass.setStatus(copied ? '📋 COPIED FULL SPRING TRACE LOG TO CLIPBOARD!' : 'SELECT & COPY THE GREEN LOG TEXT ABOVE.');
   });
 
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
