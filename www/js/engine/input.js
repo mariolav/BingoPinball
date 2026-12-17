@@ -202,6 +202,7 @@ export function bindInputs({
     audio.ensureContext();
     state.credits = Math.min(999, state.credits + 10);
     backglass.animateCreditsTo(state.credits, true);
+    if (backglass.triggerCoinLightShow) backglass.triggerCoinLightShow();
     backglass.setStatus('+10 CREDITS ADDED! PRESS BET / ADVANCE OR LAUNCH!');
   });
 

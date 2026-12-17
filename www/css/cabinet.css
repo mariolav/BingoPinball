@@ -418,3 +418,146 @@ html, body {
   color: #260d02;
   box-shadow: 0 0 12px rgba(255, 198, 72, 0.9);
 }
+
+/* === v3.8.0 8X BINGO ODDS SIDE MEDALLIONS (BALLY BIG SHOW INSPIRED) === */
+.bingo-card-stage {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+}
+.odds-wing {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  width: 66px;
+  flex-shrink: 0;
+  padding-top: 34px; /* aligns neatly with the 5x5 Bingo card frame */
+}
+@media (min-width: 640px) {
+  .odds-wing {
+    width: 78px;
+    gap: 6px;
+  }
+}
+@media (min-width: 1024px) {
+  .bingo-card-stage .bingo-card-sizer {
+    max-width: min(334px, 36.5vh);
+  }
+}
+@media (max-width: 479px) {
+  .bingo-card-stage {
+    flex-direction: column;
+    align-items: center;
+  }
+  .odds-wing {
+    width: 100%;
+    flex-direction: row;
+    padding-top: 0;
+  }
+}
+
+.big-odds-medallion {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  padding: 3px 4px;
+  background: linear-gradient(180deg, rgba(18, 34, 38, 0.86) 0%, rgba(10, 20, 24, 0.92) 100%);
+  border: 1.5px solid rgba(180, 150, 88, 0.42);
+  color: rgba(190, 212, 210, 0.58);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease, background 0.16s ease;
+  overflow: hidden;
+}
+.big-odds-medallion .odds-mult {
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 224, 130, 0.35);
+  margin-bottom: 2px;
+}
+.big-odds-medallion .odds-pays {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  line-height: 1.04;
+}
+.big-odds-medallion .pay-5 { font-size: 13px; }
+.big-odds-medallion .pay-4 { font-size: 11px; opacity: 0.92; }
+.big-odds-medallion .pay-3 { font-size: 10px; opacity: 0.86; }
+
+/* Colorful Illuminated Stained-Glass Medallion Themes */
+.big-odds-lit-ruby {
+  background: radial-gradient(circle at 50% 35%, #ff998a 0%, #e62b22 52%, #8f0f0a 100%) !important;
+  border-color: #ffe2a8 !important;
+  color: #fffaf0 !important;
+  box-shadow: 0 0 14px rgba(255, 62, 48, 0.85), inset 0 1px 6px rgba(255, 255, 255, 0.55) !important;
+  text-shadow: 0 1px 2px rgba(60, 0, 0, 0.75);
+}
+.big-odds-lit-amber {
+  background: radial-gradient(circle at 50% 35%, #fff7b8 0%, #ffc436 52%, #c96f0c 100%) !important;
+  border-color: #ffffff !important;
+  color: #2b1002 !important;
+  box-shadow: 0 0 15px rgba(255, 198, 56, 0.9), inset 0 1px 6px rgba(255, 255, 255, 0.85) !important;
+}
+.big-odds-lit-emerald {
+  background: radial-gradient(circle at 50% 35%, #b8ffd6 0%, #24cf6b 52%, #0e7037 100%) !important;
+  border-color: #e6fff0 !important;
+  color: #052611 !important;
+  box-shadow: 0 0 15px rgba(42, 232, 118, 0.88), inset 0 1px 6px rgba(255, 255, 255, 0.75) !important;
+}
+.big-odds-lit-cyan {
+  background: radial-gradient(circle at 50% 35%, #d6fbff 0%, #24c8f0 52%, #0d628c 100%) !important;
+  border-color: #ffffff !important;
+  color: #041e2e !important;
+  box-shadow: 0 0 16px rgba(56, 224, 255, 0.9), inset 0 1px 6px rgba(255, 255, 255, 0.8) !important;
+}
+.big-odds-lit-magenta {
+  background: radial-gradient(circle at 50% 35%, #ffc7f0 0%, #eb38a8 52%, #8a0f5c 100%) !important;
+  border-color: #ffe8fa !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(245, 66, 180, 0.92), inset 0 1px 6px rgba(255, 255, 255, 0.65) !important;
+  text-shadow: 0 1px 2px rgba(60, 0, 40, 0.75);
+}
+.big-odds-lit-gold {
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #ffef6b 42%, #ff8c1a 82%, #b82914 100%) !important;
+  border: 2px solid #ffffff !important;
+  color: #260902 !important;
+  box-shadow: 0 0 22px rgba(255, 224, 92, 0.98), 0 0 32px rgba(255, 92, 36, 0.75), inset 0 1px 8px #ffffff !important;
+}
+
+@keyframes bigOddsPulse {
+  0%, 100% { transform: scale(1.02); filter: brightness(1.04); }
+  50% { transform: scale(1.06); filter: brightness(1.22); }
+}
+.big-odds-active {
+  animation: bigOddsPulse 1.25s ease-in-out infinite;
+  z-index: 4;
+}
+.big-odds-lit-ruby .odds-mult,
+.big-odds-lit-magenta .odds-mult {
+  background: rgba(0, 0, 0, 0.34);
+  color: #fff6cc;
+  border-color: rgba(255, 240, 180, 0.7);
+}
+.big-odds-lit-amber .odds-mult,
+.big-odds-lit-emerald .odds-mult,
+.big-odds-lit-cyan .odds-mult,
+.big-odds-lit-gold .odds-mult {
+  background: rgba(20, 10, 4, 0.78);
+  color: #fff3b0;
+  border-color: #ffffff;
+}

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.7.4" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.8.0" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -107,11 +107,47 @@
 
       <!-- 2. CENTERED MIDDLE GROUP: Version + Credits + 5x5 Card + Features + Extra Balls -->
       <div class="relative z-10 w-full flex flex-col items-center shrink-0">
-        <div class="bingo-card-sizer flex flex-col">
+        <div id="bingoCardStage" class="bingo-card-stage">
+          <!-- Left 4 Odds Medallions (1X - 4X) for Bingo Tables -->
+          <div id="oddsLeftWing" class="odds-wing">
+            <div id="bigOdds1x" class="big-odds-medallion" title="1X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">1X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds1xP5">75</span>
+                <span class="pay-4" id="bigOdds1xP4">16</span>
+                <span class="pay-3" id="bigOdds1xP3">4</span>
+              </div>
+            </div>
+            <div id="bigOdds2x" class="big-odds-medallion" title="2X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">2X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds2xP5">150</span>
+                <span class="pay-4" id="bigOdds2xP4">32</span>
+                <span class="pay-3" id="bigOdds2xP3">8</span>
+              </div>
+            </div>
+            <div id="bigOdds3x" class="big-odds-medallion" title="3X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">3X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds3xP5">225</span>
+                <span class="pay-4" id="bigOdds3xP4">48</span>
+                <span class="pay-3" id="bigOdds3xP3">12</span>
+              </div>
+            </div>
+            <div id="bigOdds4x" class="big-odds-medallion" title="4X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">4X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds4xP5">300</span>
+                <span class="pay-4" id="bigOdds4xP4">64</span>
+                <span class="pay-3" id="bigOdds4xP3">16</span>
+              </div>
+            </div>
+          </div>
+          <div class="bingo-card-sizer flex flex-col">
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.7.4
+              v3.8.0
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -155,6 +191,42 @@
             <div id="bingoGrid" class="grid grid-cols-5 gap-1.5"></div>
           </div>
         </div>
+          <!-- Right 4 Odds Medallions (5X - 8X) for Bingo Tables -->
+          <div id="oddsRightWing" class="odds-wing">
+            <div id="bigOdds5x" class="big-odds-medallion" title="5X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">5X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds5xP5">375</span>
+                <span class="pay-4" id="bigOdds5xP4">80</span>
+                <span class="pay-3" id="bigOdds5xP3">20</span>
+              </div>
+            </div>
+            <div id="bigOdds6x" class="big-odds-medallion" title="6X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">6X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds6xP5">450</span>
+                <span class="pay-4" id="bigOdds6xP4">96</span>
+                <span class="pay-3" id="bigOdds6xP3">24</span>
+              </div>
+            </div>
+            <div id="bigOdds7x" class="big-odds-medallion" title="7X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">7X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds7xP5">525</span>
+                <span class="pay-4" id="bigOdds7xP4">112</span>
+                <span class="pay-3" id="bigOdds7xP3">28</span>
+              </div>
+            </div>
+            <div id="bigOdds8x" class="big-odds-medallion" title="8X Odds Payouts (5 / 4 / 3 in line)">
+              <span class="odds-mult">8X</span>
+              <div class="odds-pays">
+                <span class="pay-5" id="bigOdds8xP5">600</span>
+                <span class="pay-4" id="bigOdds8xP4">128</span>
+                <span class="pay-3" id="bigOdds8xP3">32</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- 3. FEATURE ROW -->
         <div id="bingoFeatureRow" class="w-full grid grid-cols-12 gap-1.5 sm:gap-2 mt-2 min-h-[104px] sm:min-h-[114px]">
@@ -176,11 +248,15 @@
           </div>
 
           <div class="col-span-5 rounded-lg bg-teal-950/75 border border-amber-400/75 p-1.5 sm:p-2 flex flex-col justify-between gap-1 shadow-inner">
-            <div class="grid grid-cols-4 gap-1">
-              <div id="odds1x" class="lamp-box rounded py-1 text-center font-oswald font-bold text-xs">1X</div>
-              <div id="odds2x" class="lamp-box rounded py-1 text-center font-oswald font-bold text-xs">2X</div>
-              <div id="odds3x" class="lamp-box rounded py-1 text-center font-oswald font-bold text-xs">3X</div>
-              <div id="odds5x" class="lamp-box rounded py-1 text-center font-oswald font-bold text-xs">5X</div>
+            <div class="grid grid-cols-4 gap-0.5">
+              <div id="odds1x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">1X</div>
+              <div id="odds2x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">2X</div>
+              <div id="odds3x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">3X</div>
+              <div id="odds4x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">4X</div>
+              <div id="odds5x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">5X</div>
+              <div id="odds6x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">6X</div>
+              <div id="odds7x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">7X</div>
+              <div id="odds8x" class="lamp-box rounded py-0.5 text-center font-oswald font-bold text-[10px] leading-tight">8X</div>
             </div>
             <div class="flex flex-col gap-0.5 font-mono-retro text-[11px] sm:text-xs">
               <div class="flex justify-between items-center bg-black/35 rounded px-2 py-0.5 border border-teal-800/60">
@@ -379,7 +455,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.7.4) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.8.0) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -807,6 +883,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.7.4"></script>
+  <script type="module" src="./js/main.js?v=3.8.0"></script>
 </body>
 </html>

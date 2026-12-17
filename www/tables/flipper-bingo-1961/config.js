@@ -16,7 +16,7 @@ export default {
   },
 
   payouts: { 3: 4, 4: 16, 5: 75 },
-  oddsSteps: [1, 2, 3, 5],
+  oddsSteps: [1, 2, 3, 4, 5, 6, 7, 8],
 
   features: {
     magicLines: true,

@@ -7,15 +7,32 @@ import {
 } from '../engine/bingoRules.js';
 
 const FLASH_LAMP_IDS = [
-  'odds1x', 'odds2x', 'odds3x', 'odds5x',
+  'odds1x', 'odds2x', 'odds3x', 'odds4x', 'odds5x', 'odds6x', 'odds7x', 'odds8x',
+  'bigOdds1x', 'bigOdds2x', 'bigOdds3x', 'bigOdds4x', 'bigOdds5x', 'bigOdds6x', 'bigOdds7x', 'bigOdds8x',
   'lampMagicLines', 'lampBefore4th', 'lampBefore5th',
   'lampSpot25', 'lampSpot10',
   'lampExtra1', 'lampExtra2', 'lampExtra3'
 ];
 const BET_SCAN_IDS = [
-  'odds1x', 'odds2x', 'odds3x', 'odds5x',
+  'bigOdds1x', 'bigOdds2x', 'bigOdds3x', 'bigOdds4x',
+  'bigOdds5x', 'bigOdds6x', 'bigOdds7x', 'bigOdds8x',
+  'odds1x', 'odds2x', 'odds3x', 'odds4x', 'odds5x', 'odds6x', 'odds7x', 'odds8x',
   'lampMagicLines', 'lampBefore4th', 'lampBefore5th',
   'lampSpot25', 'lampSpot10'
+];
+const BIG_ODDS_IDS = [
+  'bigOdds1x', 'bigOdds2x', 'bigOdds3x', 'bigOdds4x',
+  'bigOdds5x', 'bigOdds6x', 'bigOdds7x', 'bigOdds8x'
+];
+const BIG_ODDS_THEMES = [
+  'big-odds-lit-ruby',
+  'big-odds-lit-amber',
+  'big-odds-lit-emerald',
+  'big-odds-lit-cyan',
+  'big-odds-lit-ruby',
+  'big-odds-lit-amber',
+  'big-odds-lit-magenta',
+  'big-odds-lit-gold'
 ];
 const EXTRA_SCAN_IDS = ['lampExtra1', 'lampExtra2', 'lampExtra3'];
 const SQ_NAMES = ['A', 'B', 'C', 'D'];
@@ -406,7 +423,50 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
   }
 
+
+  let coinLightTimer = null;
+  function triggerCoinLightShow() {
+    const table = getTable();
+    if (!table || table.mode === 'pinball') return;
+    if (coinLightTimer) {
+      clearInterval(coinLightTimer);
+      coinLightTimer = null;
+    }
+    const pool = [...BIG_ODDS_IDS, 'lampMagicLines', 'lampSpot25', 'lampSpot10'];
+    let tick = 0;
+    const totalTicks = 9;
+    const runTick = () => {
+      clearBetFlashClasses();
+      // Light 3 colorful random lamps across Left Wing, Right Wing & features
+      const leftId = BIG_ODDS_IDS[Math.floor(Math.random() * 4)];
+      const rightId = BIG_ODDS_IDS[4 + Math.floor(Math.random() * 4)];
+      const extraId = pool[Math.floor(Math.random() * pool.length)];
+      for (const id of [leftId, rightId, extraId]) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('lamp-flash-step');
+      }
+      audio.playStepperTick(tick);
+      tick++;
+      if (tick >= totalTicks) {
+        clearInterval(coinLightTimer);
+        coinLightTimer = null;
+        clearBetFlashClasses();
+      }
+    };
+    runTick();
+    coinLightTimer = setInterval(runTick, 68);
+  }
+
   function applyTableTheme(table) {
+    // Upgrade any Bingo table (including saved custom Bingo mods) to full 1X-8X odds
+    if (table.mode !== 'pinball' && (!Array.isArray(table.oddsSteps) || table.oddsSteps.length < 8)) {
+      table.oddsSteps = [1, 2, 3, 4, 5, 6, 7, 8];
+    }
+    const isPinballMode = table.mode === 'pinball';
+    const leftWing = document.getElementById('oddsLeftWing');
+    const rightWing = document.getElementById('oddsRightWing');
+    if (leftWing) leftWing.classList.toggle('hidden', isPinballMode);
+    if (rightWing) rightWing.classList.toggle('hidden', isPinballMode);
     const isPinball = table.mode === 'pinball';
     document.title = `${table.manufacturer} — ${table.name} ${isPinball ? 'Pinball' : 'Bingo Pinball'}`;
     const titleEl = document.getElementById('marqueeTitle');
@@ -639,10 +699,30 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (sqBtn) sqBtn.disabled = !knobsOk;
     }
 
-    const mult = table.oddsSteps[state.oddsIndex];
+    if (table.mode !== 'pinball' && (!Array.isArray(table.oddsSteps) || table.oddsSteps.length < 8)) {
+      table.oddsSteps = [1, 2, 3, 4, 5, 6, 7, 8];
+    }
+    const safeOddsIdx = Math.max(0, Math.min(state.oddsIndex, table.oddsSteps.length - 1));
+    const mult = table.oddsSteps[safeOddsIdx];
     table.oddsSteps.forEach((m, idx) => {
+      const lit = !state.tilted && idx <= safeOddsIdx;
+      const isCurrentTop = !state.tilted && idx === safeOddsIdx;
       const el = document.getElementById(`odds${m}x`);
-      if (el) el.classList.toggle('lamp-amber-lit', !state.tilted && idx <= state.oddsIndex);
+      if (el) el.classList.toggle('lamp-amber-lit', lit);
+
+      const bigEl = document.getElementById(`bigOdds${m}x`);
+      if (bigEl) {
+        const themeCls = BIG_ODDS_THEMES[idx] || 'big-odds-lit-amber';
+        BIG_ODDS_THEMES.forEach(cls => bigEl.classList.remove(cls));
+        bigEl.classList.toggle(themeCls, lit);
+        bigEl.classList.toggle('big-odds-active', isCurrentTop);
+        const p5El = document.getElementById(`bigOdds${m}xP5`);
+        const p4El = document.getElementById(`bigOdds${m}xP4`);
+        const p3El = document.getElementById(`bigOdds${m}xP3`);
+        if (p5El && table.payouts) p5El.textContent = String(table.payouts[5] * m);
+        if (p4El && table.payouts) p4El.textContent = String(table.payouts[4] * m);
+        if (p3El && table.payouts) p3El.textContent = String(table.payouts[3] * m);
+      }
     });
     document.getElementById('pay3').textContent = `${table.payouts[3] * mult} CR`;
     document.getElementById('pay4').textContent = `${table.payouts[4] * mult} CR`;
@@ -737,7 +817,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       state.magicLinesLevel +
       (state.spot25Lit ? 1 : 0) +
       (state.spot10Lit ? 1 : 0);
-    const advanceChance = Math.max(0.32, 0.62 - earnedCount * 0.05);
+    const advanceChance = Math.max(0.38, 0.68 - earnedCount * 0.03);
     const didAdvance = Math.random() < advanceChance;
     const pick = didAdvance ? upgrades[Math.floor(Math.random() * upgrades.length)] : null;
 
@@ -755,7 +835,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (pick === 'odds') {
         state.oddsIndex++;
         const m = table.oddsSteps[state.oddsIndex];
-        awardLampIds = [`odds${m}x`];
+        awardLampIds = [`odds${m}x`, `bigOdds${m}x`];
         dingPitch = 0.96 + state.oddsIndex * 0.08;
         setStatus(`ODDS STEPPED UP TO ${m}X!`);
       } else if (pick === 'magic') {
@@ -792,12 +872,13 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const flashOneStep = () => {
       clearBetFlashClasses();
-      const id1 = scanPool[(step * 2 + Math.floor(Math.random() * 3)) % scanPool.length];
-      const id2 = scanPool[(step * 2 + 4) % scanPool.length];
-      const el1 = document.getElementById(id1);
-      const el2 = document.getElementById(id2);
-      if (el1) el1.classList.add('lamp-flash-step');
-      if (el2) el2.classList.add('lamp-flash-step');
+      const id1 = BIG_ODDS_IDS[Math.floor(Math.random() * 4)];
+      const id2 = BIG_ODDS_IDS[4 + Math.floor(Math.random() * 4)];
+      const id3 = scanPool[(step * 3 + Math.floor(Math.random() * scanPool.length)) % scanPool.length];
+      for (const fid of [id1, id2, id3]) {
+        const fel = document.getElementById(fid);
+        if (fel) fel.classList.add('lamp-flash-step');
+      }
       audio.playStepperTick(step);
       step++;
 
@@ -921,6 +1002,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     initCreditWheels,
     renderMatchingBackglassArt,
     animateCreditsTo,
+    triggerCoinLightShow,
     setCreditsImmediate,
     saveTableCredits,
     setStatus,
