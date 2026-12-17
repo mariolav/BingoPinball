@@ -223,12 +223,21 @@ export function createPhysicsEngine({
     }
   }
 
+  // v3.9.10 Sync Standup Targets cleanly on both loadTable() and reloadGeometry()
+  function syncStandupTargets(g) {
+    standupTargets.length = 0;
+    for (const su of (g?.standupTargets || [])) {
+      standupTargets.push({ ...su, flash: 0, cooldown: 0 });
+    }
+  }
+
   function loadTable(nextTable) {
     table = nextTable;
     const g = table.geometry;
 
     holes.length = 0;
     posts.length = 0;
+    syncStandupTargets(g);
     starTargets.length = 0;
     wallSegments.length = 0;
     settledBalls.length = 0;
@@ -316,6 +325,7 @@ export function createPhysicsEngine({
     const g = table.geometry;
     syncHolesFromGeom(g, true);
     posts.length = 0;
+    syncStandupTargets(g);
     wallSegments.length = 0;
     popBumpers.length = 0;
     slingshots.length = 0;
@@ -805,6 +815,10 @@ export function createPhysicsEngine({
       return;
     }
 
+    for (const su of standupTargets) {
+      su.flash = Math.max(0, su.flash - dt * 4.5);
+      su.cooldown = Math.max(0, su.cooldown - dt);
+    }
     const rad = (state.inclinationDeg * Math.PI) / 180;
     const baseG = table.mode === 'pinball' ? 0.115 : (flippers.length > 0 ? 0.085 : 0.048);
     const gravity = baseG + Math.sin(rad) * 1.65;
@@ -1000,34 +1014,6 @@ export function createPhysicsEngine({
         }
 
         // 5-Bank Drop Targets (1970s EM Pinball)
-        // Vintage Standup Targets in Housing (firm face rebound + score & flash!)
-        for (const su of standupTargets) {
-          const sr = su.r || 11;
-          const dx = ball.x - su.x;
-          const dy = ball.y - su.y;
-          const dist = Math.hypot(dx, dy);
-          const minD = g.BALL_R + sr;
-          if (dist < minD && dist > 0.001) {
-            const nx = dx / dist;
-            const ny = dy / dist;
-            ball.x = su.x + nx * (minD + 0.4);
-            ball.y = su.y + ny * (minD + 0.4);
-            const dot = ball.vx * nx + ball.vy * ny;
-            if (dot < 0) {
-              ball.vx -= 1.82 * dot * nx;
-              ball.vy -= 1.82 * dot * ny;
-            }
-            if (!state.tilted && su.cooldown <= 0) {
-              su.cooldown = 0.18;
-              su.flash = 1.0;
-              const pts = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
-              if (audio.playDropTarget) audio.playDropTarget();
-              else audio.playPostThud(0.85);
-              if (onPinballEvent) onPinballEvent({ type: 'standup', points: pts, x: su.x, y: su.y });
-            }
-          }
-        }
-
         for (const dtItem of dropTargets) {
           if (dtItem.down) continue;
           const dx = ball.x - dtItem.x;
@@ -1139,6 +1125,52 @@ export function createPhysicsEngine({
         }
 
         // Deflection Posts & Upper-Left Rubber Stopper
+        // v3.9.10 Standup Targets live collision (rounded yellow face scores + bounces; back housing bounces solidly)
+        for (const su of standupTargets) {
+          const sr = (su.r || 11) + 1.5;
+          const dx = ball.x - su.x;
+          const dy = ball.y - su.y;
+          const dist = Math.hypot(dx, dy);
+          const minD = g.BALL_R + sr;
+          if (dist < minD && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = su.x + nx * (minD + 0.5);
+            ball.y = su.y + ny * (minD + 0.5);
+
+            // Front face direction (rounded yellow target face points along +Y when rot=0)
+            const rot = su.rot || 0;
+            const fx = -Math.sin(rot);
+            const fy = Math.cos(rot);
+            const hitFrontFace = (nx * fx + ny * fy) > -0.25;
+
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+              const bounce = hitFrontFace ? 1.88 : 1.58;
+              ball.vx -= bounce * dot * nx;
+              ball.vy -= bounce * dot * ny;
+              // Add a crisp solenoid-like kick off the rounded target face
+              if (hitFrontFace && Math.abs(dot) > 0.6) {
+                ball.vx += nx * 1.15;
+                ball.vy += ny * 1.15;
+              }
+            }
+
+            if (hitFrontFace) {
+              if (!state.tilted && su.cooldown <= 0) {
+                su.cooldown = 0.18;
+                su.flash = 1.0;
+                const pts = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
+                if (audio.playDropTarget) audio.playDropTarget();
+                else audio.playPostThud(0.85);
+                if (onPinballEvent) onPinballEvent({ type: 'standup', points: pts, x: su.x, y: su.y });
+              }
+            } else if (Math.abs(dot) > 0.5) {
+              audio.playPostThud(Math.min(0.8, Math.abs(dot) / 6));
+            }
+          }
+        }
+
         for (const p of posts) {
           const isUpperLeftCushion = p.x < 50 && p.y < 200;
           const postR = isUpperLeftCushion ? 12.2 : p.r;

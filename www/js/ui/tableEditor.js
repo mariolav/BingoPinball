@@ -1635,6 +1635,14 @@ export function createTableEditor({
       if (Math.hypot(pt.x - dt.x, pt.y - dt.y) <= (dt.r || 10) + 6) return { kind: 'dropTarget', index: i };
     }
 
+    // 3.2. Standup Targets in Housing (generous hitbox covering yellow face & 2-bolt housing)
+    for (let i = (g.standupTargets || []).length - 1; i >= 0; i--) {
+      const su = g.standupTargets[i];
+      if (Math.hypot(pt.x - su.x, pt.y - su.y) <= (su.r || 11) + 9) {
+        return { kind: 'standupTarget', index: i };
+      }
+    }
+
     // 4. Custom Rollover Stars & Text Decals
     for (let i = (g.rolloverStars || []).length - 1; i >= 0; i--) {
       const rs = g.rolloverStars[i];
