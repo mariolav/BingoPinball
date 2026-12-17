@@ -666,6 +666,37 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     return best;
   }
 
+  // Compute the real longest consecutive lit run (3, 4, or 5 in line) directly from the 5x5 Bingo Card
+  function computeBestBingoLineRun() {
+    const cells = document.querySelectorAll('#bingoGrid .bingo-cell');
+    if (cells.length < 25) return state.bestLineLen || 0;
+
+    const litAt = (r, c) => {
+      const el = cells[r * 5 + c];
+      return Boolean(el && el.classList.contains('lit'));
+    };
+
+    const lines = [];
+    for (let r = 0; r < 5; r++) lines.push([[r, 0], [r, 1], [r, 2], [r, 3], [r, 4]]);
+    for (let c = 0; c < 5; c++) lines.push([[0, c], [1, c], [2, c], [3, c], [4, c]]);
+    lines.push([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]);
+    lines.push([[0, 4], [1, 3], [2, 2], [3, 1], [4, 0]]);
+
+    let best = 0;
+    for (const line of lines) {
+      let cur = 0;
+      for (const [r, c] of line) {
+        if (litAt(r, c)) {
+          cur++;
+          if (cur > best) best = cur;
+        } else {
+          cur = 0;
+        }
+      }
+    }
+    return best;
+  }
+
   function applyRestingShowtimeState() {
     const tbl = getTable();
     if (!tbl || tbl.mode === 'pinball' || state.tilted) {
@@ -688,8 +719,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (el) el.classList.toggle('arrow-lit', idx < litArrows);
     });
 
-    // Light Showtime medallions accurately from live 5x5 Bingo Grid (works in normal play & Glass Off!)
-    const maxLine = computeLiveMaxBingoLine();
+    // Light Showtime medallions accurately for 3, 4, and 5 in line (including Glass Off testing!)
+    const maxLine = Math.max(state.bestLineLen || 0, computeBestBingoLineRun());
     const medStates = [
       maxLine >= 3 || state.currentWin > 0,
       maxLine >= 4,
