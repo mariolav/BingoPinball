@@ -251,6 +251,7 @@ export function createTableEditor({
   const hitPtsInput = document.getElementById('edHitPts');
   const litPtsInput = document.getElementById('edLitPts');
   const toggleLitBtn = document.getElementById('edToggleLitBtn');
+  const toggleSpringBtn = document.getElementById('edToggleSpringBtn');
   const labelTextInput = document.getElementById('edLabelText');
   const zoomBtn = document.getElementById('edZoomBtn');
   const toggleCoverBtn = document.getElementById('edToggleCoverBtn');
@@ -1128,7 +1129,32 @@ export function createTableEditor({
         ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-amber-300 text-stone-950 border border-white hover:brightness-110'
         : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
     }
-    if (labelTextInput) {
+    if (toggleSpringBtn) {
+      const canSpring = hasSel && ['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind);
+      toggleSpringBtn.disabled = !canSpring;
+      const isSp = canSpring && Boolean(item.isSpring);
+      toggleSpringBtn.textContent = isSp ? '〰️ SPRING: ON' : '〰️ SPRING: OFF';
+      toggleSpringBtn.className = isSp
+        ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-cyan-300 text-stone-950 border border-white hover:brightness-110'
+        : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
+    }
+    if (toggleSpringBtn) {
+    toggleSpringBtn.addEventListener('click', () => {
+      const item = getSelectedItem();
+      if (!item || !selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
+      pushUndo();
+      item.isSpring = !item.isSpring;
+      audio.playRelayClick(item.isSpring ? 1.28 : 0.9);
+      syncLiveTable();
+      backglass.setStatus(
+        item.isSpring
+          ? '〰️ COILED SPRING-RAIL ON (BALLY SP-112A SPRINGY BOUNCE) — CLICK 💾 SAVE TO KEEP!'
+          : '📏 REVERTED TO RIGID CHROME GUIDE RAIL.'
+      );
+    });
+  }
+
+  if (labelTextInput) {
       labelTextInput.disabled = !hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt' || selected.kind === 'coverCurve';
       if (!hasSel || selected.kind === 'bgBottom' || selected.kind === 'coverPt' || selected.kind === 'coverCurve') {
         labelTextInput.value = '';

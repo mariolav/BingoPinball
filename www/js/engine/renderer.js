@@ -821,15 +821,101 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.strokeStyle = '#eef2f6';
     sctx.lineWidth = 4.2;
     sctx.lineCap = 'round';
+    // Render Chrome Guide Rails & Bally SP-112A Coiled Extension Spring-Rails
     for (const seg of (g.wallSegments || physics.wallSegments)) {
-      sctx.beginPath();
-      sctx.moveTo(seg.x1, seg.y1);
-      if (typeof seg.cx === 'number' && typeof seg.cy === 'number') {
-        sctx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
+      const hasCurve = typeof seg.cx === 'number' && typeof seg.cy === 'number';
+      if (seg.isSpring) {
+        // Sample points along straight or curved segment to draw tightly-wound galvanized steel coils
+        const sampleCount = hasCurve
+          ? Math.max(18, Math.round((Math.hypot(seg.cx - seg.x1, seg.cy - seg.y1) + Math.hypot(seg.x2 - seg.cx, seg.y2 - seg.cy)) / 3.6))
+          : Math.max(10, Math.round(Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) / 3.6));
+        const pts = [];
+        for (let i = 0; i <= sampleCount; i++) {
+          const t = i / sampleCount;
+          if (hasCurve) {
+            const u = 1 - t;
+            pts.push({
+              x: u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2,
+              y: u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2
+            });
+          } else {
+            pts.push({
+              x: seg.x1 + (seg.x2 - seg.x1) * t,
+              y: seg.y1 + (seg.y2 - seg.y1) * t
+            });
+          }
+        }
+
+        sctx.save();
+        // Soft drop shadow beneath spring coil
+        sctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+        sctx.lineWidth = 6.2;
+        sctx.lineCap = 'round';
+        sctx.beginPath();
+        sctx.moveTo(seg.x1 + 1.5, seg.y1 + 2);
+        if (hasCurve) sctx.quadraticCurveTo(seg.cx + 1.5, seg.cy + 2, seg.x2 + 1.5, seg.y2 + 2);
+        else sctx.lineTo(seg.x2 + 1.5, seg.y2 + 2);
+        sctx.stroke();
+
+        // Dark inner coil core shadow
+        sctx.strokeStyle = '#38424d';
+        sctx.lineWidth = 4.8;
+        sctx.beginPath();
+        sctx.moveTo(seg.x1, seg.y1);
+        if (hasCurve) sctx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
+        else sctx.lineTo(seg.x2, seg.y2);
+        sctx.stroke();
+
+        // Helical galvanized steel spring coils
+        const coilW = 3.2;
+        sctx.lineJoin = 'round';
+        sctx.lineCap = 'round';
+        for (let pass = 0; pass < 2; pass++) {
+          sctx.strokeStyle = pass === 0 ? '#6e7b88' : '#e6edf4';
+          sctx.lineWidth = pass === 0 ? 2.2 : 1.15;
+          sctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const prev = pts[Math.max(0, i - 1)];
+            const next = pts[Math.min(pts.length - 1, i + 1)];
+            const dx = next.x - prev.x;
+            const dy = next.y - prev.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len;
+            const ny = dx / len;
+            const side = (i === 0 || i === pts.length - 1) ? 0 : (i % 2 === 0 ? -coilW : coilW);
+            const px = pts[i].x + nx * side + (pass === 1 ? -0.35 : 0);
+            const py = pts[i].y + ny * side + (pass === 1 ? -0.35 : 0);
+            if (i === 0) sctx.moveTo(px, py);
+            else sctx.lineTo(px, py);
+          }
+          sctx.stroke();
+        }
+
+        // Steel mounting eyelet anchor posts at both ends of the extension spring
+        for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
+          sctx.fillStyle = '#c8d1da';
+          sctx.strokeStyle = '#2d353e';
+          sctx.lineWidth = 1.2;
+          sctx.beginPath();
+          sctx.arc(ax, ay, 3.4, 0, Math.PI * 2);
+          sctx.fill();
+          sctx.stroke();
+          sctx.fillStyle = '#3c454f';
+          sctx.beginPath();
+          sctx.arc(ax, ay, 1.3, 0, Math.PI * 2);
+          sctx.fill();
+        }
+        sctx.restore();
       } else {
-        sctx.lineTo(seg.x2, seg.y2);
+        sctx.beginPath();
+        sctx.moveTo(seg.x1, seg.y1);
+        if (hasCurve) {
+          sctx.quadraticCurveTo(seg.cx, seg.cy, seg.x2, seg.y2);
+        } else {
+          sctx.lineTo(seg.x2, seg.y2);
+        }
+        sctx.stroke();
       }
-      sctx.stroke();
     }
     sctx.restore();
 
@@ -1099,25 +1185,25 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const FRAME_W = Math.max(g.PF_W, 468);
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic Frame-Mounted Sideways Rubber Donut Bumper Screwed Flush Into Wood Arch
+    // Authentic #38-1110 Brown 1-1/2" OD x 1/2" Thick Side-Profile Rebound Rubber Donut
     ctx.save();
     const stopperX = 37;
     const stopperY = 146;
     const softness = state.leftArchRubber ?? 0.90;
-    const compress = leftRubberFlash * 2.2;
+    const compress = leftRubberFlash * 2.0;
 
     // Exact tangent angle of the top arch (center 234, 212) so the 2-screw bracket sits flush on the wood rim
     const outwardAngle = Math.atan2(stopperY - 212, stopperX - 234);
     ctx.translate(stopperX, stopperY);
     ctx.rotate(outwardAngle + Math.PI / 2);
 
-    // Drop shadow beneath bracket & sideways rubber donut
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    // Drop shadow beneath bracket & sideways brown rubber donut
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(1.5, 4, 14.5, 10.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(1.5, 4.2, 14.5, 8.8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brushed steel 2-screw mounting bracket seated flush on the brown wooden arch frame
+    // Brushed steel 2-screw U-bracket seated flush on the brown wooden arch frame
     const brkGrad = ctx.createLinearGradient(-13, -14, 13, -2);
     brkGrad.addColorStop(0, '#eef2f5');
     brkGrad.addColorStop(0.5, '#c2cbd3');
@@ -1126,7 +1212,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#313942';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-13.5, -14.5, 27, 11.5, 4.5);
+    ctx.roundRect(-13.5, -14.5, 27, 11, 4.5);
     ctx.fill();
     ctx.stroke();
 
@@ -1134,54 +1220,46 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     for (const sx of [-7.2, 7.2]) {
       ctx.fillStyle = '#505a64';
       ctx.beginPath();
-      ctx.arc(sx, -8.8, 2.2, 0, Math.PI * 2);
+      ctx.arc(sx, -9, 2.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#1f2429';
-      ctx.lineWidth = 0.9;
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.moveTo(sx - 1.6, -8.8);
-      ctx.lineTo(sx + 1.6, -8.8);
+      ctx.moveTo(sx - 1.5, -9);
+      ctx.lineTo(sx + 1.5, -9);
       ctx.stroke();
     }
 
-    // Sideways vintage amber-tan rubber donut cylinder projecting inward (compresses on impact)
-    const donutW = 11.4 + (1 - softness) * 1.3;
-    const donutH = Math.max(6.0, 8.2 - compress);
-    const donutY = 2.6 - compress * 0.4;
-    const donutGrad = ctx.createLinearGradient(-donutW, donutY - donutH, donutW, donutY + donutH);
-    donutGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff2c2' : '#d6b48a');
-    donutGrad.addColorStop(0.45, '#a88154');
-    donutGrad.addColorStop(1, '#5e4225');
-    ctx.fillStyle = donutGrad;
-    ctx.strokeStyle = '#382513';
-    ctx.lineWidth = 1.3;
+    // Center mounting pin stub holding the rubber donut (screw hidden behind bracket, not on rubber face)
+    ctx.fillStyle = '#6f7984';
+    ctx.fillRect(-2.6, -4.2, 5.2, 3.2);
+
+    // Side-profile #38-1110 Brown Rebound Rubber Donut (1-1/2" wide x 1/2" thick rounded cylinder edge)
+    const donutW = 13.0 + (1 - softness) * 1.0;
+    const donutThick = Math.max(5.8, 7.8 - compress);
+    const donutY = 2.4 - compress * 0.35;
+
+    const brownGrad = ctx.createLinearGradient(0, donutY - donutThick / 2, 0, donutY + donutThick / 2);
+    brownGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#d9a473' : '#9c6840');
+    brownGrad.addColorStop(0.35, '#7a4b2a');
+    brownGrad.addColorStop(0.75, '#593319');
+    brownGrad.addColorStop(1, '#3b200f');
+
+    ctx.fillStyle = brownGrad;
+    ctx.strokeStyle = '#261408';
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
-    ctx.ellipse(0, donutY, donutW, donutH, 0, 0, Math.PI * 2);
+    ctx.roundRect(-donutW, donutY - donutThick / 2, donutW * 2, donutThick, donutThick / 2);
     ctx.fill();
     ctx.stroke();
 
-    // Inner bevel & recessed tension adjustment screw face
-    ctx.strokeStyle = 'rgba(255, 238, 200, 0.45)';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.ellipse(0, donutY, donutW * 0.72, donutH * 0.65, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = '#c8d1d9';
-    ctx.beginPath();
-    ctx.arc(0, donutY, 1.9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#2d343b';
+    // Subtle matte-rubber specular highlight along the curved outer tread (no exposed screw!)
+    ctx.strokeStyle = 'rgba(235, 198, 158, 0.32)';
     ctx.lineWidth = 1.2;
-    const screwAngle = (1 - softness) * Math.PI * 1.5;
-    ctx.save();
-    ctx.translate(0, donutY);
-    ctx.rotate(screwAngle);
     ctx.beginPath();
-    ctx.moveTo(-1.3, 0);
-    ctx.lineTo(1.3, 0);
+    ctx.moveTo(-donutW + 4, donutY - donutThick * 0.22);
+    ctx.lineTo(donutW - 4, donutY - donutThick * 0.22);
     ctx.stroke();
-    ctx.restore();
 
     ctx.restore();
 

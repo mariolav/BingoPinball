@@ -105,7 +105,7 @@ export function createPhysicsEngine({
         const u = 1 - t;
         const nx = u * u * seg.x1 + 2 * u * t * seg.cx + t * t * seg.x2;
         const ny = u * u * seg.y1 + 2 * u * t * seg.cy + t * t * seg.y2;
-        wallSegments.push({ x1: px, y1: py, x2: nx, y2: ny });
+        wallSegments.push({ x1: px, y1: py, x2: nx, y2: ny, isSpring: Boolean(seg.isSpring) });
         px = nx;
         py = ny;
       }
@@ -862,8 +862,16 @@ export function createPhysicsEngine({
             ball.y = py + ny * minDist;
             const dot = ball.vx * nx + ball.vy * ny;
             if (dot < 0) {
-              ball.vx -= 1.58 * dot * nx;
-              ball.vy -= 1.58 * dot * ny;
+              const wBounce = seg.isSpring ? 1.94 : 1.58;
+              ball.vx -= wBounce * dot * nx;
+              ball.vy -= wBounce * dot * ny;
+              if (seg.isSpring) {
+                if (Math.abs(dot) < 2.2) {
+                  ball.vx += nx * 0.65;
+                  ball.vy += ny * 0.45;
+                }
+                if (Math.abs(dot) > 0.7) audio.playPostThud(Math.min(1, Math.abs(dot) / 5));
+              }
             }
           }
         }
