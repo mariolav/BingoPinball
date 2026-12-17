@@ -8,6 +8,27 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
 }
 
+
+function distToWall(px, py, w) {
+  if (!w) return Infinity;
+  if (typeof w.cx === 'number' && typeof w.cy === 'number') {
+    let minD = Infinity;
+    let ax = w.x1, ay = w.y1;
+    const STEPS = 8;
+    for (let i = 1; i <= STEPS; i++) {
+      const t = i / STEPS;
+      const u = 1 - t;
+      const bx = u * u * w.x1 + 2 * u * t * w.cx + t * t * w.x2;
+      const by = u * u * w.y1 + 2 * u * t * w.cy + t * t * w.y2;
+      const d = distToSegment(px, py, ax, ay, bx, by);
+      if (d < minD) minD = d;
+      ax = bx; ay = by;
+    }
+    return minD;
+  }
+  return distToSegment(px, py, w.x1, w.y1, w.x2, w.y2);
+}
+
 function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
   const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
   const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
@@ -1380,7 +1401,7 @@ export function createTableEditor({
     // 1.2. Direct Guide Line Body (tight 6px hit so nearby posts don't block selecting side walls)
     for (let i = walls.length - 1; i >= 0; i--) {
       const w = walls[i];
-      if (distToSegment(pt.x, pt.y, w.x1, w.y1, w.x2, w.y2) <= 6) {
+      if (distToWall(pt.x, pt.y, w) <= 8) {
         return { kind: 'wallLine', index: i };
       }
     }
@@ -1455,7 +1476,7 @@ export function createTableEditor({
     // 9. Wall Segment Mid-Bodies
     for (let i = walls.length - 1; i >= 0; i--) {
       const w = walls[i];
-      if (distToSegment(pt.x, pt.y, w.x1, w.y1, w.x2, w.y2) <= 13) {
+      if (distToWall(pt.x, pt.y, w) <= 14) {
         return { kind: 'wallLine', index: i };
       }
     }

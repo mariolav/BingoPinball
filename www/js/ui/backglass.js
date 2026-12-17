@@ -155,8 +155,12 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     const w = Math.max(320, Math.round(rect.width || 540));
     const h = Math.max(480, Math.round(rect.height || 780));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    bgCanvas.width = w * dpr;
-    bgCanvas.height = h * dpr;
+    const tw = w * dpr;
+    const th = h * dpr;
+    if (bgCanvas.width !== tw || bgCanvas.height !== th) {
+      bgCanvas.width = tw;
+      bgCanvas.height = th;
+    }
 
     const gctx = bgCanvas.getContext('2d');
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);

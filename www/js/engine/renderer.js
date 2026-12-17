@@ -743,9 +743,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
   }
 
-  // Draw an authentic Bally SP-112A undulated/coiled steel extension spring along any straight or curved rail
+  // Draw a dense, realistic Bally SP-112A coiled steel extension spring along any straight or curved rail
   function drawCoiledSpringWall(targetCtx, seg) {
-    const isCurved = typeof seg.cx === 'number' && typeof seg.cy === 'number';
+    if (!seg || !Number.isFinite(seg.x1) || !Number.isFinite(seg.y1) || !Number.isFinite(seg.x2) || !Number.isFinite(seg.y2)) return;
+    const isCurved = Number.isFinite(seg.cx) && Number.isFinite(seg.cy);
     const pts = [];
     const sampleCount = 32;
     let totalLen = 0;
@@ -767,11 +768,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       pts.push({ x: px, y: py, d: totalLen });
     }
 
-    if (totalLen < 6) return;
+    if (!Number.isFinite(totalLen) || totalLen < 6) return;
 
-    // Resample evenly every ~4px so coils stay tight and uniform
-    const coilStep = 4.0;
-    const steps = Math.max(6, Math.round(totalLen / coilStep));
+    // Dense 2.5px coil pitch (matches real tightly-wound Bally SP-112A perimeter springs)
+    const coilStep = 2.5;
+    const steps = Math.max(8, Math.min(320, Math.round(totalLen / coilStep)));
     const coilPts = [];
     let pIdx = 0;
 
@@ -790,8 +791,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       const nx = -ty / tLen;
       const ny = tx / tLen;
 
-      // Taper coil amplitude at the very ends so it hooks cleanly onto anchor posts
-      const amp = (i === 0 || i === steps) ? 0 : (i % 2 === 0 ? 4.2 : -4.2);
+      // Taper at the very ends so the coils hook neatly onto the anchor posts
+      const amp = (i === 0 || i === steps) ? 0 : (i % 2 === 0 ? 3.8 : -3.8);
       coilPts.push({ x: cx + nx * amp, y: cy + ny * amp });
     }
 
@@ -801,35 +802,35 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     // Subtle drop shadow
     targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
-    targetCtx.lineWidth = 4.0;
+    targetCtx.lineWidth = 3.6;
     targetCtx.beginPath();
-    targetCtx.moveTo(coilPts[0].x + 1.5, coilPts[0].y + 2);
-    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x + 1.5, coilPts[i].y + 2);
+    targetCtx.moveTo(coilPts[0].x + 1.4, coilPts[0].y + 1.8);
+    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x + 1.4, coilPts[i].y + 1.8);
     targetCtx.stroke();
 
     // Dark steel outer coil outline
-    targetCtx.strokeStyle = '#3b444e';
-    targetCtx.lineWidth = 3.2;
+    targetCtx.strokeStyle = '#313942';
+    targetCtx.lineWidth = 2.8;
     targetCtx.beginPath();
     targetCtx.moveTo(coilPts[0].x, coilPts[0].y);
     for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x, coilPts[i].y);
     targetCtx.stroke();
 
-    // Bright metallic chrome spring wire core
-    targetCtx.strokeStyle = '#e5edf4';
-    targetCtx.lineWidth = 1.6;
+    // Bright chrome wire core
+    targetCtx.strokeStyle = '#e8eff5';
+    targetCtx.lineWidth = 1.35;
     targetCtx.beginPath();
     targetCtx.moveTo(coilPts[0].x, coilPts[0].y);
     for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x, coilPts[i].y);
     targetCtx.stroke();
 
-    // Brass-capped end anchor posts
+    // Compact brass end anchor rings
     for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
       targetCtx.fillStyle = '#e3b859';
       targetCtx.strokeStyle = '#3b2410';
-      targetCtx.lineWidth = 1.2;
+      targetCtx.lineWidth = 1.1;
       targetCtx.beginPath();
-      targetCtx.arc(ax, ay, 3.8, 0, Math.PI * 2);
+      targetCtx.arc(ax, ay, 3.2, 0, Math.PI * 2);
       targetCtx.fill();
       targetCtx.stroke();
     }
@@ -841,8 +842,13 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const g = table.geometry;
     const FRAME_W = Math.max(g.PF_W, 468);
     const effLaneX = Math.max(g.LANE_X || 420, 420);
-    staticCanvas.width = FRAME_W * STATIC_SCALE;
-    staticCanvas.height = (g.PF_H + STATIC_TOP_PAD) * STATIC_SCALE;
+    const effGateY = Math.max(g.GATE_PIVOT_Y || 158, 192);
+    const targetW = FRAME_W * STATIC_SCALE;
+    const targetH = (g.PF_H + STATIC_TOP_PAD) * STATIC_SCALE;
+    if (staticCanvas.width !== targetW || staticCanvas.height !== targetH) {
+      staticCanvas.width = targetW;
+      staticCanvas.height = targetH;
+    }
     sctx.setTransform(STATIC_SCALE, 0, 0, STATIC_SCALE, 0, STATIC_TOP_PAD * STATIC_SCALE);
     sctx.clearRect(0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
@@ -932,9 +938,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.restore();
 
     sctx.fillStyle = '#5c3114';
-    sctx.fillRect(effLaneX - 3, g.GATE_PIVOT_Y, 6, g.PF_H - g.GATE_PIVOT_Y);
+    sctx.fillRect(effLaneX - 3, effGateY, 6, g.PF_H - effGateY);
     sctx.fillStyle = '#e3b859';
-    sctx.fillRect(effLaneX - 1, g.GATE_PIVOT_Y, 2, g.PF_H - g.GATE_PIVOT_Y);
+    sctx.fillRect(effLaneX - 1, effGateY, 2, g.PF_H - effGateY);
 
     // Holes (1-25 Bingo Holes, BALL RETURN, or OUTHOLE)
     for (const h of physics.holes) {
@@ -1671,54 +1677,46 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // Authentic Bally Upper-Right Arch-Mounted Mechanical Spring Gate + Corridor Wall Connector
+    // Authentic Bally Upper-Right Arch-Mounted Mechanical Spring Gate (Unblocked Ball Passage)
     ctx.save();
     const gateX = 406;
     const gateY = 104;
-    const flex = gateOpen * 0.08 - gateSpringAnim * 0.12;
-    const wireFlexX = -gateOpen * 4.5 + gateSpringAnim * 2.5;
+    const flex = gateOpen * 0.12 - gateSpringAnim * 0.12;
+    const wireFlexX = -gateOpen * 7.5 + gateSpringAnim * 2.5;
 
-    // 1. Built-in chrome spring-guide connector joining the shooter corridor wall up to the gate housing
+    // 1. Sleek flush chrome spring-guide connector from lowered divider top (y=192) to gate housing
+    //    (No round brass ball blocking the channel — ball glides freely through the 22px opening!)
     const wallTopX = Math.max(g.LANE_X || 420, 420);
-    const wallTopY = g.GATE_PIVOT_Y;
+    const wallTopY = Math.max(g.GATE_PIVOT_Y || 158, 192);
     const gateJoinX = 397;
     const gateJoinY = 114;
 
-    // Soft shadow under connecting guide rod
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.lineWidth = 4.6;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+    ctx.lineWidth = 3.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(wallTopX + 1.5, wallTopY + 1.5);
-    ctx.quadraticCurveTo(wallTopX - 4 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX + 1.5, gateJoinY + 1.5);
+    ctx.moveTo(wallTopX + 1.2, wallTopY + 1.2);
+    ctx.quadraticCurveTo(wallTopX - 10 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX + 1.2, gateJoinY + 1.2);
     ctx.stroke();
 
-    // Brushed steel guide rail connecting corridor wall to gate
     ctx.strokeStyle = '#38414a';
-    ctx.lineWidth = 4.4;
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
     ctx.moveTo(wallTopX, wallTopY);
-    ctx.quadraticCurveTo(wallTopX - 5 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
+    ctx.quadraticCurveTo(wallTopX - 11 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
     ctx.stroke();
 
     ctx.strokeStyle = '#e8eef3';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(wallTopX, wallTopY);
-    ctx.quadraticCurveTo(wallTopX - 5 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
+    ctx.quadraticCurveTo(wallTopX - 11 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
     ctx.stroke();
 
-    // Brass mounting collar / bumper post seated cleanly on top of the shooter corridor wall
+    // Flush slim brass end-cap on the divider wall (zero protrusion into the ball channel)
     ctx.fillStyle = '#e3b859';
-    ctx.strokeStyle = '#3b2410';
-    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(wallTopX, wallTopY, 4.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fff5cc';
-    ctx.beginPath();
-    ctx.arc(wallTopX - 1.2, wallTopY - 1.2, 1.5, 0, Math.PI * 2);
+    ctx.roundRect(wallTopX - 2.5, wallTopY - 1.5, 5, 4, 1.5);
     ctx.fill();
 
     // 2. Arch-mounted brushed-metal Bally spring gate housing (~1:45 position)
@@ -2244,6 +2242,61 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     if (gLive.spinner && gLive.spinner.label) {
       drawElementLabel(gLive.spinner.label, gLive.spinner.x, gLive.spinner.y + 12, dragItem === gLive.spinner);
+    }
+
+    // Colorful Random Attract-Mode Light Show before Game Start (turns off on Ball 1 launch!)
+    const isAttractMode = !state.tilted && !state.editMode && (
+      (state.phase === 'BETTING' && state.ballsShot === 0) ||
+      state.phase === 'EXTRA_OR_COLLECT'
+    );
+    if (isAttractMode) {
+      const attractPalette = [
+        [255, 220, 72],   // Warm Gold
+        [64, 232, 255],   // Electric Cyan
+        [255, 78, 196],   // Neon Magenta
+        [72, 245, 132],   // Emerald
+        [255, 112, 67]    // Arcade Coral
+      ];
+      const tick = Math.floor(nowMs / 240);
+      const drawAttractGlow = (ax, ay, ar, seed) => {
+        // Pseudo-random twinkling per lamp so lights dance playfully across the table
+        const h = ((tick * 37 + seed * 97) ^ (seed * 17)) & 255;
+        if (h % 5 > 1) return;
+        const [r, gr, b] = attractPalette[(seed + Math.floor(tick / 2)) % attractPalette.length];
+        const pulse = 0.55 + 0.45 * Math.sin(nowMs * 0.008 + seed);
+        const grad = ctx.createRadialGradient(ax, ay, 1, ax, ay, ar);
+        grad.addColorStop(0, `rgba(${r}, ${gr}, ${b}, ${(0.72 * pulse).toFixed(2)})`);
+        grad.addColorStop(0.55, `rgba(${r}, ${gr}, ${b}, ${(0.28 * pulse).toFixed(2)})`);
+        grad.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      ctx.save();
+      let lampIdx = 0;
+      for (const h of physics.holes) {
+        if (h.isReturn || h.isOuthole) continue;
+        drawAttractGlow(h.x, h.y + h.r + 8.5, 16, lampIdx++);
+      }
+      for (const pb of (physics.popBumpers || [])) {
+        drawAttractGlow(pb.x, pb.y, pb.r + 16, lampIdx++);
+      }
+      for (const st of (physics.starTargets || [])) {
+        drawAttractGlow(st.x, st.y, st.r + 14, lampIdx++);
+      }
+      for (const rl of (physics.rolloverLanes || [])) {
+        drawAttractGlow(rl.x, rl.y, (rl.r || 13) + 12, lampIdx++);
+      }
+      for (const rs of (physics.rolloverStars || [])) {
+        drawAttractGlow(rs.x, rs.y, (rs.r || 16) + 12, lampIdx++);
+      }
+      if (physics.getSaucer && physics.getSaucer()) {
+        const sc = physics.getSaucer();
+        drawAttractGlow(sc.x, sc.y, (sc.r || 15) + 16, lampIdx++);
+      }
+      ctx.restore();
     }
 
     if (window.__tableEditorOverlay) {
