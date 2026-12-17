@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.7" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.8" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -156,7 +156,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.7
+              v3.9.8
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -248,19 +248,19 @@
           <!-- LEFT BOX (7 cols): MAGIC LINES / MAGIC SQUARES with Super Odds indigo-purple glass look -->
           <div class="col-span-7 super-box-bg rounded-lg p-1.5 flex flex-col justify-between gap-1">
             <div class="grid grid-cols-12 gap-1 items-stretch">
-              <div id="lampMagicTitle" class="col-span-6 feature-lamp rounded px-1.5 py-1 text-center font-oswald font-bold text-xs tracking-wider">MAGIC LINES</div>
-              <div id="lampBefore4" class="col-span-3 feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[10px]">BEFORE 4TH</div>
-              <div id="lampBefore5" class="col-span-3 feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[10px]">BEFORE 5TH</div>
+              <div id="lampMagicLines" class="col-span-6 lamp-box feature-lamp rounded px-1.5 py-1 text-center font-oswald font-bold text-xs tracking-wider">MAGIC LINES</div>
+              <div id="lampBefore4th" class="col-span-3 lamp-box feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[10px]">BEFORE 4TH</div>
+              <div id="lampBefore5th" class="col-span-3 lamp-box feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[10px]">BEFORE 5TH</div>
             </div>
-            <div id="lampTurnKnobs" class="feature-lamp rounded px-2 py-1 text-center font-oswald font-bold text-[11px] tracking-wider">TURN KNOBS NOW</div>
+            <div id="lampTurnKnobs" class="lamp-box feature-lamp rounded px-2 py-1 text-center font-oswald font-bold text-[11px] tracking-wider">TURN KNOBS NOW</div>
           </div>
 
           <!-- RIGHT BOX (5 cols): HIT WHEN LIT with matching Super Odds indigo-purple glass look -->
           <div class="col-span-5 super-box-bg rounded-lg p-1.5 flex flex-col justify-between gap-1">
             <div class="font-oswald text-[10px] tracking-widest text-amber-300 font-bold text-center leading-none">★ HIT WHEN LIT ★</div>
             <div class="grid grid-cols-2 gap-1 flex-1 items-stretch">
-              <div id="lampSpot25" class="feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[11px] flex items-center justify-center">★ SPOTS 25</div>
-              <div id="lampSpot10" class="feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[11px] flex items-center justify-center">★ SPOTS 10</div>
+              <div id="lampSpot25" class="lamp-box feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[11px] flex items-center justify-center">★ SPOTS 25</div>
+              <div id="lampSpot10" class="lamp-box feature-lamp rounded px-1 py-1 text-center font-oswald font-bold text-[11px] flex items-center justify-center">★ SPOTS 10</div>
             </div>
           </div>
         </div>
@@ -272,7 +272,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.7 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.8 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -493,7 +493,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.7) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.8) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -980,9 +980,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.7"></script>
+  <script type="module" src="./js/main.js?v=3.9.8"></script>
 
-  <!-- v3.9.7 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.8 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {

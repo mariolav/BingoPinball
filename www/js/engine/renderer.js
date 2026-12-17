@@ -1120,89 +1120,74 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const FRAME_W = Math.max(g.PF_W, 468);
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic Frame-Mounted Sideways Rubber Donut Bumper — Thicker & Tilted 95° Outward (v3.9.6)
+    // Authentic Thick Side-Profile Vulcanized Rubber Bumper Pad at 95° Tilt (5° off vertical, v3.9.8)
     ctx.save();
-    const stopperX = 37;
-    const stopperY = 146;
+    const stopperX = 35;
+    const stopperY = 148;
     const softness = state.leftArchRubber ?? 0.90;
-    const compress = leftRubberFlash * 2.2;
+    const compress = leftRubberFlash * 2.0;
 
-    // Exact tangent angle + 5° outward tilt past vertical (95° authentic Bally arch-mounted slant)
-    const outwardAngle = Math.atan2(stopperY - 212, stopperX - 234);
+    // 95° slant = just 5° outward past true vertical (NOT the steep arch tangent!)
     ctx.translate(stopperX, stopperY);
-    ctx.rotate(outwardAngle + Math.PI / 2 + (5 * Math.PI) / 180);
+    ctx.rotate((5 * Math.PI) / 180);
 
-    // Drop shadow beneath bracket & thicker sideways rubber donut
+    // Subtle drop shadow under the bracket and thick rubber bumper
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(1.5, 4.8, 16.5, 12.2, 0, 0, Math.PI * 2);
+    ctx.roundRect(-8, -14.5, 22, 31, 6);
     ctx.fill();
 
-    // Brushed steel 2-screw mounting bracket seated flush on the brown wooden arch frame
-    const brkGrad = ctx.createLinearGradient(-14, -14.5, 14, -2);
+    // Brushed steel backing bracket screwed vertically into the left cabinet frame
+    const brkGrad = ctx.createLinearGradient(-9, -15, -1, 15);
     brkGrad.addColorStop(0, '#eef2f5');
-    brkGrad.addColorStop(0.5, '#c2cbd3');
-    brkGrad.addColorStop(1, '#7d8894');
+    brkGrad.addColorStop(0.5, '#b8c3cc');
+    brkGrad.addColorStop(1, '#737f8a');
     ctx.fillStyle = brkGrad;
-    ctx.strokeStyle = '#313942';
+    ctx.strokeStyle = '#2d353d';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-14.5, -14.8, 29, 11.8, 4.5);
+    ctx.roundRect(-9.5, -15.5, 8.5, 31, 2.5);
     ctx.fill();
     ctx.stroke();
 
-    // Two mounting screws anchored directly into the wooden arch frame
-    for (const sx of [-7.6, 7.6]) {
-      ctx.fillStyle = '#505a64';
+    // Two tiny mounting screw heads along the steel flange
+    for (const sy of [-9.5, 9.5]) {
+      ctx.fillStyle = '#47515c';
       ctx.beginPath();
-      ctx.arc(sx, -8.9, 2.2, 0, Math.PI * 2);
+      ctx.arc(-5.2, sy, 1.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#1f2429';
-      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = '#1d2228';
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.moveTo(sx - 1.6, -8.9);
-      ctx.lineTo(sx + 1.6, -8.9);
+      ctx.moveTo(-6.4, sy);
+      ctx.lineTo(-4.0, sy);
       ctx.stroke();
     }
 
-    // Thicker sideways vintage rubber donut cylinder projecting inward (compresses on impact)
-    const donutW = 13.8 + (1 - softness) * 1.4;
-    const donutH = Math.max(7.6, 10.6 - compress);
-    const donutY = 4.0 - compress * 0.4;
-    const donutGrad = ctx.createLinearGradient(-donutW, donutY - donutH, donutW, donutY + donutH);
-    donutGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff2c2' : '#d6b48a');
-    donutGrad.addColorStop(0.45, '#a88154');
-    donutGrad.addColorStop(1, '#5e4225');
-    ctx.fillStyle = donutGrad;
-    ctx.strokeStyle = '#382513';
-    ctx.lineWidth = 1.4;
+    // Thick side-profile vulcanized rubber rebound cylinder (solid pill profile — zero CD/disc look!)
+    const padThick = Math.max(8.5, 12.2 + (1 - softness) * 1.4 - compress);
+    const padHeight = 25.0;
+    const padGrad = ctx.createLinearGradient(-1, -padHeight / 2, padThick, padHeight / 2);
+    padGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff0b8' : '#c9a173');
+    padGrad.addColorStop(0.35, '#966b3f');
+    padGrad.addColorStop(0.78, '#664322');
+    padGrad.addColorStop(1, '#3d2510');
+    ctx.fillStyle = padGrad;
+    ctx.strokeStyle = '#2b1909';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.ellipse(0, donutY, donutW, donutH, 0, 0, Math.PI * 2);
+    ctx.roundRect(-1.5, -padHeight / 2, padThick, padHeight, [2.5, 6.5, 6.5, 2.5]);
     ctx.fill();
     ctx.stroke();
 
-    // Inner bevel & recessed subtle tension screw
-    ctx.strokeStyle = 'rgba(255, 238, 200, 0.48)';
-    ctx.lineWidth = 1.1;
+    // Subtle specular highlight strip along the curved front rubber rebound face
+    ctx.strokeStyle = leftRubberFlash > 0.1 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 232, 194, 0.36)';
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(0, donutY, donutW * 0.72, donutH * 0.65, 0, 0, Math.PI * 2);
+    ctx.moveTo(padThick - 4.0, -padHeight / 2 + 4.5);
+    ctx.lineTo(padThick - 4.0, padHeight / 2 - 4.5);
     ctx.stroke();
-
-    ctx.fillStyle = '#c8d1d9';
-    ctx.beginPath();
-    ctx.arc(0, donutY, 2.0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#2d343b';
-    ctx.lineWidth = 1.0;
-    const screwAngle = (1 - softness) * Math.PI * 1.5;
-    ctx.save();
-    ctx.translate(0, donutY);
-    ctx.rotate(screwAngle);
-    ctx.beginPath();
-    ctx.moveTo(-1.3, 0);
-    ctx.lineTo(1.3, 0);
-    ctx.stroke();
-    ctx.restore();
 
     ctx.restore();
 

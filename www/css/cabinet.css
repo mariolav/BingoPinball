@@ -1258,3 +1258,46 @@ html, body {
     min-height: 28px !important;
   }
 }
+
+/* === v3.9.8 Fix Pull & Launch Right-Edge Bleed + Feature Lamp Lighting === */
+/* Keep the playfield bottom control strip strictly inside the cabinet border at all widths */
+section:has(#playfieldCanvas) > div:has(#btnPlunger),
+section:has(#playfieldCanvas) > div:has(#btnLaunch),
+div:has(> #btnPlunger),
+div:has(> #btnLaunch) {
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  gap: 4px !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
+section:has(#playfieldCanvas) > div:has(#btnPlunger) > *,
+section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
+  min-width: 0 !important;
+}
+
+#btnPlunger,
+#btnLaunch {
+  flex-shrink: 1 !important;
+  white-space: nowrap !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  font-size: clamp(10px, 0.95vw, 13px) !important;
+  max-width: 100% !important;
+}
+
+/* Tighten Magic Line knob controls slightly so PULL & LAUNCH never overflows right */
+#magicLinesControls,
+#magicSquaresControls {
+  min-width: 0 !important;
+  flex-shrink: 1 !important;
+  gap: 3px !important;
+}
+#magicLinesControls button,
+#magicSquaresControls button {
+  padding-left: 5px !important;
+  padding-right: 5px !important;
+}

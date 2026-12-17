@@ -623,7 +623,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     'oddsMedallion4', 'oddsMedallion5', 'oddsMedallion6', 'oddsMedallion7'
   ];
   const RANDOM_FEATURE_IDS = [
-    'lampMagicTitle', 'lampBefore4', 'lampBefore5',
+    'lampMagicLines', 'lampBefore4th', 'lampBefore5th',
     'lampSpot25', 'lampSpot10', 'lampExtra1', 'lampExtra2', 'lampExtra3'
   ];
   const CENTER_ARROW_IDS = ['centerArrow0', 'centerArrow1', 'centerArrow2', 'centerArrow3'];
@@ -749,7 +749,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     });
 
     // Detect whether MAGIC LINES / MAGIC SQUARES is active via state flags OR the live DOM lamp
-    const magicTitleEl = document.getElementById('lampMagicTitle');
+    const magicTitleEl = document.getElementById('lampMagicLines');
     const magicLampLit = Boolean(
       magicTitleEl && (
         magicTitleEl?.classList.contains('lit') ||
