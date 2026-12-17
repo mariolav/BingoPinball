@@ -699,7 +699,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic Bally Frame-Mounted Sideways Rubber Donut Stopper (Upper-Left Arch)
+    // Authentic Frame-Mounted Sideways Rubber Donut Bumper with 2-Screw Arch Bracket
     ctx.save();
     const stopperX = 43;
     const stopperY = 148;
@@ -707,88 +707,79 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const compress = leftRubberFlash * 2.2;
 
     ctx.translate(stopperX, stopperY);
-    ctx.rotate(0.46); // Hugs upper-left arch frame; donut faces inward into playfield
+    ctx.rotate(-0.62); // Mounted along the upper-left wooden arch curve
 
     // Drop shadow beneath bracket & sideways rubber donut
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
-    ctx.roundRect(-14, -10.5, 29 - compress, 23, 6);
+    ctx.ellipse(2, 4, 15, 11, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 1. Frame-mounted white/chrome rounded 2-screw bracket hugging the arch rail
-    const brkGrad = ctx.createLinearGradient(-17, -13, -5, 13);
-    brkGrad.addColorStop(0, '#f5f7f9');
-    brkGrad.addColorStop(0.55, '#cfd6dc');
-    brkGrad.addColorStop(1, '#8c96a0');
+    // Brushed steel 2-screw mounting bracket seated on the wooden arch rim
+    const brkGrad = ctx.createLinearGradient(-14, -14, 14, -2);
+    brkGrad.addColorStop(0, '#eef2f5');
+    brkGrad.addColorStop(0.5, '#c2cbd3');
+    brkGrad.addColorStop(1, '#7d8894');
     ctx.fillStyle = brkGrad;
-    ctx.strokeStyle = '#363c42';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#313942';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-17, -13, 12, 26, 5);
+    ctx.roundRect(-14, -15, 28, 12, 5);
     ctx.fill();
     ctx.stroke();
 
-    // Two frame-mounting screws on the white/chrome flange
-    for (const sy of [-7.5, 7.5]) {
-      ctx.fillStyle = '#525b63';
+    // Two mounting screws on the upper arch flange
+    for (const sx of [-7.5, 7.5]) {
+      ctx.fillStyle = '#505a64';
       ctx.beginPath();
-      ctx.arc(-11.5, sy, 2.1, 0, Math.PI * 2);
+      ctx.arc(sx, -9, 2.3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#1e2226';
+      ctx.strokeStyle = '#1f2429';
       ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(-13, sy - 0.8);
-      ctx.lineTo(-10, sy + 0.8);
+      ctx.moveTo(sx - 1.7, -9);
+      ctx.lineTo(sx + 1.7, -9);
       ctx.stroke();
     }
 
-    // 2. Sideways cylindrical vintage rubber donut (seen edge-on protruding inward)
-    const donutLen = 15.5 - compress;
-    const donutH = 20.0 + compress * 0.7;
-    const donutGrad = ctx.createLinearGradient(0, -donutH / 2, 0, donutH / 2);
-    donutGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#f5e6cf' : '#c7b59e');
-    donutGrad.addColorStop(0.32, '#9c856d');
-    donutGrad.addColorStop(0.72, '#695544');
-    donutGrad.addColorStop(1, '#3b2d22');
+    // Sideways vintage amber-tan rubber donut cylinder (compresses on impact)
+    const donutW = 11.8 + (1 - softness) * 1.4;
+    const donutH = Math.max(6.2, 8.6 - compress);
+    const donutY = 2.5 - compress * 0.4;
+    const donutGrad = ctx.createLinearGradient(-donutW, donutY - donutH, donutW, donutY + donutH);
+    donutGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff2c2' : '#d6b48a');
+    donutGrad.addColorStop(0.45, '#a88154');
+    donutGrad.addColorStop(1, '#5e4225');
     ctx.fillStyle = donutGrad;
-    ctx.strokeStyle = '#2b2017';
+    ctx.strokeStyle = '#382513';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.roundRect(-5.5, -donutH / 2, donutLen, donutH, 4.5);
+    ctx.ellipse(0, donutY, donutW, donutH, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Molded sidewall rib on the rubber donut
-    ctx.strokeStyle = 'rgba(255, 240, 220, 0.28)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-0.5, -donutH / 2 + 2);
-    ctx.lineTo(-0.5, donutH / 2 - 2);
-    ctx.stroke();
-
-    // Front bevel face of the sideways rubber donut
-    ctx.fillStyle = '#4f3e31';
-    ctx.strokeStyle = '#2b2017';
+    // Inner bevel & recessed tension adjustment screw face
+    ctx.strokeStyle = 'rgba(255, 238, 200, 0.45)';
     ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.ellipse(-5.5 + donutLen - 1.5, 0, 2.8, donutH * 0.44, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.ellipse(0, donutY, donutW * 0.72, donutH * 0.65, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Inner recessed donut hole + tension-adjustment screw tip (shifts slightly with tension)
-    const screwStick = 1.0 + softness * 2.2;
-    ctx.fillStyle = '#211812';
+    ctx.fillStyle = '#c8d1d9';
     ctx.beginPath();
-    ctx.ellipse(-5.5 + donutLen - 1.2, 0, 1.4, donutH * 0.2, 0, 0, Math.PI * 2);
+    ctx.arc(0, donutY, 3.3, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.fillStyle = '#d4dce3';
-    ctx.strokeStyle = '#3c444c';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = '#2d343b';
+    ctx.lineWidth = 1.2;
+    const screwAngle = (1 - softness) * Math.PI * 1.5;
+    ctx.save();
+    ctx.translate(0, donutY);
+    ctx.rotate(screwAngle);
     ctx.beginPath();
-    ctx.roundRect(-5.5 + donutLen - 1.6, -2.1, screwStick, 4.2, 1.2);
-    ctx.fill();
+    ctx.moveTo(-2.4, 0);
+    ctx.lineTo(2.4, 0);
     ctx.stroke();
+    ctx.restore();
 
     ctx.restore();
 
@@ -1188,107 +1179,89 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // Authentic Bally Upper-Right Mechanical One-Way Spring Gate (Brushed Metal Housing + Leaf)
+    // Authentic Bally Upper-Right Arch-Mounted Mechanical One-Way Spring Gate (No Wire Stick)
     ctx.save();
-    ctx.translate(g.LANE_X, g.GATE_PIVOT_Y);
+    // Mounted high on the upper-right wooden arch rim (~1:45 position), matching real Bally hardware
+    const gateX = 406;
+    const gateY = 104;
+    ctx.translate(gateX, gateY);
+    ctx.rotate(-0.74); // Housing extends outward up-right onto the wood arch frame; tab faces inward
 
-    // 1. Hinged thin steel one-way gate leaf (opens into playfield on launch, flexes softly on bounce)
-    ctx.save();
-    const swingAngle = -0.24 - gateOpen * 0.62 + gateSpringAnim * 0.16;
-    ctx.rotate(swingAngle);
+    // Subtle mechanical flex when ball exits shooter lane or bounces off gate
+    const flex = gateOpen * 0.08 - gateSpringAnim * 0.12;
 
-    // Soft shadow under steel leaf
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.lineWidth = 4.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(1.5, 1.5);
-    ctx.lineTo(1.5, -52);
-    ctx.stroke();
-
-    // Brushed spring-steel gate arm
-    const leafGrad = ctx.createLinearGradient(-2.2, 0, 2.2, 0);
-    leafGrad.addColorStop(0, '#8d99a6');
-    leafGrad.addColorStop(0.5, '#f2f6fa');
-    leafGrad.addColorStop(1, '#6c7782');
-    ctx.strokeStyle = leafGrad;
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -53);
-    ctx.stroke();
-
-    // Rolled steel tip (no red plastic bead)
-    ctx.fillStyle = '#dce4ec';
-    ctx.strokeStyle = '#3e4750';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.arc(0, -53, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // 2. Angled brushed-aluminum mechanical spring-gate housing bracket mounted on the right arch frame
-    ctx.save();
-    ctx.rotate(0.66); // Angles diagonally across the upper-right arch frame just like the real hardware
-
-    // Housing drop shadow
+    // Housing drop shadow on wood arch & playfield rim
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.roundRect(-7, -14, 42, 24, 3);
+    ctx.roundRect(-14, -13, 52, 27, 4);
     ctx.fill();
 
-    // Side mounting flange with 3 tiny frame rivets
-    ctx.fillStyle = '#cfd7df';
+    // Dark spring-loaded inner bumper/gate block peeking out on upper-left side
+    ctx.save();
+    ctx.rotate(flex);
+    ctx.fillStyle = '#1f2428';
+    ctx.strokeStyle = '#0d1012';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(-10, -15, 16, 8, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner rounded steel pivot tab protruding slightly into the arch opening
+    const tabGrad = ctx.createLinearGradient(-15, -10, 4, 12);
+    tabGrad.addColorStop(0, '#cfd6dc');
+    tabGrad.addColorStop(0.55, '#9ea8b2');
+    tabGrad.addColorStop(1, '#6f7982');
+    ctx.fillStyle = tabGrad;
+    ctx.strokeStyle = '#2d353d';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.roundRect(-15, -10, 19, 21, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Center pivot pin on the inner rounded plate
+    ctx.fillStyle = '#242a30';
+    ctx.beginPath();
+    ctx.arc(-5.5, 0.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Upper mounting flange with 3 tiny frame rivets resting on the wood arch
+    ctx.fillStyle = '#c5cdd4';
     ctx.strokeStyle = '#3c454e';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.roundRect(4, -17, 29, 6, 1.5);
+    ctx.roundRect(6, -16.5, 30, 5.5, 1.5);
     ctx.fill();
     ctx.stroke();
-    for (const rx of [9, 18.5, 28]) {
+    for (const rx of [11.5, 21, 30.5]) {
       ctx.fillStyle = '#47515c';
       ctx.beginPath();
-      ctx.arc(rx, -14, 1.3, 0, Math.PI * 2);
+      ctx.arc(rx, -13.8, 1.3, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Main brushed-metal rectangular spring housing
-    const housingGrad = ctx.createLinearGradient(0, -12, 0, 10);
-    housingGrad.addColorStop(0, '#f4f7fa');
-    housingGrad.addColorStop(0.45, '#c4cdd6');
-    housingGrad.addColorStop(1, '#848f9a');
+    // Main brushed-metal rectangular spring housing resting on the wooden arch frame
+    const housingGrad = ctx.createLinearGradient(0, -12, 0, 12);
+    housingGrad.addColorStop(0, '#eef2f5');
+    housingGrad.addColorStop(0.48, '#c2cbd3');
+    housingGrad.addColorStop(1, '#85909b');
     ctx.fillStyle = housingGrad;
     ctx.strokeStyle = '#2d353d';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.roundRect(5, -12, 28, 20, 2);
+    ctx.roundRect(5, -11.5, 31, 22, 2.5);
     ctx.fill();
     ctx.stroke();
 
-    // Pivot collar tab extending to the hinge pin at (0, 0)
-    ctx.fillStyle = '#d8e0e8';
-    ctx.strokeStyle = '#2d353d';
+    // Crisp seam line between housing and pivot collar
+    ctx.strokeStyle = 'rgba(30, 36, 42, 0.55)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-8, -9, 15, 16, 4);
-    ctx.fill();
+    ctx.moveTo(5, -11);
+    ctx.lineTo(5, 10);
     ctx.stroke();
-
-    // Subtle mechanical spring coil hint inside the pivot slot
-    ctx.strokeStyle = '#525d68';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(0, -1, 4.4, -Math.PI * 0.7, Math.PI * 0.8);
-    ctx.stroke();
-
-    // Steel hinge pivot pin
-    ctx.fillStyle = '#262d34';
-    ctx.beginPath();
-    ctx.arc(0, -1, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
 
     ctx.restore();
 
