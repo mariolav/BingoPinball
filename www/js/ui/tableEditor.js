@@ -47,7 +47,7 @@ const VECTOR_BG_PRESETS = {
     marqueeBg: 'linear-gradient(180deg, #d99b18 0%, #996408 55%, #543403 100%)',
     bgGradient: [[0, '#0f3624'], [0.45, '#1b5c3e'], [0.85, '#133b2a'], [1, '#091f16']],
     shapes: [
-      { type: 'sunburst', cx: 214, cy: 445, r: 340, rays: 24, colorA: 'rgba(255,224,110,0.12)', colorB: 'rgba(0,0,0,0.08)' },
+      { type: 'sunburst', cx: 214, cy: 445, r: 560, rays: 24, colorA: 'rgba(255,224,110,0.12)', colorB: 'rgba(0,0,0,0.08)' },
       { type: 'radial', cx: 148, cy: 105, r: 95, stops: [[0, 'rgba(255,210,70,0.45)'], [1, 'rgba(0,0,0,0)']] },
       { type: 'arc', cx: 214, cy: 230, r: 122, start: -2.4, end: -0.7, stroke: 'rgba(255,218,112,0.35)', lineWidth: 18 },
       { type: 'vaultDial', x: 214, y: 445, r: 66 },
@@ -65,7 +65,7 @@ const VECTOR_BG_PRESETS = {
     marqueeBg: 'linear-gradient(180deg, #d93829 0%, #991810 55%, #590a06 100%)',
     bgGradient: [[0, '#c73232'], [0.48, '#a82228'], [0.85, '#19355c'], [1, '#0e1d36']],
     shapes: [
-      { type: 'sunburst', cx: 214, cy: 480, r: 360, rays: 20, colorA: 'rgba(255,240,190,0.14)', colorB: 'rgba(15,28,58,0.12)' },
+      { type: 'sunburst', cx: 214, cy: 480, r: 560, rays: 20, colorA: 'rgba(255,240,190,0.14)', colorB: 'rgba(15,28,58,0.12)' },
       { type: 'circle', x: 214, y: 475, r: 84, fill: 'rgba(18,38,72,0.55)', stroke: '#ffe588', lineWidth: 2.5 },
       { type: 'planet', x: 96, y: 186, r: 16, rot: -0.35, colorA: '#ffd166', colorB: '#e76f51', ringColor: '#fff3b0' },
       { type: 'rocket', x: 214, y: 448, rot: 0, scale: 1.55, bodyColor: '#f4f1de', finColor: '#e63946', windowColor: '#48d6f0' },
@@ -79,7 +79,7 @@ const VECTOR_BG_PRESETS = {
     marqueeBg: 'linear-gradient(180deg, #1d5fa8 0%, #0f3666 55%, #071c38 100%)',
     bgGradient: [[0, '#102b54'], [0.55, '#19457d'], [0.88, '#9e232e'], [1, '#5c1018']],
     shapes: [
-      { type: 'sunburst', cx: 214, cy: 260, r: 340, rays: 22, colorA: 'rgba(110,230,255,0.12)', colorB: 'rgba(0,0,0,0.08)' },
+      { type: 'sunburst', cx: 214, cy: 260, r: 560, rays: 22, colorA: 'rgba(110,230,255,0.12)', colorB: 'rgba(0,0,0,0.08)' },
       { type: 'radial', cx: 214, cy: 230, r: 110, stops: [[0, 'rgba(72,214,240,0.34)'], [1, 'rgba(0,0,0,0)']] },
       { type: 'planet', x: 328, y: 176, r: 15, rot: 0.32, colorA: '#6ef3ff', colorB: '#1d6f8a', ringColor: '#ffe588' },
       { type: 'rocket', x: 214, y: 454, rot: 0, scale: 1.5, bodyColor: '#eef6fc', finColor: '#ffcf54', windowColor: '#e63946' },

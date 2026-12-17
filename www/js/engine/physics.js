@@ -337,6 +337,10 @@ export function createPhysicsEngine({
     for (const fl of (g.flippers || [])) {
       flippers.push({ ...fl, angle: fl.restAngle, pressed: false, omega: 0 });
     }
+    apronCards.length = 0;
+    for (const card of (typeof normalizeApronCards === 'function' ? normalizeApronCards(g, nextTable) : (g.apronCards || []))) {
+      apronCards.push({ ...card, hover: false });
+    }
   }
 
   function resetBalls() {

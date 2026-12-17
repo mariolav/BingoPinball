@@ -558,7 +558,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       if (typeof sh.alpha === 'number') sctx.globalAlpha = sh.alpha;
 
       if (sh.type === 'sunburst') {
-        const cx = sh.cx ?? 214, cy = sh.cy ?? 380, r = sh.r ?? 320;
+        const cx = sh.cx ?? 214, cy = sh.cy ?? 380, r = Math.max(sh.r ?? 560, 560);
         const rays = Math.max(4, sh.rays || 18);
         sctx.translate(cx, cy);
         for (let i = 0; i < rays; i++) {
@@ -1635,20 +1635,23 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    for (const card of physics.apronCards) {
+    const liveApronCards = (Array.isArray(g.apronCards) && g.apronCards.length > 0) ? g.apronCards : physics.apronCards;
+    for (let cardIdx = 0; cardIdx < liveApronCards.length; cardIdx++) {
+      const card = liveApronCards[cardIdx];
+      const isCardHover = Boolean(card.hover || (physics.apronCards[cardIdx] && physics.apronCards[cardIdx].hover));
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       ctx.beginPath();
       ctx.roundRect(card.x + 2, card.y + 3, card.w, card.h, 6);
       ctx.fill();
 
-      ctx.fillStyle = card.hover ? '#fff9e6' : '#f7eed2';
+      ctx.fillStyle = isCardHover ? '#fff9e6' : '#f7eed2';
       ctx.beginPath();
       ctx.roundRect(card.x, card.y, card.w, card.h, 6);
       ctx.fill();
 
-      ctx.lineWidth = card.hover ? 2.5 : 1.5;
-      ctx.strokeStyle = card.hover ? '#f0b835' : card.accent;
+      ctx.lineWidth = isCardHover ? 2.5 : 1.5;
+      ctx.strokeStyle = isCardHover ? '#f0b835' : card.accent;
       ctx.stroke();
 
       // Clip text neatly inside the card & scale spacing proportionally so lines never overlap
