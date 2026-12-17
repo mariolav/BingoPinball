@@ -338,7 +338,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         if (r === 2 && c === 2) cell.classList.add('center-16');
         if (!state.tilted && state.litNumbers.has(num)) cell.classList.add('lit');
         if (!state.tilted && state.winCells.has(`${r},${c}`)) cell.classList.add('win-line');
-        if (!state.tilted && state.lastLitNumber === num) cell.classList.add('last-drop');
+        // Disabled per user request to save computation (kept commented for future use)
+        // if (!state.tilted && state.lastLitNumber === num) cell.classList.add('last-drop');
         cell.textContent = num;
 
         if (isSq) {

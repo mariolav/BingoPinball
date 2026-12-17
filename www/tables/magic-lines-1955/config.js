@@ -26,7 +26,7 @@ export default {
   geometry: {
     PF_W: 460,
     PF_H: 760,
-    LANE_X: 412,
+    LANE_X: 420,
     LANE_CENTER: 434,
     GATE_PIVOT_Y: 158,
     BALL_R: 9.0,

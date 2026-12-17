@@ -456,7 +456,8 @@ export function createPhysicsEngine({
     const g = table.geometry;
     ball.active = true;
     ball.inLane = true;
-    ball.x = g.LANE_CENTER;
+    const effLaneX = Math.max(g.LANE_X || 420, 420);
+    ball.x = (effLaneX + 3 + 446) / 2;
     ball.y = g.PF_H - 96;
     ball.vx = 0;
     ball.vy = 0;
@@ -798,9 +799,10 @@ export function createPhysicsEngine({
         ball.vx = -Math.abs(ball.vx) * 0.6;
       }
 
+      const effLaneX = Math.max(g.LANE_X || 420, 420);
       if (ball.inLane) {
-        if (ball.y > g.GATE_PIVOT_Y && ball.x - g.BALL_R < g.LANE_X + 3) {
-          ball.x = g.LANE_X + 3 + g.BALL_R;
+        if (ball.y > g.GATE_PIVOT_Y && ball.x - g.BALL_R < effLaneX + 3) {
+          ball.x = effLaneX + 3 + g.BALL_R;
           ball.vx = Math.abs(ball.vx) * 0.5;
         }
         if (ball.y > g.PF_H - 96 && ball.vy > 0) {
@@ -808,7 +810,7 @@ export function createPhysicsEngine({
           ball.vy = 0;
           ball.vx = 0;
         }
-        if (ball.y < g.GATE_PIVOT_Y && ball.x < g.LANE_X - 2) {
+        if (ball.y < g.GATE_PIVOT_Y && ball.x < effLaneX - 2) {
           ball.inLane = false;
           ball.vx = Math.min(ball.vx, -2.35);
           gateOpen = 1;
@@ -823,7 +825,7 @@ export function createPhysicsEngine({
         }
       }
 
-      const gateLimitX = g.LANE_X - 4 - g.BALL_R;
+      const gateLimitX = effLaneX - 4 - g.BALL_R;
       if (!ball.inLane && ball.y < g.GATE_PIVOT_Y + 8 && ball.x > gateLimitX) {
         ball.x = gateLimitX;
         if (ball.vx > -0.2) {

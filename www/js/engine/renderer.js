@@ -746,18 +746,22 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   function buildStaticCache() {
     if (!table) return;
     const g = table.geometry;
-    staticCanvas.width = g.PF_W * STATIC_SCALE;
+    const FRAME_W = Math.max(g.PF_W, 468);
+    const effLaneX = Math.max(g.LANE_X || 420, 420);
+    staticCanvas.width = FRAME_W * STATIC_SCALE;
     staticCanvas.height = (g.PF_H + STATIC_TOP_PAD) * STATIC_SCALE;
     sctx.setTransform(STATIC_SCALE, 0, 0, STATIC_SCALE, 0, STATIC_TOP_PAD * STATIC_SCALE);
-    sctx.clearRect(0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
+    sctx.clearRect(0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
     sctx.save();
     sctx.beginPath();
+    // Stop top-arch paint clip strictly at the shooter divider wall so zero artwork leaks into the corridor
+    const clipRightX = effLaneX;
+    const archStopAngle = -Math.acos(Math.min(1, (clipRightX - 234) / 212));
     sctx.moveTo(24, g.PF_H);
     sctx.lineTo(24, 212);
-    sctx.arc(234, 212, 212, Math.PI, 0, false);
-    sctx.lineTo(404, 212);
-    sctx.lineTo(404, g.PF_H);
+    sctx.arc(234, 212, 212, Math.PI, archStopAngle, false);
+    sctx.lineTo(clipRightX, g.PF_H);
     sctx.closePath();
     sctx.clip();
 
@@ -830,9 +834,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.restore();
 
     sctx.fillStyle = '#5c3114';
-    sctx.fillRect(g.LANE_X - 3, g.GATE_PIVOT_Y, 6, g.PF_H - g.GATE_PIVOT_Y);
+    sctx.fillRect(effLaneX - 3, g.GATE_PIVOT_Y, 6, g.PF_H - g.GATE_PIVOT_Y);
     sctx.fillStyle = '#e3b859';
-    sctx.fillRect(g.LANE_X - 1, g.GATE_PIVOT_Y, 2, g.PF_H - g.GATE_PIVOT_Y);
+    sctx.fillRect(effLaneX - 1, g.GATE_PIVOT_Y, 2, g.PF_H - g.GATE_PIVOT_Y);
 
     // Holes (1-25 Bingo Holes, BALL RETURN, or OUTHOLE)
     for (const h of physics.holes) {
@@ -948,19 +952,20 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   function getCanvasTransform() {
     const g = table ? table.geometry : { PF_W: 460, PF_H: 760 };
     const totalH = g.PF_H + STATIC_TOP_PAD;
-    const baseScale = Math.min(canvas.width / g.PF_W, canvas.height / totalH);
+    const frameW = Math.max(g.PF_W || 460, 468);
+    const baseScale = Math.min(canvas.width / frameW, canvas.height / totalH);
     const zMode = window.__editorZoomMode || 'off';
     if (zMode !== 'off') {
       const zoomFactor = 1.30;
       const scale = baseScale * zoomFactor;
-      const focusX = 230;
+      const focusX = 234;
       const focusY = zMode === 'bottom' ? 620 : (zMode === 'mid' ? 380 : 195);
       const offsetX = canvas.width / 2 - focusX * scale;
       const offsetY = canvas.height / 2 - focusY * scale;
       return { scale, offsetX, offsetY };
     }
     const scale = baseScale;
-    const offsetX = (canvas.width - g.PF_W * scale) / 2;
+    const offsetX = (canvas.width - frameW * scale) / 2;
     const offsetY = (canvas.height - totalH * scale) / 2 + STATIC_TOP_PAD * scale;
     return { scale, offsetX, offsetY };
   }
@@ -1039,7 +1044,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const topExtra = offsetY / scale;
     const bottomExtra = (canvas.height - (offsetY + g.PF_H * scale)) / scale;
     const leftExtra = offsetX / scale;
-    const rightExtra = (canvas.width - (offsetX + g.PF_W * scale)) / scale;
+    const rightExtra = (canvas.width - (offsetX + Math.max(g.PF_W, 468) * scale)) / scale;
 
     ctx.save();
     ctx.setTransform(scale, 0, 0, scale, offsetX + nudgeShakeX * scale, offsetY + nudgeShakeY * scale);
@@ -1085,12 +1090,14 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.stroke();
 
       ctx.fillStyle = '#5c3114';
-      ctx.fillRect(g.LANE_X - 3, g.PF_H - 2, 6, fullBot - g.PF_H + 4);
+      const extLaneX = Math.max(g.LANE_X || 420, 420);
+      ctx.fillRect(extLaneX - 3, g.PF_H - 2, 6, fullBot - g.PF_H + 4);
       ctx.fillStyle = '#e3b859';
-      ctx.fillRect(g.LANE_X - 1, g.PF_H - 2, 2, fullBot - g.PF_H + 4);
+      ctx.fillRect(extLaneX - 1, g.PF_H - 2, 2, fullBot - g.PF_H + 4);
     }
 
-    ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, g.PF_W, g.PF_H + STATIC_TOP_PAD);
+    const FRAME_W = Math.max(g.PF_W, 468);
+    ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
     // Authentic Frame-Mounted Sideways Rubber Donut Bumper Screwed Flush Into Wood Arch
     ctx.save();
@@ -1582,7 +1589,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const wireFlexX = -gateOpen * 4.5 + gateSpringAnim * 2.5;
 
     // 1. Built-in chrome spring-guide connector joining the shooter corridor wall up to the gate housing
-    const wallTopX = g.LANE_X;
+    const wallTopX = Math.max(g.LANE_X || 420, 420);
     const wallTopY = g.GATE_PIVOT_Y;
     const gateJoinX = 397;
     const gateJoinY = 114;
@@ -1593,7 +1600,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(wallTopX + 1.5, wallTopY + 1.5);
-    ctx.quadraticCurveTo(408 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX + 1.5, gateJoinY + 1.5);
+    ctx.quadraticCurveTo(wallTopX - 4 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX + 1.5, gateJoinY + 1.5);
     ctx.stroke();
 
     // Brushed steel guide rail connecting corridor wall to gate
@@ -1601,14 +1608,14 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.lineWidth = 4.4;
     ctx.beginPath();
     ctx.moveTo(wallTopX, wallTopY);
-    ctx.quadraticCurveTo(407 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
+    ctx.quadraticCurveTo(wallTopX - 5 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
     ctx.stroke();
 
     ctx.strokeStyle = '#e8eef3';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(wallTopX, wallTopY);
-    ctx.quadraticCurveTo(407 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
+    ctx.quadraticCurveTo(wallTopX - 5 + wireFlexX, (wallTopY + gateJoinY) * 0.5, gateJoinX, gateJoinY);
     ctx.stroke();
 
     // Brass mounting collar / bumper post seated cleanly on top of the shooter corridor wall
@@ -1753,6 +1760,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     // Settled Balls (Bingo tables)
     for (const sb of physics.settledBalls) {
+      // Disabled per user request to save per-frame computation (kept commented for future use)
+      /*
       if (!state.tilted && state.lastLitNumber === sb.num) {
         const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
         ctx.save();
@@ -1768,6 +1777,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ctx.stroke();
         ctx.restore();
       }
+      */
       drawSteelBall(sb.x, sb.y, g.BALL_R * 0.92);
     }
 
@@ -1785,21 +1795,25 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // Calibrated Skill-Shot Plunger
+    const effLaneX = Math.max(g.LANE_X || 420, 420);
+    const laneCenter = (effLaneX + 3 + 446) / 2;
     const rodTopY = g.PF_H - 84 + plungerPull * 46;
     ctx.save();
     const gaugeTop = g.PF_H - 84;
     const gaugeBot = g.PF_H - 38;
+    // Compact calibration ticks tucked right against the divider wall
     for (let i = 0; i <= 10; i++) {
       const ty = gaugeTop + (i / 10) * (gaugeBot - gaugeTop);
       const isMajor = i % 2 === 0;
-      ctx.strokeStyle = isMajor ? 'rgba(255, 224, 130, 0.9)' : 'rgba(255, 224, 130, 0.45)';
-      ctx.lineWidth = isMajor ? 1.5 : 1;
+      ctx.strokeStyle = isMajor ? 'rgba(255, 224, 130, 0.85)' : 'rgba(255, 224, 130, 0.4)';
+      ctx.lineWidth = isMajor ? 1.2 : 0.8;
       ctx.beginPath();
-      ctx.moveTo(g.LANE_X + 3, ty);
-      ctx.lineTo(g.LANE_X + (isMajor ? 9 : 6.5), ty);
+      ctx.moveTo(effLaneX + 3, ty);
+      ctx.lineTo(effLaneX + (isMajor ? 6.5 : 5.0), ty);
       ctx.stroke();
     }
 
+    // Thin % pull progress bar hugging the divider wall right beside the spring
     if (plungerPull > 0.01) {
       const fillH = plungerPull * (gaugeBot - gaugeTop);
       const barGrad = ctx.createLinearGradient(0, gaugeTop, 0, gaugeBot);
@@ -1807,11 +1821,12 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       barGrad.addColorStop(0.55, '#ffcf54');
       barGrad.addColorStop(1, '#ff3b2f');
       ctx.fillStyle = barGrad;
-      ctx.fillRect(g.LANE_X + 3, gaugeTop, 4, fillH);
+      ctx.fillRect(effLaneX + 3.2, gaugeTop, 2.2, fillH);
     }
 
+    // Coiled compression spring fitted cleanly inside the snug corridor
     ctx.strokeStyle = '#9aa6b2';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.5;
     const springTop = rodTopY + 10;
     const springBot = g.PF_H - 42;
     const coils = 7;
@@ -1819,25 +1834,25 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.beginPath();
       for (let i = 0; i <= coils; i++) {
         const sy = springTop + (i / coils) * (springBot - springTop);
-        const sx = g.LANE_CENTER + (i % 2 === 0 ? -5.5 : 5.5);
-        if (i === 0) ctx.moveTo(g.LANE_CENTER, sy);
+        const sx = laneCenter + (i % 2 === 0 ? -4.2 : 4.2);
+        if (i === 0) ctx.moveTo(laneCenter, sy);
         else ctx.lineTo(sx, sy);
       }
       ctx.stroke();
     }
 
     ctx.fillStyle = '#d4dce3';
-    ctx.fillRect(g.LANE_CENTER - 3, rodTopY + 8, 6, g.PF_H - rodTopY);
+    ctx.fillRect(laneCenter - 2.5, rodTopY + 8, 5, g.PF_H - rodTopY);
     ctx.fillStyle = '#242220';
     ctx.beginPath();
-    ctx.roundRect(g.LANE_CENTER - 7, rodTopY, 14, 10, 3);
+    ctx.roundRect(laneCenter - 6, rodTopY, 12, 10, 3);
     ctx.fill();
     ctx.fillStyle = '#4a240e';
     ctx.beginPath();
-    ctx.roundRect(g.LANE_CENTER - 13, g.PF_H - 42, 26, 44, 4);
+    ctx.roundRect(laneCenter - 10, g.PF_H - 42, 20, 44, 4);
     ctx.fill();
     ctx.strokeStyle = '#e3b859';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
     if (plungerPull > 0.01) {
@@ -1846,14 +1861,14 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.strokeStyle = '#ffcf54';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(g.LANE_X - 36, rodTopY - 12, 34, 18, 4);
+      ctx.roundRect(effLaneX - 36, rodTopY - 12, 33, 18, 4);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#fff0b3';
       ctx.font = 'bold 10px Share Tech Mono, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${pct}%`, g.LANE_X - 19, rodTopY - 3);
+      ctx.fillText(`${pct}%`, effLaneX - 19.5, rodTopY - 3);
     }
     ctx.restore();
 
