@@ -19,6 +19,72 @@ function pointInTriangle(px, py, ax, ay, bx, by, cx, cy) {
 
 const MAX_DROP_TARGETS = 8;
 
+const VECTOR_BG_PRESETS = {
+  goldVault: {
+    name: 'GOLD VAULT',
+    glassBg: 'linear-gradient(180deg, #0b2b1d 0%, #165438 45%, #0f3825 80%, #061a11 100%)',
+    marqueeBg: 'linear-gradient(180deg, #d99b18 0%, #996408 55%, #543403 100%)',
+    bgGradient: [[0, '#0f3624'], [0.45, '#1b5c3e'], [0.85, '#133b2a'], [1, '#091f16']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 445, r: 340, rays: 24, colorA: 'rgba(255,224,110,0.12)', colorB: 'rgba(0,0,0,0.08)' },
+      { type: 'radial', cx: 148, cy: 105, r: 95, stops: [[0, 'rgba(255,210,70,0.45)'], [1, 'rgba(0,0,0,0)']] },
+      { type: 'arc', cx: 214, cy: 230, r: 122, start: -2.4, end: -0.7, stroke: 'rgba(255,218,112,0.35)', lineWidth: 18 },
+      { type: 'vaultDial', x: 214, y: 445, r: 66 },
+      { type: 'goldStack', x: 84, y: 482, rot: -0.18 },
+      { type: 'goldStack', x: 344, y: 482, rot: 0.18 },
+      { type: 'chevrons', x: 86, y: 295, rot: -0.22, count: 5, step: 15, fill: '#ffbe3b' },
+      { type: 'chevrons', x: 342, y: 295, rot: 0.22, count: 5, step: 15, fill: '#ffbe3b' },
+      { type: 'stars', fill: '#ffe57f', pts: [[92, 92, 6], [336, 92, 6], [214, 58, 7], [68, 370, 5], [360, 370, 5]] },
+      { type: 'text', x: 214, y: 342, text: 'GOLD VAULT', size: 15, fill: '#ffe57f', stroke: '#0a2417' }
+    ]
+  },
+  redRocket: {
+    name: 'RED ROCKET',
+    glassBg: 'linear-gradient(180deg, #2b0912 0%, #781322 48%, #102542 84%, #081224 100%)',
+    marqueeBg: 'linear-gradient(180deg, #d93829 0%, #991810 55%, #590a06 100%)',
+    bgGradient: [[0, '#c73232'], [0.48, '#a82228'], [0.85, '#19355c'], [1, '#0e1d36']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 480, r: 360, rays: 20, colorA: 'rgba(255,240,190,0.14)', colorB: 'rgba(15,28,58,0.12)' },
+      { type: 'circle', x: 214, y: 475, r: 84, fill: 'rgba(18,38,72,0.55)', stroke: '#ffe588', lineWidth: 2.5 },
+      { type: 'planet', x: 96, y: 186, r: 16, rot: -0.35, colorA: '#ffd166', colorB: '#e76f51', ringColor: '#fff3b0' },
+      { type: 'rocket', x: 214, y: 448, rot: 0, scale: 1.55, bodyColor: '#f4f1de', finColor: '#e63946', windowColor: '#48d6f0' },
+      { type: 'stars', fill: '#ffffff', pts: [[74, 88, 6], [140, 58, 5], [288, 58, 5], [354, 88, 6], [64, 340, 6], [364, 340, 6], [108, 536, 5], [320, 536, 5]] },
+      { type: 'text', x: 214, y: 356, text: 'BLAST OFF', size: 14, fill: '#fff3b0', stroke: '#4a0c12' }
+    ]
+  },
+  blueRocket: {
+    name: 'BLUE ROCKET',
+    glassBg: 'linear-gradient(180deg, #0b1e3d 0%, #16407a 46%, #8f1d2c 84%, #3d0912 100%)',
+    marqueeBg: 'linear-gradient(180deg, #1d5fa8 0%, #0f3666 55%, #071c38 100%)',
+    bgGradient: [[0, '#102b54'], [0.55, '#19457d'], [0.88, '#9e232e'], [1, '#5c1018']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 260, r: 340, rays: 22, colorA: 'rgba(110,230,255,0.12)', colorB: 'rgba(0,0,0,0.08)' },
+      { type: 'radial', cx: 214, cy: 230, r: 110, stops: [[0, 'rgba(72,214,240,0.34)'], [1, 'rgba(0,0,0,0)']] },
+      { type: 'planet', x: 328, y: 176, r: 15, rot: 0.32, colorA: '#6ef3ff', colorB: '#1d6f8a', ringColor: '#ffe588' },
+      { type: 'rocket', x: 214, y: 454, rot: 0, scale: 1.5, bodyColor: '#eef6fc', finColor: '#ffcf54', windowColor: '#e63946' },
+      { type: 'arrow', x: 96, y: 382, rot: -0.45, scale: 1.1, fill: '#ffe588', stroke: '#0c1c36' },
+      { type: 'arrow', x: 332, y: 382, rot: 0.45, scale: 1.1, fill: '#ffe588', stroke: '#0c1c36' },
+      { type: 'stars', fill: '#fff3b0', pts: [[82, 92, 6], [214, 52, 7], [346, 92, 6], [70, 290, 5], [358, 290, 5]] }
+    ]
+  },
+  neonCyber: {
+    name: 'NEON CYBER',
+    glassBg: 'linear-gradient(180deg, #120426 0%, #3a0b5e 48%, #7a145c 82%, #14041f 100%)',
+    marqueeBg: 'linear-gradient(180deg, #d9269d 0%, #7a0f66 55%, #380536 100%)',
+    bgGradient: [[0, '#0d041f'], [0.48, '#280a4a'], [0.82, '#5c1054'], [1, '#1a0624']],
+    shapes: [
+      { type: 'radial', cx: 214, cy: 250, r: 130, stops: [[0, 'rgba(255,70,210,0.38)'], [1, 'rgba(0,0,0,0)']] },
+      { type: 'circle', x: 214, y: 465, r: 78, fill: 'rgba(18,6,42,0.7)', stroke: '#38e8ff', lineWidth: 3 },
+      { type: 'circle', x: 214, y: 465, r: 54, stroke: '#ff47c2', lineWidth: 2.2 },
+      { type: 'arc', cx: 214, cy: 245, r: 118, start: -2.5, end: -0.64, stroke: '#38e8ff', lineWidth: 5 },
+      { type: 'chevrons', x: 100, y: 390, rot: -0.35, count: 4, step: 14, fill: '#38e8ff' },
+      { type: 'chevrons', x: 328, y: 390, rot: 0.35, count: 4, step: 14, fill: '#ff47c2' },
+      { type: 'stars', fill: '#7df9ff', pts: [[76, 86, 6], [160, 54, 5], [268, 54, 5], [352, 86, 6], [214, 465, 16]] },
+      { type: 'text', x: 214, y: 358, text: 'HYPERDRIVE', size: 15, fill: '#7df9ff', stroke: '#240538' }
+    ]
+  }
+};
+
 const PRESET_THEMES = [
   { id: 'default', name: 'DEFAULT', customTheme: null, hideBgArt: false },
   { id: 'clean', name: 'CLEAN', customTheme: null, hideBgArt: true },
@@ -245,7 +311,9 @@ export function createTableEditor({
     return JSON.stringify({
       geometry: t.geometry,
       hideBgArt: Boolean(t.hideBgArt),
-      customTheme: t.customTheme || null
+      customTheme: t.customTheme || null,
+      vectorBg: t.vectorBg || null,
+      svgBg: t.svgBg || null
     });
   }
 
@@ -275,6 +343,8 @@ export function createTableEditor({
       t.geometry = snap.geometry;
       t.hideBgArt = Boolean(snap.hideBgArt);
       t.customTheme = snap.customTheme || null;
+      t.vectorBg = snap.vectorBg || null;
+      t.svgBg = snap.svgBg || null;
       selected = null;
       dragging = null;
       wallStart = null;
@@ -451,8 +521,8 @@ export function createTableEditor({
   function applyThemeToBackglass(t) {
     if (!t) return;
     const root = document.documentElement.style;
-    const glassBg = t.customTheme?.glassBg || t.theme?.glassBg;
-    const marqueeBg = t.customTheme?.marqueeBg || t.theme?.marqueeBg;
+    const glassBg = t.vectorBg?.glassBg || t.customTheme?.glassBg || t.theme?.glassBg;
+    const marqueeBg = t.vectorBg?.marqueeBg || t.customTheme?.marqueeBg || t.theme?.marqueeBg;
     if (glassBg) root.setProperty('--glass-bg', glassBg);
     if (marqueeBg) root.setProperty('--marquee-bg', marqueeBg);
   }
@@ -2339,6 +2409,8 @@ export function createTableEditor({
       if (idx >= 0) {
         targetList[idx].geometry = row.geometry;
         targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);
+        targetList[idx].vectorBg = row.geometry._vectorBg || null;
+        targetList[idx].svgBg = row.geometry._svgBg || null;
         if (row.geometry._customTheme) {
           targetList[idx].customTheme = row.geometry._customTheme;
           targetList[idx].theme = {
@@ -2358,6 +2430,8 @@ export function createTableEditor({
         clone.description = row.description || `Custom mod based on ${base.name}.`;
         clone.geometry = row.geometry;
         clone.hideBgArt = Boolean(row.geometry._hideBgArt);
+        clone.vectorBg = row.geometry._vectorBg || null;
+        clone.svgBg = row.geometry._svgBg || null;
         if (row.geometry._customTheme) {
           clone.customTheme = row.geometry._customTheme;
           clone.theme = {
@@ -2601,6 +2675,8 @@ export function createTableEditor({
     const geomPayload = JSON.parse(JSON.stringify(t.geometry));
     geomPayload._hideBgArt = Boolean(t.hideBgArt);
     geomPayload._customTheme = t.customTheme || null;
+    geomPayload._vectorBg = t.vectorBg || null;
+    geomPayload._svgBg = t.svgBg || null;
     geomPayload._savedCredits = typeof state?.credits === 'number' ? state.credits : 15;
     const baseTableId = t._baseTableId || t.id;
 
@@ -2907,6 +2983,88 @@ export function createTableEditor({
   document.getElementById('btnApplyPastedJson')?.addEventListener('click', () => {
     const box = document.getElementById('shareJsonBox');
     if (box && box.value.trim()) importTablesFromJsonText(box.value.trim());
+  });
+
+  // 🖼️ BG JSON / SVG Modal Wiring
+  const bgJsonModal = document.getElementById('bgJsonModal');
+  const bgJsonTextarea = document.getElementById('bgJsonTextarea');
+  const closeBgJsonModal = () => {
+    if (!bgJsonModal) return;
+    bgJsonModal.classList.add('hidden');
+    bgJsonModal.classList.remove('flex');
+  };
+  document.getElementById('edBgJsonBtn')?.addEventListener('click', () => {
+    const t = resolveTable();
+    if (!bgJsonModal || !t) return;
+    if (bgJsonTextarea) {
+      if (t.svgBg) bgJsonTextarea.value = t.svgBg;
+      else if (t.vectorBg) bgJsonTextarea.value = JSON.stringify(t.vectorBg, null, 2);
+      else bgJsonTextarea.value = JSON.stringify(VECTOR_BG_PRESETS.goldVault, null, 2);
+    }
+    bgJsonModal.classList.remove('hidden');
+    bgJsonModal.classList.add('flex');
+  });
+  document.getElementById('closeBgJsonBtn')?.addEventListener('click', closeBgJsonModal);
+  document.querySelectorAll('.bg-json-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.bgpreset;
+      const preset = VECTOR_BG_PRESETS[key];
+      if (preset && bgJsonTextarea) {
+        bgJsonTextarea.value = JSON.stringify(preset, null, 2);
+        audio.playRelayClick(1.15);
+      }
+    });
+  });
+  document.getElementById('btnCopyBgJson')?.addEventListener('click', async () => {
+    const txt = bgJsonTextarea?.value || '';
+    if (!txt) return;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(txt);
+      else { bgJsonTextarea.select(); document.execCommand('copy'); }
+      backglass.setStatus('📋 COPIED BACKGROUND JSON/SVG TO CLIPBOARD!');
+    } catch (_) {
+      bgJsonTextarea?.select();
+      document.execCommand('copy');
+    }
+  });
+  document.getElementById('btnClearBgJson')?.addEventListener('click', () => {
+    const t = resolveTable();
+    if (!t) return;
+    pushUndo();
+    t.vectorBg = null;
+    t.svgBg = null;
+    syncLiveTable();
+    closeBgJsonModal();
+    backglass.setStatus('↺ CLEARED CUSTOM JSON/SVG BACKGROUND (RESTORED DEFAULT ART).');
+  });
+  document.getElementById('btnApplyBgJson')?.addEventListener('click', () => {
+    const t = resolveTable();
+    const raw = (bgJsonTextarea?.value || '').trim();
+    if (!t || !raw) return;
+    try {
+      pushUndo();
+      if (raw.startsWith('<svg')) {
+        t.svgBg = raw;
+        t.vectorBg = null;
+        t.hideBgArt = false;
+        syncLiveTable();
+        closeBgJsonModal();
+        audio.playWinChime();
+        backglass.setStatus('🖼️ APPLIED CUSTOM SVG BACKGROUND — CLICK 💾 SAVE TO STORE IN SQLITE!');
+      } else {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') throw new Error('JSON must be an object');
+        t.vectorBg = parsed;
+        t.svgBg = null;
+        t.hideBgArt = false;
+        syncLiveTable();
+        closeBgJsonModal();
+        audio.playWinChime();
+        backglass.setStatus(`🖼️ APPLIED JSON BACKGROUND "${parsed.name || 'CUSTOM'}" — CLICK 💾 SAVE TO STORE IN SQLITE!`);
+      }
+    } catch (err) {
+      backglass.setStatus(`BG JSON ERROR: ${err.message}`);
+    }
   });
 
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));

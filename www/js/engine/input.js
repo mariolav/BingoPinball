@@ -158,6 +158,22 @@ export function bindInputs({
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointerleave', () => {
+    if (canvasFlipSide) {
+      physics.setFlipper(canvasFlipSide, false);
+      canvasFlipSide = null;
+    }
+  });
+  const releaseAllFlippers = () => {
+    physics.setFlipper('left', false);
+    physics.setFlipper('right', false);
+    canvasFlipSide = null;
+  };
+  window.addEventListener('blur', releaseAllFlippers);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseAllFlippers();
+  });
 
   // Dedicated On-Screen Flipper Buttons (Multi-touch safe)
   const bindFlipperBtn = (id, side) => {

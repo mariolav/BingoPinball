@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.6.0" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.6.1" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -110,7 +110,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.6.0
+              v3.6.1
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -378,7 +378,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.6.0) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.6.1) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -456,6 +456,10 @@
             <button type="button" id="edGenThemeBtn" title="Generate a fresh matching Playfield & Backglass theme (saved to SQLite)"
               class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-fuchsia-400 to-purple-600 text-white border border-fuchsia-200 hover:brightness-110">
               🎲 GEN BG
+            </button>
+            <button type="button" id="edBgJsonBtn" title="Import/Edit Vector Playfield Background as JSON or SVG (with Presets)"
+              class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-fuchsia-200 border border-fuchsia-400/60 hover:brightness-110">
+              🖼️ BG JSON
             </button>
             <button type="button" id="edCycleThemeBtn" title="Cycle Playfield + Matching Backglass Presets"
               class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-purple-200 border border-purple-400/60 hover:brightness-110">
@@ -760,6 +764,36 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.6.0"></script>
+  <!-- MODAL: JSON / SVG VECTOR BACKGROUND ART IMPORTER -->
+  <div id="bgJsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-xl rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-fuchsia-400 p-5 shadow-2xl text-amber-50">
+      <div class="flex items-center justify-between border-b border-fuchsia-500/40 pb-2.5 mb-3">
+        <h2 class="font-oswald text-lg tracking-wider text-fuchsia-300">🖼️ VECTOR BACKGROUND ART (JSON OR SVG)</h2>
+        <button type="button" id="closeBgJsonBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-fuchsia-200 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs text-stone-300 mb-2">
+        Pick a built-in JSON art preset below, edit the JSON shapes, or paste an <strong>&lt;svg&gt;...&lt;/svg&gt;</strong> exported from Inkscape / Figma / Boxy SVG!
+      </p>
+      <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+        <span class="font-oswald text-[10px] text-amber-300 tracking-wider mr-1">PRESETS:</span>
+        <button type="button" data-bgpreset="goldVault" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-emerald-800 hover:bg-emerald-700 text-amber-200 border border-amber-300/60">💰 GOLD VAULT</button>
+        <button type="button" data-bgpreset="redRocket" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-red-800 hover:bg-red-700 text-amber-100 border border-amber-300/60">🚀 RED ROCKET</button>
+        <button type="button" data-bgpreset="blueRocket" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-blue-900 hover:bg-blue-800 text-sky-100 border border-sky-300/60">🛸 BLUE ROCKET</button>
+        <button type="button" data-bgpreset="neonCyber" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-purple-900 hover:bg-purple-800 text-fuchsia-200 border border-fuchsia-300/60">⚡ NEON CYBER</button>
+      </div>
+      <textarea id="bgJsonTextarea" rows="10" spellcheck="false"
+        placeholder='Paste JSON { "bgGradient": [...], "shapes": [...] } or raw <svg>...</svg> here...'
+        class="w-full p-2.5 rounded-lg bg-black/80 border border-fuchsia-500/50 text-amber-100 font-mono-retro text-[11px] focus:outline-none focus:border-fuchsia-300 select-text"></textarea>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnCopyBgJson" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-cyan-200 font-oswald font-bold text-xs border border-cyan-400/50">📋 COPY</button>
+          <button type="button" id="btnClearBgJson" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-rose-300 font-oswald font-bold text-xs border border-rose-400/50">↺ CLEAR CUSTOM BG</button>
+        </div>
+        <button type="button" id="btnApplyBgJson" class="retro-btn px-4 py-1.5 text-xs bg-gradient-to-b from-fuchsia-300 to-purple-500 text-stone-950 border border-fuchsia-100">✓ APPLY TO TABLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=3.6.1"></script>
 </body>
 </html>

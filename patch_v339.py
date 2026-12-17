@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
 """
-v3.6.0 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.6.1 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
-Adds a brand-new modern-vector Pinball table inspired by classic 1980s space
-ramp machines, keeping the existing cabinet frame intact:
-  1. New table: GALACTIC RAMP (www/tables/galactic-ramp-1982/config.js)
-     registered in www/tables/registry.js.
-  2. True 2-layer Elevated Wireform Ramp physics (physics.js) & 3D-layered
-     chrome twin-rail + cross-rung rendering (renderer.js) where the ball
-     rides OVER the playfield and drops cleanly onto the right inlane/flipper.
-  3. 3rd Upper-Left Mini-Flipper (controlled by Left Flipper key/button).
-  4. Glowing Center Galactic Bonus Wheel (1K-10K segments + 2X/3X/5X rings),
-     ringed Saturn, retro Space Rocket, nebula Pop Bumpers & Star Orbit.
-  5. Subtler recessed screw on the upper-left side-profile rubber donut.
-  6. Bumps version badge and cache-busters in www/index.html to v3.6.0.
+Applies cleanly on top of v3.6.0:
+  1. Fixes stuck Left/Right flippers in js/engine/input.js by releasing
+     flippers on window pointerup, canvas pointerleave, and window blur.
+  2. Adds a declarative JSON Vector Art Renderer + raw <svg> renderer to
+     js/engine/renderer.js so rich playfield backgrounds can be defined in
+     plain JSON (or pasted as SVG from Inkscape/Figma/Boxy SVG) without code.
+  3. Adds a 🖼️ BG JSON button & modal inside 🛠️ EDIT with 4 ready-to-use JSON
+     presets (GOLD VAULT, RED ROCKET, BLUE ROCKET, NEON CYBER), live edit,
+     Copy JSON, Clear, Undo support, and persistent SQLite storage.
+  4. Bumps version badge and asset cache-busters in www/index.html to v3.6.1.
 
 Usage:
-  python3 patch_v360.py
+  python3 patch_v361.py
 """
 
 import re
@@ -43,890 +41,577 @@ def write_text(rel_path: str, content: str) -> None:
     print(f"  [OK] {p}")
 
 
-# =============================================================================
-# 1. NEW TABLE CONFIG: GALACTIC RAMP (1982)
-# =============================================================================
-TABLE_GALACTIC_RAMP = r"""
-export default {
-  id: 'galactic-ramp-1982',
-  name: 'GALACTIC RAMP',
-  manufacturer: 'SPACE ARCADE 1982',
-  mode: 'pinball',
-  artStyle: 'galacticRamp',
-  description: 'Modern-vector Space Pinball with an Elevated Wireform Ramp, 3rd Upper Mini-Flipper, Glowing Center Bonus Wheel, Nebula Pop Bumpers, Spinner & Kickback!',
-
-  theme: {
-    glassBg: 'linear-gradient(180deg, #0b1622 0%, #162b3d 42%, #1d2238 78%, #0a0d17 100%)',
-    marqueeBg: 'linear-gradient(180deg, #c73232 0%, #8a1924 55%, #4a0c14 100%)'
-  },
-
-  assets: {
-    backglassImage: null,
-    playfieldImage: null
-  },
-
-  payouts: { 3: 0, 4: 0, 5: 0 },
-  oddsSteps: [1],
-
-  features: {
-    pinball: true,
-    flippers: true,
-    magicLines: false,
-    magicSquares: false,
-    ballsPerGame: 5,
-    extraBallsMax: 0
-  },
-
-  geometry: {
-    PF_W: 460,
-    PF_H: 760,
-    LANE_X: 412,
-    LANE_CENTER: 434,
-    GATE_PIVOT_Y: 158,
-    BALL_R: 9.0,
-    HOLE_R: 12.8,
-
-    holeRows: [],
-
-    // Center OUTHOLE below flippers
-    returnHole: { x: 214, y: 696, r: 15.0, isOuthole: true },
-
-    starTargets: [],
-
-    // Elevated Chrome Wireform Ramp (rides OVER the playfield & drops onto right inlane!)
-    wireRamps: [
-      {
-        id: 'galaxy_ramp',
-        label: 'WARP RAMP',
-        entryX: 112,
-        entryY: 316,
-        entryR: 22,
-        minEntryVy: -3.6,
-        points: 2500,
-        exitVx: -0.35,
-        exitVy: 3.4,
-        // Control points from ramp mouth -> upper-left loop -> sweeping diagonal across wheel -> right inlane
-        path: [
-          { x: 112, y: 316 },
-          { x: 126, y: 244 },
-          { x: 96,  y: 162 },
-          { x: 54,  y: 126 },
-          { x: 74,  y: 78  },
-          { x: 142, y: 74  },
-          { x: 164, y: 126 },
-          { x: 120, y: 186 },
-          { x: 114, y: 272 },
-          { x: 172, y: 374 },
-          { x: 266, y: 454 },
-          { x: 356, y: 492 }
-        ]
-      }
-    ],
-
-    // Top A-B-C Rollover Lanes
-    rolloverLanes: [
-      { id: 'A', label: 'A', x: 188, y: 112, r: 12.5 },
-      { id: 'B', label: 'B', x: 234, y: 108, r: 12.5 },
-      { id: 'C', label: 'C', x: 280, y: 114, r: 12.5 }
-    ],
-
-    // Left Orbit Whirring Spinner
-    spinner: {
-      x: 56,
-      y: 248,
-      w: 28,
-      points: 100
-    },
-
-    // Left & Right Outlane Rollovers (Left has 1x-per-ball Kickback Ejector)
-    outlanes: [
-      { id: 'L_OUT', x: 40, y: 546, r: 12, points: 1000, kickback: true },
-      { id: 'R_OUT', x: 388, y: 546, r: 12, points: 1000, kickback: false }
-    ],
-
-    // 3 Nebula Pop Bumpers clustered in upper-center
-    popBumpers: [
-      { id: 'pb1', x: 204, y: 196, r: 20, color: '#e63946', cap: '#fff5d6', points: 100 },
-      { id: 'pb2', x: 274, y: 198, r: 20, color: '#f4a261', cap: '#fff5d6', points: 100 },
-      { id: 'pb3', x: 238, y: 256, r: 20, color: '#2ec4b6', cap: '#e0fbfc', points: 100 }
-    ],
-
-    // Right 4-Bank Drop Targets (aimed cleanly from both main flippers & upper mini-flipper!)
-    dropTargets: [
-      { id: 0, bank: 'right', x: 342, y: 244, r: 9.8, points: 500 },
-      { id: 1, bank: 'right', x: 334, y: 274, r: 9.8, points: 500 },
-      { id: 2, bank: 'right', x: 326, y: 304, r: 9.8, points: 500 },
-      { id: 3, bank: 'right', x: 318, y: 334, r: 9.8, points: 500 }
-    ],
-
-    // Center-Upper Kickout Saucer (Warp Core)
-    saucer: {
-      x: 214,
-      y: 338,
-      r: 15.0,
-      points: 1000,
-      label: 'WARP CORE 1K',
-      ejectVx: -3.2,
-      ejectVy: 4.2
-    },
-
-    // Left & Right Triangular Slingshot Kickers
-    slingshots: [
-      {
-        side: 'left',
-        ax: 82, ay: 484,
-        bx: 122, by: 554,
-        cx: 82, cy: 542,
-        kickX: 5.0, kickY: -3.4,
-        points: 10
-      },
-      {
-        side: 'right',
-        ax: 346, ay: 484,
-        bx: 306, by: 554,
-        cx: 346, cy: 542,
-        kickX: -5.0, kickY: -3.4,
-        points: 10
-      }
-    ],
-
-    // Main Left & Right Flippers + 3rd Upper-Left Mini-Flipper!
-    flippers: [
-      {
-        side: 'left',
-        x: 126, y: 622,
-        length: 66,
-        restAngle: 0.44,
-        activeAngle: -0.52
-      },
-      {
-        side: 'right',
-        x: 302, y: 622,
-        length: 66,
-        restAngle: Math.PI - 0.44,
-        activeAngle: Math.PI + 0.52
-      },
-      {
-        side: 'left',
-        x: 42, y: 408,
-        length: 44,
-        restAngle: 0.58,
-        activeAngle: -0.42
-      }
-    ],
-
-    // Guide posts
-    posts: [
-      { x: 43, y: 148, r: 10.5, color: 'red' },
-      { x: 164, y: 92, r: 5.0, color: 'yellow' },
-      { x: 211, y: 86, r: 5.0, color: 'yellow' },
-      { x: 257, y: 86, r: 5.0, color: 'yellow' },
-      { x: 304, y: 94, r: 5.0, color: 'yellow' },
-      { x: 164, y: 138, r: 5.0, color: 'yellow' },
-      { x: 211, y: 134, r: 5.0, color: 'yellow' },
-      { x: 257, y: 134, r: 5.0, color: 'yellow' },
-      { x: 304, y: 138, r: 5.0, color: 'yellow' },
-      { x: 364, y: 184, r: 7.4, color: 'red' },
-      { x: 372, y: 410, r: 7.4, color: 'red' },
-      { x: 56, y: 478, r: 5.4, color: 'yellow' },
-      { x: 372, y: 478, r: 5.4, color: 'yellow' }
-    ],
-
-    // Playfield walls, inlanes/outlanes, A-B-C dividers, slingshot backs
-    wallSegments: [
-      { x1: 24, y1: 205, x2: 24, y2: 594 },
-      { x1: 24, y1: 594, x2: 122, y2: 668 },
-      { x1: 122, y1: 668, x2: 198, y2: 694 },
-      { x1: 404, y1: 205, x2: 404, y2: 594 },
-      { x1: 404, y1: 594, x2: 306, y2: 668 },
-      { x1: 306, y1: 668, x2: 230, y2: 694 },
-      // Inlane / Outlane chrome guides
-      { x1: 56, y1: 478, x2: 56, y2: 552 },
-      { x1: 56, y1: 552, x2: 120, y2: 610 },
-      { x1: 372, y1: 478, x2: 372, y2: 552 },
-      { x1: 372, y1: 552, x2: 308, y2: 610 },
-      // A-B-C lane dividers
-      { x1: 164, y1: 92, x2: 164, y2: 138 },
-      { x1: 211, y1: 86, x2: 211, y2: 134 },
-      { x1: 257, y1: 86, x2: 257, y2: 134 },
-      { x1: 304, y1: 94, x2: 304, y2: 138 },
-      // Slingshot passive backs
-      { x1: 82, y1: 484, x2: 82, y2: 542 },
-      { x1: 82, y1: 542, x2: 122, y2: 554 },
-      { x1: 346, y1: 484, x2: 346, y2: 542 },
-      { x1: 346, y1: 542, x2: 306, y2: 554 }
-    ],
-
-    bottomCover: {
-      enabled: true,
-      style: 'match',
-      pts: [
-        { x: 22, y: 604 },
-        { x: 122, y: 670 },
-        { x: 192, y: 712 },
-        { x: 236, y: 712 },
-        { x: 306, y: 670 },
-        { x: 406, y: 604 }
-      ],
-      curveDy: 24
-    },
-
-    apronCards: [
-      {
-        id: 'magic', x: 28, y: 698, w: 122, h: 58,
-        title: 'GALACTIC RAMP • 1982',
-        lines: ['SHOOT LEFT WARP RAMP', 'FOR +2,500 + 2K BONUS!', 'USE UPPER MINI-FLIPPER', 'TO CLEAR DROP BANK!'],
-        cta: '5 BALLS • 999,999 MAX', accent: '#c73232'
-      },
-      {
-        id: 'stars', x: 278, y: 698, w: 122, h: 58,
-        title: 'GALAXY BONUS WHEEL',
-        lines: ['CENTER WHEEL LIGHTS', '1K-10K & 2X/3X/5X!', 'LEFT OUTLANE KICKBACK', 'Z / SHIFT TO FLIP'],
-        cta: 'CLICK FOR RULES', accent: '#1d6f8a'
-      }
-    ]
-  }
-};
-"""
+BG_JSON_MODAL_HTML = r'''
+  <!-- MODAL: JSON / SVG VECTOR BACKGROUND ART IMPORTER -->
+  <div id="bgJsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-xl rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-fuchsia-400 p-5 shadow-2xl text-amber-50">
+      <div class="flex items-center justify-between border-b border-fuchsia-500/40 pb-2.5 mb-3">
+        <h2 class="font-oswald text-lg tracking-wider text-fuchsia-300">🖼️ VECTOR BACKGROUND ART (JSON OR SVG)</h2>
+        <button type="button" id="closeBgJsonBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-fuchsia-200 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs text-stone-300 mb-2">
+        Pick a built-in JSON art preset below, edit the JSON shapes, or paste an <strong>&lt;svg&gt;...&lt;/svg&gt;</strong> exported from Inkscape / Figma / Boxy SVG!
+      </p>
+      <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+        <span class="font-oswald text-[10px] text-amber-300 tracking-wider mr-1">PRESETS:</span>
+        <button type="button" data-bgpreset="goldVault" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-emerald-800 hover:bg-emerald-700 text-amber-200 border border-amber-300/60">💰 GOLD VAULT</button>
+        <button type="button" data-bgpreset="redRocket" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-red-800 hover:bg-red-700 text-amber-100 border border-amber-300/60">🚀 RED ROCKET</button>
+        <button type="button" data-bgpreset="blueRocket" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-blue-900 hover:bg-blue-800 text-sky-100 border border-sky-300/60">🛸 BLUE ROCKET</button>
+        <button type="button" data-bgpreset="neonCyber" class="bg-json-preset px-2 py-1 rounded text-[11px] font-oswald font-bold bg-purple-900 hover:bg-purple-800 text-fuchsia-200 border border-fuchsia-300/60">⚡ NEON CYBER</button>
+      </div>
+      <textarea id="bgJsonTextarea" rows="10" spellcheck="false"
+        placeholder='Paste JSON { "bgGradient": [...], "shapes": [...] } or raw <svg>...</svg> here...'
+        class="w-full p-2.5 rounded-lg bg-black/80 border border-fuchsia-500/50 text-amber-100 font-mono-retro text-[11px] focus:outline-none focus:border-fuchsia-300 select-text"></textarea>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnCopyBgJson" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-cyan-200 font-oswald font-bold text-xs border border-cyan-400/50">📋 COPY</button>
+          <button type="button" id="btnClearBgJson" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-rose-300 font-oswald font-bold text-xs border border-rose-400/50">↺ CLEAR CUSTOM BG</button>
+        </div>
+        <button type="button" id="btnApplyBgJson" class="retro-btn px-4 py-1.5 text-xs bg-gradient-to-b from-fuchsia-300 to-purple-500 text-stone-950 border border-fuchsia-100">✓ APPLY TO TABLE</button>
+      </div>
+    </div>
+  </div>
+'''
 
 
 def patch_index_html() -> None:
-    """Bump version badge and asset cache-busters to v3.6.0."""
+    """Bump version to v3.6.1, add 🖼️ BG JSON button, and inject #bgJsonModal."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.6.0", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.6.0", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.6.1", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.6.1", html)
+
+    if 'id="edBgJsonBtn"' not in html:
+        bg_btn = (
+            '            <button type="button" id="edBgJsonBtn" title="Import/Edit Vector Playfield Background as JSON or SVG (with Presets)"\n'
+            '              class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 text-fuchsia-200 border border-fuchsia-400/60 hover:brightness-110">\n'
+            '              🖼️ BG JSON\n'
+            '            </button>\n'
+        )
+        if 'id="edCycleThemeBtn"' in html:
+            html = html.replace(
+                '            <button type="button" id="edCycleThemeBtn"',
+                bg_btn + '            <button type="button" id="edCycleThemeBtn"',
+                1,
+            )
+            print("  [OK] Added 🖼️ BG JSON button to #tableEditorBar in index.html")
+        else:
+            print("  [WARN] Could not locate #edCycleThemeBtn in index.html", file=sys.stderr)
+
+    if 'id="bgJsonModal"' not in html:
+        if '<script type="module"' in html:
+            html = html.replace('<script type="module"', BG_JSON_MODAL_HTML.strip() + '\n\n  <script type="module"', 1)
+            print("  [OK] Added #bgJsonModal to index.html")
+
     write_text("index.html", html)
 
 
-def patch_registry_js() -> None:
-    """Register GALACTIC RAMP (1982) in www/tables/registry.js."""
-    rel = "tables/registry.js"
+def patch_input_js() -> None:
+    """Fix stuck flippers by releasing on window pointerup, canvas pointerleave, and window blur."""
+    rel = "js/engine/input.js"
     code = read_text(rel)
 
-    if "galactic-ramp-1982" not in code:
-        imp_line = "import galacticRamp1982 from './galactic-ramp-1982/config.js';\n"
-        code = imp_line + code
-        code = re.sub(
-            r"(export const TABLES = \[[\s\S]*?)(\n\];)",
-            r"\1,\n  galacticRamp1982\2",
-            code,
-            count=1,
+    if "window.addEventListener('blur', releaseAllFlippers)" not in code:
+        anchor = "  canvas.addEventListener('pointerup', endDrag);\n  canvas.addEventListener('pointercancel', endDrag);"
+        replacement = (
+            anchor
+            + "\n  window.addEventListener('pointerup', endDrag);\n"
+            + "  canvas.addEventListener('pointerleave', () => {\n"
+            + "    if (canvasFlipSide) {\n"
+            + "      physics.setFlipper(canvasFlipSide, false);\n"
+            + "      canvasFlipSide = null;\n"
+            + "    }\n"
+            + "  });\n"
+            + "  const releaseAllFlippers = () => {\n"
+            + "    physics.setFlipper('left', false);\n"
+            + "    physics.setFlipper('right', false);\n"
+            + "    canvasFlipSide = null;\n"
+            + "  };\n"
+            + "  window.addEventListener('blur', releaseAllFlippers);\n"
+            + "  document.addEventListener('visibilitychange', () => {\n"
+            + "    if (document.hidden) releaseAllFlippers();\n"
+            + "  });"
         )
-        print("  [OK] Registered galacticRamp1982 in tables/registry.js")
-    else:
-        print("  [OK] galacticRamp1982 already registered in tables/registry.js")
-
-    write_text(rel, code)
-
-
-def patch_physics_js() -> None:
-    """Add elevated 2nd-layer wireform ramp physics to physics.js."""
-    rel = "js/engine/physics.js"
-    code = read_text(rel)
-
-    # 1. Declare wireRamps array
-    if "const wireRamps = [];" not in code:
-        code = code.replace(
-            "const outlanes = [];",
-            "const outlanes = [];\n  const wireRamps = [];",
-            1,
-        )
-
-    # 2. Add helper to pre-sample smooth spline points for any wireRamp
-    if "function buildRampSamples" not in code:
-        ramp_helper = r"""
-  // Pre-sample smooth polyline/Catmull-Rom points along an elevated wireform ramp
-  function buildRampSamples(rawPts) {
-    if (!Array.isArray(rawPts) || rawPts.length < 2) return [];
-    const samples = [];
-    const sub = 8;
-    for (let i = 0; i < rawPts.length - 1; i++) {
-      const p0 = rawPts[Math.max(0, i - 1)];
-      const p1 = rawPts[i];
-      const p2 = rawPts[i + 1];
-      const p3 = rawPts[Math.min(rawPts.length - 1, i + 2)];
-      for (let s = 0; s < sub; s++) {
-        const t = s / sub;
-        const t2 = t * t;
-        const t3 = t2 * t;
-        const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
-        const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
-        samples.push({ x, y });
-      }
-    }
-    samples.push({ ...rawPts[rawPts.length - 1] });
-    let totalLen = 0;
-    samples[0].d = 0;
-    for (let i = 1; i < samples.length; i++) {
-      totalLen += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);
-      samples[i].d = totalLen;
-    }
-    return { samples, totalLen };
-  }
-
-  function syncWireRamps(g) {
-    wireRamps.length = 0;
-    for (const wr of (g.wireRamps || [])) {
-      const built = buildRampSamples(wr.path || []);
-      wireRamps.push({
-        ...wr,
-        samples: built.samples || [],
-        totalLen: built.totalLen || 1,
-        cooldown: 0,
-        flash: 0
-      });
-    }
-  }
-"""
-        code = code.replace(
-            "  function loadTable(nextTable) {",
-            ramp_helper + "\n  function loadTable(nextTable) {",
-            1,
-        )
-        # Call syncWireRamps in loadTable() and reloadGeometry()
-        code = code.replace(
-            "for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });",
-            "for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });\n    syncWireRamps(g);",
-        )
-        # Clear ball.onRamp on reset & spawn
-        code = code.replace(
-            "ball.stuckTimer = 0;",
-            "ball.stuckTimer = 0;\n    ball.onRamp = null;",
-        )
-        print("  [OK] Added wireRamp spline sampler & sync to physics.js")
-
-    # 3. Decay wireRamp timers & advance ball while riding elevated wireform ramp
-    if "if (ball.onRamp)" not in code:
-        ramp_update_block = r"""    for (const wr of wireRamps) {
-      wr.flash = Math.max(0, wr.flash - dt * 2.5);
-      wr.cooldown = Math.max(0, wr.cooldown - dt);
-    }
-
-    // Elevated Wireform Ramp Ride (2nd Z-layer: ball glides above playfield targets!)
-    if (ball.onRamp) {
-      const rState = ball.onRamp;
-      const wr = rState.ramp;
-      rState.dist += rState.speed * dt;
-      if (rState.dist >= wr.totalLen || wr.samples.length < 2) {
-        const lastPt = wr.samples[wr.samples.length - 1] || { x: ball.x, y: ball.y };
-        ball.x = lastPt.x;
-        ball.y = lastPt.y;
-        ball.vx = wr.exitVx ?? -0.35;
-        ball.vy = wr.exitVy ?? 3.4;
-        ball.onRamp = null;
-        wr.cooldown = 1.1;
-        audio.playPostThud(0.55);
-      } else {
-        const samps = wr.samples;
-        let idx = rState.idx || 0;
-        while (idx < samps.length - 2 && samps[idx + 1].d < rState.dist) idx++;
-        rState.idx = idx;
-        const a = samps[idx];
-        const b = samps[idx + 1];
-        const segLen = Math.max(0.001, b.d - a.d);
-        const f = Math.max(0, Math.min(1, (rState.dist - a.d) / segLen));
-        ball.x = a.x + (b.x - a.x) * f;
-        ball.y = a.y + (b.y - a.y) * f;
-        ball.vx = 0;
-        ball.vy = 0;
-      }
-      return;
-    }
-
-"""
-        code = code.replace(
-            "    const rad = (state.inclinationDeg * Math.PI) / 180;",
-            ramp_update_block + "    const rad = (state.inclinationDeg * Math.PI) / 180;",
-            1,
-        )
-        print("  [OK] Added elevated wireform ramp movement physics to physics.js")
-
-    # 4. Trigger ramp entry when ball shoots up into ramp mouth with upward velocity
-    if "for (const wr of wireRamps)" not in code.split("if (!ball.inLane)")[-1]:
-        ramp_entry_block = r"""        // Elevated Wireform Ramp Entrance (requires a solid upward shot!)
-        for (const wr of wireRamps) {
-          if (!state.tilted && wr.cooldown <= 0 && wr.samples.length >= 2) {
-            const dist = Math.hypot(ball.x - wr.entryX, ball.y - wr.entryY);
-            if (dist < (wr.entryR || 22) && ball.vy < (wr.minEntryVy ?? -3.6)) {
-              wr.flash = 1.0;
-              wr.cooldown = 1.4;
-              ball.onRamp = {
-                ramp: wr,
-                dist: 0,
-                idx: 0,
-                speed: Math.max(320, Math.min(520, Math.hypot(ball.vx, ball.vy) * 34))
-              };
-              audio.playStarSpot();
-              if (onPinballEvent) onPinballEvent({ type: 'ramp', points: wr.points || 2500, x: wr.entryX, y: wr.entryY, label: wr.label || 'RAMP' });
-              return;
-            }
-          }
-        }
-
-"""
-        anchor = "        // Left Orbit Whirring Spinner trigger"
         if anchor in code:
-            code = code.replace(anchor, ramp_entry_block + anchor, 1)
-            print("  [OK] Added wireform ramp entrance trigger to physics.js")
+            code = code.replace(anchor, replacement, 1)
+            print("  [OK] Fixed stuck flippers on window blur / pointerleave / pointerup in input.js")
         else:
-            print("  [WARN] Could not locate spinner trigger anchor for ramp entry in physics.js", file=sys.stderr)
-
-    # 5. Export wireRamps in returned API object
-    if "wireRamps," not in code:
-        code = code.replace("outlanes,", "outlanes,\n    wireRamps,", 1)
+            print("  [WARN] Could not locate canvas pointerup anchor in input.js", file=sys.stderr)
+    else:
+        print("  [OK] input.js already has stuck-flipper release guards")
 
     write_text(rel, code)
 
 
-GALACTIC_ARTWORK_FN = r'''
-  function drawGalacticRampArtwork(g) {
-    // Deep Obsidian-Space Vector Playfield (inspired by modern Space Rocket & Ramp tables)
-    const skyGrad = sctx.createLinearGradient(0, 0, 0, g.PF_H);
-    skyGrad.addColorStop(0, '#101d28');
-    skyGrad.addColorStop(0.32, '#182b3a');
-    skyGrad.addColorStop(0.68, '#1a2433');
-    skyGrad.addColorStop(1, '#111622');
-    sctx.fillStyle = skyGrad;
+VECTOR_BG_RENDERER_FN = r'''
+  // Declarative JSON Vector Background Art Renderer (draws rich layered playfield art from JSON)
+  function drawVectorBgJson(g, vbg) {
+    if (!vbg || typeof vbg !== 'object') return;
+    const bgGrad = sctx.createLinearGradient(0, 0, 0, g.PF_H);
+    const stops = Array.isArray(vbg.bgGradient) && vbg.bgGradient.length >= 2
+      ? vbg.bgGradient
+      : [[0, '#101d28'], [1, '#182b3a']];
+    for (const [pos, col] of stops) {
+      bgGrad.addColorStop(Math.max(0, Math.min(1, Number(pos) || 0)), String(col || '#111'));
+    }
+    sctx.fillStyle = bgGrad;
     sctx.fillRect(0, 0, g.PF_W, g.PF_H);
 
-    // Subtle deep-space starfield dots
-    sctx.fillStyle = 'rgba(255, 248, 220, 0.35)';
-    const stars = [
-      [54, 62], [88, 44], [148, 52], [312, 48], [362, 74], [384, 134],
-      [62, 314], [92, 358], [358, 372], [386, 444], [64, 446], [156, 412]
-    ];
-    for (const [sx, sy] of stars) {
-      sctx.beginPath();
-      sctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
-      sctx.fill();
+    for (const sh of (vbg.shapes || [])) {
+      if (!sh || !sh.type) continue;
+      sctx.save();
+      if (typeof sh.alpha === 'number') sctx.globalAlpha = sh.alpha;
+
+      if (sh.type === 'sunburst') {
+        const cx = sh.cx ?? 214, cy = sh.cy ?? 380, r = sh.r ?? 320;
+        const rays = Math.max(4, sh.rays || 18);
+        sctx.translate(cx, cy);
+        for (let i = 0; i < rays; i++) {
+          sctx.fillStyle = i % 2 === 0 ? (sh.colorA || 'rgba(255,240,180,0.14)') : (sh.colorB || 'rgba(0,0,0,0.08)');
+          sctx.beginPath();
+          sctx.moveTo(0, 0);
+          sctx.arc(0, 0, r, (i * Math.PI * 2) / rays, ((i + 1) * Math.PI * 2) / rays);
+          sctx.closePath();
+          sctx.fill();
+        }
+      } else if (sh.type === 'radial') {
+        const cx = sh.cx ?? 214, cy = sh.cy ?? 240, r = sh.r ?? 90;
+        const rg = sctx.createRadialGradient(cx, cy, sh.innerR ?? 6, cx, cy, r);
+        for (const [p, c] of (sh.stops || [[0, 'rgba(255,230,120,0.35)'], [1, 'rgba(0,0,0,0)']])) {
+          rg.addColorStop(p, c);
+        }
+        sctx.fillStyle = rg;
+        sctx.beginPath();
+        sctx.arc(cx, cy, r, 0, Math.PI * 2);
+        sctx.fill();
+      } else if (sh.type === 'circle') {
+        sctx.beginPath();
+        sctx.arc(sh.x ?? 214, sh.y ?? 300, sh.r ?? 20, 0, Math.PI * 2);
+        if (sh.fill) { sctx.fillStyle = sh.fill; sctx.fill(); }
+        if (sh.stroke) { sctx.strokeStyle = sh.stroke; sctx.lineWidth = sh.lineWidth ?? 2; sctx.stroke(); }
+      } else if (sh.type === 'ellipse') {
+        sctx.translate(sh.x ?? 214, sh.y ?? 300);
+        if (sh.rot) sctx.rotate(sh.rot);
+        sctx.beginPath();
+        sctx.ellipse(0, 0, sh.rx ?? 30, sh.ry ?? 16, 0, 0, Math.PI * 2);
+        if (sh.fill) { sctx.fillStyle = sh.fill; sctx.fill(); }
+        if (sh.stroke) { sctx.strokeStyle = sh.stroke; sctx.lineWidth = sh.lineWidth ?? 2; sctx.stroke(); }
+      } else if (sh.type === 'rect') {
+        sctx.translate(sh.x ?? 100, sh.y ?? 100);
+        if (sh.rot) sctx.rotate(sh.rot);
+        sctx.beginPath();
+        sctx.roundRect(-(sh.w ?? 40) / 2, -(sh.h ?? 20) / 2, sh.w ?? 40, sh.h ?? 20, sh.r ?? 4);
+        if (sh.fill) { sctx.fillStyle = sh.fill; sctx.fill(); }
+        if (sh.stroke) { sctx.strokeStyle = sh.stroke; sctx.lineWidth = sh.lineWidth ?? 2; sctx.stroke(); }
+      } else if (sh.type === 'polygon' && Array.isArray(sh.pts) && sh.pts.length >= 2) {
+        sctx.beginPath();
+        sctx.moveTo(sh.pts[0][0], sh.pts[0][1]);
+        for (let i = 1; i < sh.pts.length; i++) sctx.lineTo(sh.pts[i][0], sh.pts[i][1]);
+        if (sh.close !== false) sctx.closePath();
+        if (sh.fill) { sctx.fillStyle = sh.fill; sctx.fill(); }
+        if (sh.stroke) { sctx.strokeStyle = sh.stroke; sctx.lineWidth = sh.lineWidth ?? 2; sctx.stroke(); }
+      } else if (sh.type === 'arc') {
+        sctx.strokeStyle = sh.stroke || '#ffe588';
+        sctx.lineWidth = sh.lineWidth ?? 8;
+        sctx.lineCap = 'round';
+        sctx.beginPath();
+        sctx.arc(sh.cx ?? 214, sh.cy ?? 240, sh.r ?? 100, sh.start ?? -1, sh.end ?? 1, Boolean(sh.ccw));
+        sctx.stroke();
+      } else if (sh.type === 'star') {
+        drawStarOn(sctx, sh.x ?? 214, sh.y ?? 200, sh.spikes ?? 5, sh.outerR ?? 12, sh.innerR ?? 5);
+        if (sh.fill) { sctx.fillStyle = sh.fill; sctx.fill(); }
+        if (sh.stroke) { sctx.strokeStyle = sh.stroke; sctx.lineWidth = sh.lineWidth ?? 1.5; sctx.stroke(); }
+      } else if (sh.type === 'stars' && Array.isArray(sh.pts)) {
+        sctx.fillStyle = sh.fill || '#fff3b0';
+        for (const p of sh.pts) {
+          drawStarOn(sctx, p[0], p[1], 5, p[2] || 5, (p[2] || 5) * 0.44);
+          sctx.fill();
+        }
+      } else if (sh.type === 'chevrons') {
+        const count = sh.count ?? 4;
+        const step = sh.step ?? 14;
+        sctx.translate(sh.x ?? 214, sh.y ?? 300);
+        if (sh.rot) sctx.rotate(sh.rot);
+        sctx.fillStyle = sh.fill || '#f4a261';
+        for (let i = 0; i < count; i++) {
+          const cy = -i * step;
+          sctx.beginPath();
+          sctx.moveTo(0, cy - 8); sctx.lineTo(12, cy + 4); sctx.lineTo(0, cy); sctx.lineTo(-12, cy + 4);
+          sctx.closePath();
+          sctx.fill();
+        }
+      } else if (sh.type === 'arrow') {
+        const sc = sh.scale ?? 1;
+        sctx.translate(sh.x ?? 214, sh.y ?? 400);
+        if (sh.rot) sctx.rotate(sh.rot);
+        sctx.scale(sc, sc);
+        sctx.fillStyle = sh.fill || '#48d6f0';
+        sctx.strokeStyle = sh.stroke || '#0d1b26';
+        sctx.lineWidth = 1.6;
+        sctx.beginPath();
+        sctx.moveTo(0, -18); sctx.lineTo(13, 0); sctx.lineTo(5, 0); sctx.lineTo(5, 16);
+        sctx.lineTo(-5, 16); sctx.lineTo(-5, 0); sctx.lineTo(-13, 0);
+        sctx.closePath();
+        sctx.fill();
+        sctx.stroke();
+      } else if (sh.type === 'planet') {
+        sctx.translate(sh.x ?? 100, sh.y ?? 400);
+        sctx.rotate(sh.rot ?? -0.35);
+        const r = sh.r ?? 16;
+        sctx.strokeStyle = sh.ringColor || '#f4a261';
+        sctx.lineWidth = 3.2;
+        sctx.beginPath();
+        sctx.ellipse(0, 0, r * 1.9, r * 0.55, 0, 0, Math.PI * 2);
+        sctx.stroke();
+        const pg = sctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+        pg.addColorStop(0, sh.colorA || '#ffd166');
+        pg.addColorStop(1, sh.colorB || '#c73232');
+        sctx.fillStyle = pg;
+        sctx.beginPath();
+        sctx.arc(0, 0, r, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.strokeStyle = '#fff0b3';
+        sctx.lineWidth = 1.8;
+        sctx.beginPath();
+        sctx.ellipse(0, 0, r * 1.9, r * 0.55, 0, 0.18, Math.PI - 0.18);
+        sctx.stroke();
+      } else if (sh.type === 'rocket') {
+        const sc = sh.scale ?? 1;
+        sctx.translate(sh.x ?? 214, sh.y ?? 420);
+        if (sh.rot) sctx.rotate(sh.rot);
+        sctx.scale(sc, sc);
+        sctx.fillStyle = '#ffbe3b';
+        sctx.beginPath(); sctx.moveTo(-6, 20); sctx.lineTo(0, 38); sctx.lineTo(6, 20); sctx.closePath(); sctx.fill();
+        sctx.fillStyle = sh.finColor || '#c73232';
+        sctx.beginPath();
+        sctx.moveTo(-10, 6); sctx.lineTo(-20, 22); sctx.lineTo(-8, 18); sctx.closePath();
+        sctx.moveTo(10, 6); sctx.lineTo(20, 22); sctx.lineTo(8, 18); sctx.closePath();
+        sctx.fill();
+        sctx.fillStyle = sh.bodyColor || '#f4f1de';
+        sctx.strokeStyle = '#1f2933';
+        sctx.lineWidth = 1.5;
+        sctx.beginPath(); sctx.ellipse(0, 0, 11, 22, 0, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+        sctx.fillStyle = sh.finColor || '#c73232';
+        sctx.beginPath(); sctx.arc(0, -13, 8.2, Math.PI, 0, false); sctx.lineTo(0, -25); sctx.closePath(); sctx.fill();
+        sctx.fillStyle = sh.windowColor || '#48d6f0';
+        sctx.beginPath(); sctx.arc(0, -2, 4.8, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+      } else if (sh.type === 'goldStack') {
+        sctx.translate(sh.x ?? 95, sh.y ?? 455);
+        if (sh.rot) sctx.rotate(sh.rot);
+        const bars = [[0, 12], [-18, 12], [-9, 0], [9, 0], [0, -12]];
+        for (const [bx, by] of bars) {
+          const gg = sctx.createLinearGradient(bx - 12, by - 6, bx + 12, by + 6);
+          gg.addColorStop(0, '#fff4a3');
+          gg.addColorStop(0.5, '#f2bc2e');
+          gg.addColorStop(1, '#a66e0c');
+          sctx.fillStyle = gg;
+          sctx.strokeStyle = '#5c3904';
+          sctx.lineWidth = 1.2;
+          sctx.beginPath();
+          sctx.moveTo(bx - 12, by + 5); sctx.lineTo(bx - 8, by - 5);
+          sctx.lineTo(bx + 8, by - 5); sctx.lineTo(bx + 12, by + 5);
+          sctx.closePath();
+          sctx.fill(); sctx.stroke();
+        }
+      } else if (sh.type === 'vaultDial') {
+        const cx = sh.x ?? 214, cy = sh.y ?? 445, r = sh.r ?? 64;
+        sctx.translate(cx, cy);
+        sctx.fillStyle = '#243442';
+        sctx.strokeStyle = '#f2cf78';
+        sctx.lineWidth = 3;
+        sctx.beginPath(); sctx.arc(0, 0, r, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+        for (let i = 0; i < 16; i++) {
+          const a = (i * Math.PI * 2) / 16;
+          sctx.strokeStyle = i % 2 === 0 ? '#ffcf54' : '#7b8c9e';
+          sctx.lineWidth = 2;
+          sctx.beginPath();
+          sctx.moveTo(Math.cos(a) * (r * 0.56), Math.sin(a) * (r * 0.56));
+          sctx.lineTo(Math.cos(a) * (r * 0.92), Math.sin(a) * (r * 0.92));
+          sctx.stroke();
+        }
+        const hub = sctx.createRadialGradient(-6, -6, 4, 0, 0, r * 0.52);
+        hub.addColorStop(0, '#eef4f8'); hub.addColorStop(0.6, '#8b99a6'); hub.addColorStop(1, '#343d46');
+        sctx.fillStyle = hub;
+        sctx.beginPath(); sctx.arc(0, 0, r * 0.52, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+      } else if (sh.type === 'text') {
+        sctx.translate(sh.x ?? 214, sh.y ?? 200);
+        if (sh.rot) sctx.rotate(sh.rot);
+        sctx.font = `bold ${sh.size ?? 14}px Oswald, sans-serif`;
+        sctx.textAlign = 'center';
+        sctx.textBaseline = 'middle';
+        if (sh.stroke) { sctx.strokeStyle = sh.stroke; sctx.lineWidth = 3; sctx.strokeText(sh.text || '', 0, 0); }
+        sctx.fillStyle = sh.fill || '#ffe588';
+        sctx.fillText(sh.text || '', 0, 0);
+      }
+
+      sctx.restore();
     }
-
-    // Glowing Cyan-Blue Space Nebula halo around the 3 Pop Bumpers
-    sctx.save();
-    const neb = sctx.createRadialGradient(238, 218, 12, 238, 218, 92);
-    neb.addColorStop(0, 'rgba(72, 214, 240, 0.36)');
-    neb.addColorStop(0.55, 'rgba(42, 118, 178, 0.18)');
-    neb.addColorStop(1, 'rgba(16, 29, 40, 0)');
-    sctx.fillStyle = neb;
-    sctx.beginPath();
-    sctx.arc(238, 218, 92, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.restore();
-
-    // Right Curved Star-Orbit Track Ribbon (matching the dark space ramp graphic)
-    sctx.save();
-    sctx.strokeStyle = 'rgba(235, 245, 255, 0.28)';
-    sctx.lineWidth = 22;
-    sctx.lineCap = 'round';
-    sctx.beginPath();
-    sctx.arc(238, 224, 126, -0.92, 0.62, false);
-    sctx.stroke();
-
-    sctx.strokeStyle = '#182b3a';
-    sctx.lineWidth = 17;
-    sctx.beginPath();
-    sctx.arc(238, 224, 126, -0.92, 0.62, false);
-    sctx.stroke();
-
-    sctx.fillStyle = '#ffe588';
-    for (let i = 0; i < 6; i++) {
-      const a = -0.80 + i * 0.26;
-      const sx = 238 + Math.cos(a) * 126;
-      const sy = 224 + Math.sin(a) * 126;
-      drawStarOn(sctx, sx, sy, 5, 4.6, 2.0);
-      sctx.fill();
-    }
-    sctx.restore();
-
-    // Ringed Saturn Planet on Mid-Left
-    sctx.save();
-    sctx.translate(92, 424);
-    sctx.rotate(-0.34);
-    sctx.strokeStyle = '#f4a261';
-    sctx.lineWidth = 3.2;
-    sctx.beginPath();
-    sctx.ellipse(0, 0, 26, 7.5, 0, 0, Math.PI * 2);
-    sctx.stroke();
-    const satGrad = sctx.createRadialGradient(-4, -4, 2, 0, 0, 14);
-    satGrad.addColorStop(0, '#ffd166');
-    satGrad.addColorStop(0.6, '#e76f51');
-    satGrad.addColorStop(1, '#9e2a2b');
-    sctx.fillStyle = satGrad;
-    sctx.beginPath();
-    sctx.arc(0, 0, 13.5, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.strokeStyle = '#ffe8a3';
-    sctx.lineWidth = 2.0;
-    sctx.beginPath();
-    sctx.ellipse(0, 0, 26, 7.5, 0, 0.15, Math.PI - 0.15);
-    sctx.stroke();
-    sctx.restore();
-
-    // Retro Red & Ivory Space Rocket on Mid-Right
-    sctx.save();
-    sctx.translate(334, 386);
-    sctx.rotate(0.42);
-    // Exhaust flame
-    sctx.fillStyle = '#ffbe3b';
-    sctx.beginPath();
-    sctx.moveTo(-5, 18);
-    sctx.lineTo(0, 32);
-    sctx.lineTo(5, 18);
-    sctx.closePath();
-    sctx.fill();
-    // Fins
-    sctx.fillStyle = '#c73232';
-    sctx.beginPath();
-    sctx.moveTo(-9, 6); sctx.lineTo(-17, 19); sctx.lineTo(-7, 16); sctx.closePath();
-    sctx.moveTo(9, 6); sctx.lineTo(17, 19); sctx.lineTo(7, 16); sctx.closePath();
-    sctx.fill();
-    // Fuselage
-    sctx.fillStyle = '#f4f1de';
-    sctx.strokeStyle = '#26323d';
-    sctx.lineWidth = 1.4;
-    sctx.beginPath();
-    sctx.ellipse(0, 0, 9.5, 19, 0, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.stroke();
-    // Red nose cone
-    sctx.fillStyle = '#c73232';
-    sctx.beginPath();
-    sctx.arc(0, -11, 7.2, Math.PI, 0, false);
-    sctx.lineTo(0, -21);
-    sctx.closePath();
-    sctx.fill();
-    // Porthole window
-    sctx.fillStyle = '#48d6f0';
-    sctx.strokeStyle = '#26323d';
-    sctx.lineWidth = 1.3;
-    sctx.beginPath();
-    sctx.arc(0, -1, 4.2, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.stroke();
-    sctx.restore();
-
-    // Ramp Entrance Chevrons painted on the deck pointing into WARP RAMP
-    sctx.save();
-    sctx.fillStyle = 'rgba(244, 162, 97, 0.85)';
-    for (let i = 0; i < 3; i++) {
-      const cy = 358 - i * 15;
-      sctx.beginPath();
-      sctx.moveTo(112, cy - 8);
-      sctx.lineTo(124, cy + 4);
-      sctx.lineTo(112, cy);
-      sctx.lineTo(100, cy + 4);
-      sctx.closePath();
-      sctx.fill();
-    }
-    sctx.fillStyle = '#ffe588';
-    sctx.font = 'bold 8.5px Oswald, sans-serif';
-    sctx.textAlign = 'center';
-    sctx.fillText('WARP RAMP 2.5K', 112, 374);
-    sctx.restore();
-
-    // Big Bold Cyan Arrow pointing toward Right Drop Bank
-    sctx.save();
-    sctx.translate(296, 424);
-    sctx.rotate(0.55);
-    sctx.fillStyle = '#48d6f0';
-    sctx.strokeStyle = '#0d1b26';
-    sctx.lineWidth = 1.6;
-    sctx.beginPath();
-    sctx.moveTo(0, -16);
-    sctx.lineTo(12, 0);
-    sctx.lineTo(5, 0);
-    sctx.lineTo(5, 14);
-    sctx.lineTo(-5, 14);
-    sctx.lineTo(-5, 0);
-    sctx.lineTo(-12, 0);
-    sctx.closePath();
-    sctx.fill();
-    sctx.stroke();
-    sctx.restore();
   }
-'''
-
-GALACTIC_WHEEL_DYNAMIC_JS = r'''
-    // GALACTIC RAMP: Glowing Center Multi-Ring Bonus Wheel (1K-10K segments + 2X/3X/5X center)
-    if (table.artStyle === 'galacticRamp') {
-      const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
-      const wx = 214;
-      const wy = 486;
-      const outerR = 62;
-      const midR = 36;
-      const innerR = 16;
-
-      ctx.save();
-      ctx.translate(wx, wy);
-
-      // Soft ambient wheel glow
-      ctx.fillStyle = !state.tilted
-        ? `rgba(230, 57, 70, ${0.14 + pulse * 0.08})`
-        : 'rgba(10, 14, 22, 0.3)';
-      ctx.beginPath();
-      ctx.arc(0, 0, outerR + 8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 10 Bonus Wheel Wedges (1K .. 10K)
-      const segCount = 10;
-      const segStep = (Math.PI * 2) / segCount;
-      for (let i = 0; i < segCount; i++) {
-        const a0 = -Math.PI / 2 + i * segStep;
-        const a1 = a0 + segStep;
-        const stepNum = i + 1;
-        const isLit = !state.tilted && state.pinballBonus >= stepNum;
-        ctx.beginPath();
-        ctx.arc(0, 0, outerR, a0, a1);
-        ctx.arc(0, 0, midR, a1, a0, true);
-        ctx.closePath();
-        ctx.fillStyle = isLit
-          ? (stepNum >= 8 ? '#ffe566' : '#f4a261')
-          : (i % 2 === 0 ? 'rgba(158, 36, 36, 0.72)' : 'rgba(116, 22, 28, 0.78)');
-        ctx.fill();
-        ctx.strokeStyle = isLit ? '#fff8d4' : '#f2c96b';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        // Tiny 1K-10K label inside wedge
-        const am = (a0 + a1) / 2;
-        ctx.fillStyle = isLit ? '#2b0b04' : 'rgba(255, 232, 178, 0.75)';
-        ctx.font = 'bold 7.5px Oswald, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${stepNum}K`, Math.cos(am) * 49, Math.sin(am) * 49);
-      }
-
-      // Middle Multiplier Ring (2X, 3X, 5X)
-      const mults = [
-        { val: 2, label: '2X', a0: -Math.PI / 2, a1: -Math.PI / 2 + (Math.PI * 2) / 3 },
-        { val: 3, label: '3X', a0: -Math.PI / 2 + (Math.PI * 2) / 3, a1: -Math.PI / 2 + (Math.PI * 4) / 3 },
-        { val: 5, label: '5X', a0: -Math.PI / 2 + (Math.PI * 4) / 3, a1: -Math.PI / 2 + Math.PI * 2 }
-      ];
-      for (const m of mults) {
-        const lit = !state.tilted && state.bonusMultiplier >= m.val;
-        ctx.beginPath();
-        ctx.arc(0, 0, midR, m.a0, m.a1);
-        ctx.arc(0, 0, innerR, m.a1, m.a0, true);
-        ctx.closePath();
-        ctx.fillStyle = lit ? '#ffdf5e' : 'rgba(32, 48, 66, 0.9)';
-        ctx.fill();
-        ctx.strokeStyle = '#f2c96b';
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-        const am = (m.a0 + m.a1) / 2;
-        ctx.fillStyle = lit ? '#2b0b04' : '#ffe588';
-        ctx.font = 'bold 8.5px Oswald, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(m.label, Math.cos(am) * 26, Math.sin(am) * 26);
-      }
-
-      // Glowing Center Hub (SHOOT AGAIN indicator)
-      const saLit = !state.tilted && state.shootAgain;
-      ctx.beginPath();
-      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
-      ctx.fillStyle = saLit ? '#42e87a' : '#ffe588';
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.fillStyle = '#1d1208';
-      ctx.font = 'bold 7px Oswald, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(saLit ? 'AGAIN' : 'BONUS', 0, 0.5);
-      ctx.restore();
-
-      // Outlane Rollover Lamps (Green ▲ when Left Kickback Ejector is armed)
-      for (const ol of (physics.outlanes || [])) {
-        ctx.save();
-        const kbLit = !state.tilted && ol.kickReady;
-        ctx.fillStyle = ol.flash > 0.05 ? '#ffffff' : (kbLit ? '#42e87a' : 'rgba(200, 42, 42, 0.78)');
-        ctx.strokeStyle = kbLit ? '#ffffff' : '#f5d27a';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(ol.x, ol.y, 8.0, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-        if (kbLit) {
-          ctx.fillStyle = '#062912';
-          ctx.font = 'bold 8px Oswald, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('▲', ol.x, ol.y + 0.5);
-        }
-        ctx.restore();
-      }
-    }
-'''
-
-ELEVATED_WIRE_RAMP_RENDER_JS = r'''
-    // Elevated 2nd-Layer Chrome Wireform Ramps (drawn ABOVE playfield targets, UNDER elevated ball!)
-    if (physics.wireRamps && physics.wireRamps.length > 0) {
-      for (const wr of physics.wireRamps) {
-        const samps = wr.samples;
-        if (!samps || samps.length < 2) continue;
-        const railHalf = 10.5;
-        const leftPts = [];
-        const rightPts = [];
-
-        for (let i = 0; i < samps.length; i++) {
-          const prev = samps[Math.max(0, i - 1)];
-          const next = samps[Math.min(samps.length - 1, i + 1)];
-          const tx = next.x - prev.x;
-          const ty = next.y - prev.y;
-          const tLen = Math.hypot(tx, ty) || 1;
-          const nx = -ty / tLen;
-          const ny = tx / tLen;
-          leftPts.push({ x: samps[i].x + nx * railHalf, y: samps[i].y + ny * railHalf });
-          rightPts.push({ x: samps[i].x - nx * railHalf, y: samps[i].y - ny * railHalf });
-        }
-
-        ctx.save();
-        // 1. Soft elevated drop shadow on the playfield deck below
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
-        ctx.lineWidth = 22;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(samps[0].x + 5, samps[0].y + 8);
-        for (let i = 1; i < samps.length; i++) ctx.lineTo(samps[i].x + 5, samps[i].y + 8);
-        ctx.stroke();
-
-        // 2. Wireform metallic cross-rungs every ~16px along the track
-        ctx.strokeStyle = wr.flash > 0.1 ? '#fff4b8' : 'rgba(210, 224, 238, 0.78)';
-        ctx.lineWidth = 1.6;
-        let lastRungD = -10;
-        for (let i = 0; i < samps.length; i++) {
-          if (samps[i].d - lastRungD >= 16) {
-            lastRungD = samps[i].d;
-            ctx.beginPath();
-            ctx.moveTo(leftPts[i].x, leftPts[i].y);
-            ctx.lineTo(rightPts[i].x, rightPts[i].y);
-            ctx.stroke();
-          }
-        }
-
-        // 3. Twin parallel chrome guide rails (outer dark steel edge + bright chrome core)
-        for (const rail of [leftPts, rightPts]) {
-          ctx.strokeStyle = '#2b3642';
-          ctx.lineWidth = 4.0;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          ctx.moveTo(rail[0].x, rail[0].y);
-          for (let i = 1; i < rail.length; i++) ctx.lineTo(rail[i].x, rail[i].y);
-          ctx.stroke();
-
-          ctx.strokeStyle = wr.flash > 0.1 ? '#ffffff' : '#e8f1f8';
-          ctx.lineWidth = 2.1;
-          ctx.beginPath();
-          ctx.moveTo(rail[0].x, rail[0].y);
-          for (let i = 1; i < rail.length; i++) ctx.lineTo(rail[i].x, rail[i].y);
-          ctx.stroke();
-        }
-
-        // 4. Illuminated ramp mouth gate arch at entry
-        ctx.strokeStyle = wr.flash > 0.1 ? '#ffffff' : '#ffcf54';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(leftPts[0].x, leftPts[0].y);
-        ctx.lineTo(rightPts[0].x, rightPts[0].y);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    // If ball is currently riding an elevated wireform ramp, draw it ABOVE the rails with 3D height!
-    if (physics.ball.active && physics.ball.onRamp) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.beginPath();
-      ctx.arc(physics.ball.x + 6, physics.ball.y + 9, g.BALL_R * 1.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R * 1.14);
-    }
 '''
 
 
 def patch_renderer_js() -> None:
-    """Add Galactic Ramp artwork, Bonus Wheel, Elevated Wireform Ramp, and sleeker donut screw."""
+    """Add JSON Vector Art & raw SVG background support to renderer.js."""
     rel = "js/engine/renderer.js"
     code = read_text(rel)
 
-    # 1. Add drawGalacticRampArtwork(g)
-    if "function drawGalacticRampArtwork" not in code:
+    if "let svgBgImg = null;" not in code:
+        code = code.replace(
+            "let customPlayfieldImg = null;",
+            "let customPlayfieldImg = null;\n  let svgBgImg = null;\n  let lastSvgBgStr = null;",
+            1,
+        )
+
+    if "function drawVectorBgJson" not in code:
         code = code.replace(
             "  function buildStaticCache()",
-            GALACTIC_ARTWORK_FN.lstrip("\n") + "\n  function buildStaticCache()",
+            VECTOR_BG_RENDERER_FN.lstrip("\n") + "\n  function buildStaticCache()",
             1,
         )
-        code = code.replace(
-            "} else if (table.artStyle === 'arcade') {",
-            "} else if (table.artStyle === 'galacticRamp') {\n      drawGalacticRampArtwork(g);\n    } else if (table.artStyle === 'arcade') {",
-            1,
-        )
-        print("  [OK] Added drawGalacticRampArtwork() to renderer.js")
+        print("  [OK] Added drawVectorBgJson() renderer to renderer.js")
 
-    # 2. Add Glowing Center Galactic Bonus Wheel right before popBumpers
-    if "table.artStyle === 'galacticRamp'" not in code.split("for (const pb of physics.popBumpers)")[0]:
+    if "else if (table.vectorBg)" not in code:
         code = code.replace(
-            "    for (const pb of physics.popBumpers)",
-            GALACTIC_WHEEL_DYNAMIC_JS.lstrip("\n") + "\n    for (const pb of physics.popBumpers)",
+            "} else if (table.customTheme) {",
+            "} else if (table.vectorBg) {\n      drawVectorBgJson(g, table.vectorBg);\n    } else if (svgBgImg && svgBgImg.complete && svgBgImg.naturalWidth > 0) {\n      sctx.drawImage(svgBgImg, 22, 0, 384, g.PF_H);\n    } else if (table.customTheme) {",
             1,
         )
-        print("  [OK] Added glowing Center Galactic Bonus Wheel renderer to renderer.js")
+        print("  [OK] Hooked table.vectorBg & table.svgBg into buildStaticCache() in renderer.js")
 
-    # 3. Draw elevated wireform ramps OVER playfield + ground ball, and elevated ball OVER wireform ramp
-    if "physics.wireRamps && physics.wireRamps.length > 0" not in code:
-        old_ball_draw = """    if (physics.ball.active) {
-      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
+    if "table.svgBg" not in code.split("function loadTable")[1]:
+        old_load = "    customPlayfieldImg = null;"
+        new_load = """    customPlayfieldImg = null;
+    if (table.svgBg && typeof table.svgBg === 'string' && table.svgBg.trim().startsWith('<svg')) {
+      if (lastSvgBgStr !== table.svgBg) {
+        lastSvgBgStr = table.svgBg;
+        svgBgImg = null;
+        const simg = new Image();
+        simg.onload = () => {
+          svgBgImg = simg;
+          buildStaticCache();
+        };
+        simg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(table.svgBg);
+      }
+    } else {
+      svgBgImg = null;
+      lastSvgBgStr = null;
     }"""
-        new_ball_draw = (
-            "    if (physics.ball.active && !physics.ball.onRamp) {\n"
-            "      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);\n"
-            "    }\n"
-            + ELEVATED_WIRE_RAMP_RENDER_JS
-        )
-        if old_ball_draw in code:
-            code = code.replace(old_ball_draw, new_ball_draw, 1)
-            print("  [OK] Added 2nd-layer Elevated Wireform Ramp & 3D ball rendering to renderer.js")
-        else:
-            print("  [WARN] Could not locate active ball draw block in renderer.js", file=sys.stderr)
-
-    # 4. Make the upper-left sideways rubber donut screw much subtler (recessed side-profile look)
-    code = code.replace(
-        "ctx.arc(0, donutY, 3.2, 0, Math.PI * 2);",
-        "ctx.arc(0, donutY, 1.9, 0, Math.PI * 2);",
-    )
-    code = code.replace(
-        "ctx.moveTo(-2.3, 0);\n    ctx.lineTo(2.3, 0);",
-        "ctx.moveTo(-1.3, 0);\n    ctx.lineTo(1.3, 0);",
-    )
+        code = code.replace(old_load, new_load, 1)
+        print("  [OK] Added SVG data-URL loader inside loadTable() in renderer.js")
 
     write_text(rel, code)
 
 
-def patch_main_js() -> None:
-    """Handle 'ramp' scoring events in main.js."""
-    rel = "js/main.js"
+BG_JSON_PRESETS_JS = r'''
+const VECTOR_BG_PRESETS = {
+  goldVault: {
+    name: 'GOLD VAULT',
+    glassBg: 'linear-gradient(180deg, #0b2b1d 0%, #165438 45%, #0f3825 80%, #061a11 100%)',
+    marqueeBg: 'linear-gradient(180deg, #d99b18 0%, #996408 55%, #543403 100%)',
+    bgGradient: [[0, '#0f3624'], [0.45, '#1b5c3e'], [0.85, '#133b2a'], [1, '#091f16']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 445, r: 340, rays: 24, colorA: 'rgba(255,224,110,0.12)', colorB: 'rgba(0,0,0,0.08)' },
+      { type: 'radial', cx: 148, cy: 105, r: 95, stops: [[0, 'rgba(255,210,70,0.45)'], [1, 'rgba(0,0,0,0)']] },
+      { type: 'arc', cx: 214, cy: 230, r: 122, start: -2.4, end: -0.7, stroke: 'rgba(255,218,112,0.35)', lineWidth: 18 },
+      { type: 'vaultDial', x: 214, y: 445, r: 66 },
+      { type: 'goldStack', x: 84, y: 482, rot: -0.18 },
+      { type: 'goldStack', x: 344, y: 482, rot: 0.18 },
+      { type: 'chevrons', x: 86, y: 295, rot: -0.22, count: 5, step: 15, fill: '#ffbe3b' },
+      { type: 'chevrons', x: 342, y: 295, rot: 0.22, count: 5, step: 15, fill: '#ffbe3b' },
+      { type: 'stars', fill: '#ffe57f', pts: [[92, 92, 6], [336, 92, 6], [214, 58, 7], [68, 370, 5], [360, 370, 5]] },
+      { type: 'text', x: 214, y: 342, text: 'GOLD VAULT', size: 15, fill: '#ffe57f', stroke: '#0a2417' }
+    ]
+  },
+  redRocket: {
+    name: 'RED ROCKET',
+    glassBg: 'linear-gradient(180deg, #2b0912 0%, #781322 48%, #102542 84%, #081224 100%)',
+    marqueeBg: 'linear-gradient(180deg, #d93829 0%, #991810 55%, #590a06 100%)',
+    bgGradient: [[0, '#c73232'], [0.48, '#a82228'], [0.85, '#19355c'], [1, '#0e1d36']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 480, r: 360, rays: 20, colorA: 'rgba(255,240,190,0.14)', colorB: 'rgba(15,28,58,0.12)' },
+      { type: 'circle', x: 214, y: 475, r: 84, fill: 'rgba(18,38,72,0.55)', stroke: '#ffe588', lineWidth: 2.5 },
+      { type: 'planet', x: 96, y: 186, r: 16, rot: -0.35, colorA: '#ffd166', colorB: '#e76f51', ringColor: '#fff3b0' },
+      { type: 'rocket', x: 214, y: 448, rot: 0, scale: 1.55, bodyColor: '#f4f1de', finColor: '#e63946', windowColor: '#48d6f0' },
+      { type: 'stars', fill: '#ffffff', pts: [[74, 88, 6], [140, 58, 5], [288, 58, 5], [354, 88, 6], [64, 340, 6], [364, 340, 6], [108, 536, 5], [320, 536, 5]] },
+      { type: 'text', x: 214, y: 356, text: 'BLAST OFF', size: 14, fill: '#fff3b0', stroke: '#4a0c12' }
+    ]
+  },
+  blueRocket: {
+    name: 'BLUE ROCKET',
+    glassBg: 'linear-gradient(180deg, #0b1e3d 0%, #16407a 46%, #8f1d2c 84%, #3d0912 100%)',
+    marqueeBg: 'linear-gradient(180deg, #1d5fa8 0%, #0f3666 55%, #071c38 100%)',
+    bgGradient: [[0, '#102b54'], [0.55, '#19457d'], [0.88, '#9e232e'], [1, '#5c1018']],
+    shapes: [
+      { type: 'sunburst', cx: 214, cy: 260, r: 340, rays: 22, colorA: 'rgba(110,230,255,0.12)', colorB: 'rgba(0,0,0,0.08)' },
+      { type: 'radial', cx: 214, cy: 230, r: 110, stops: [[0, 'rgba(72,214,240,0.34)'], [1, 'rgba(0,0,0,0)']] },
+      { type: 'planet', x: 328, y: 176, r: 15, rot: 0.32, colorA: '#6ef3ff', colorB: '#1d6f8a', ringColor: '#ffe588' },
+      { type: 'rocket', x: 214, y: 454, rot: 0, scale: 1.5, bodyColor: '#eef6fc', finColor: '#ffcf54', windowColor: '#e63946' },
+      { type: 'arrow', x: 96, y: 382, rot: -0.45, scale: 1.1, fill: '#ffe588', stroke: '#0c1c36' },
+      { type: 'arrow', x: 332, y: 382, rot: 0.45, scale: 1.1, fill: '#ffe588', stroke: '#0c1c36' },
+      { type: 'stars', fill: '#fff3b0', pts: [[82, 92, 6], [214, 52, 7], [346, 92, 6], [70, 290, 5], [358, 290, 5]] }
+    ]
+  },
+  neonCyber: {
+    name: 'NEON CYBER',
+    glassBg: 'linear-gradient(180deg, #120426 0%, #3a0b5e 48%, #7a145c 82%, #14041f 100%)',
+    marqueeBg: 'linear-gradient(180deg, #d9269d 0%, #7a0f66 55%, #380536 100%)',
+    bgGradient: [[0, '#0d041f'], [0.48, '#280a4a'], [0.82, '#5c1054'], [1, '#1a0624']],
+    shapes: [
+      { type: 'radial', cx: 214, cy: 250, r: 130, stops: [[0, 'rgba(255,70,210,0.38)'], [1, 'rgba(0,0,0,0)']] },
+      { type: 'circle', x: 214, y: 465, r: 78, fill: 'rgba(18,6,42,0.7)', stroke: '#38e8ff', lineWidth: 3 },
+      { type: 'circle', x: 214, y: 465, r: 54, stroke: '#ff47c2', lineWidth: 2.2 },
+      { type: 'arc', cx: 214, cy: 245, r: 118, start: -2.5, end: -0.64, stroke: '#38e8ff', lineWidth: 5 },
+      { type: 'chevrons', x: 100, y: 390, rot: -0.35, count: 4, step: 14, fill: '#38e8ff' },
+      { type: 'chevrons', x: 328, y: 390, rot: 0.35, count: 4, step: 14, fill: '#ff47c2' },
+      { type: 'stars', fill: '#7df9ff', pts: [[76, 86, 6], [160, 54, 5], [268, 54, 5], [352, 86, 6], [214, 465, 16]] },
+      { type: 'text', x: 214, y: 358, text: 'HYPERDRIVE', size: 15, fill: '#7df9ff', stroke: '#240538' }
+    ]
+  }
+};
+'''
+
+
+def patch_table_editor_js() -> None:
+    """Wire up 🖼️ BG JSON modal, 4 JSON presets, Undo snapshots & SQLite persistence."""
+    rel = "js/ui/tableEditor.js"
     code = read_text(rel)
 
-    if "ev.type === 'ramp'" not in code:
-        ramp_case = """  } else if (ev.type === 'ramp') {
-    addPinballScore(ev.points);
-    advancePinballBonus(2);
-    audio.playWinChime();
-    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, 'WARP RAMP! +2,500', '#7df9ff', 16);
-    backglass.setStatus(`🚀 WARP RAMP SHOT! +${ev.points.toLocaleString()} PTS & +2,000 BONUS!`);"""
+    # 1. Inject VECTOR_BG_PRESETS right before PRESET_THEMES
+    if "const VECTOR_BG_PRESETS =" not in code:
+        code = code.replace("const PRESET_THEMES =", BG_JSON_PRESETS_JS.lstrip("\n") + "\nconst PRESET_THEMES =", 1)
+
+    # 2. Include vectorBg & svgBg in Undo snapshots
+    if "vectorBg: t.vectorBg || null" not in code:
         code = code.replace(
-            "  } else if (ev.type === 'spinner') {",
-            ramp_case + "\n  } else if (ev.type === 'spinner') {",
+            "customTheme: t.customTheme || null\n    });",
+            "customTheme: t.customTheme || null,\n      vectorBg: t.vectorBg || null,\n      svgBg: t.svgBg || null\n    });",
             1,
         )
-        print("  [OK] Added WARP RAMP scoring & popup handler in main.js")
-    else:
-        print("  [OK] main.js already handles 'ramp' events")
+        code = code.replace(
+            "t.customTheme = snap.customTheme || null;",
+            "t.customTheme = snap.customTheme || null;\n      t.vectorBg = snap.vectorBg || null;\n      t.svgBg = snap.svgBg || null;",
+            1,
+        )
+
+    # 3. Include vectorBg & svgBg in applyThemeToBackglass, saveToServer, and applyTableRows
+    code = code.replace(
+        "const glassBg = t.customTheme?.glassBg || t.theme?.glassBg;",
+        "const glassBg = t.vectorBg?.glassBg || t.customTheme?.glassBg || t.theme?.glassBg;",
+    )
+    code = code.replace(
+        "const marqueeBg = t.customTheme?.marqueeBg || t.theme?.marqueeBg;",
+        "const marqueeBg = t.vectorBg?.marqueeBg || t.customTheme?.marqueeBg || t.theme?.marqueeBg;",
+    )
+
+    if "geomPayload._vectorBg" not in code:
+        code = code.replace(
+            "geomPayload._customTheme = t.customTheme || null;",
+            "geomPayload._customTheme = t.customTheme || null;\n    geomPayload._vectorBg = t.vectorBg || null;\n    geomPayload._svgBg = t.svgBg || null;",
+            1,
+        )
+
+    if "row.geometry._vectorBg" not in code:
+        code = code.replace(
+            "targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);",
+            "targetList[idx].hideBgArt = Boolean(row.geometry._hideBgArt);\n        targetList[idx].vectorBg = row.geometry._vectorBg || null;\n        targetList[idx].svgBg = row.geometry._svgBg || null;",
+            1,
+        )
+        code = code.replace(
+            "clone.hideBgArt = Boolean(row.geometry._hideBgArt);",
+            "clone.hideBgArt = Boolean(row.geometry._hideBgArt);\n        clone.vectorBg = row.geometry._vectorBg || null;\n        clone.svgBg = row.geometry._svgBg || null;",
+            1,
+        )
+
+    # 4. Bind 🖼️ BG JSON modal & preset buttons
+    if "edBgJsonBtn" not in code:
+        bg_modal_wiring = r'''  // 🖼️ BG JSON / SVG Modal Wiring
+  const bgJsonModal = document.getElementById('bgJsonModal');
+  const bgJsonTextarea = document.getElementById('bgJsonTextarea');
+  const closeBgJsonModal = () => {
+    if (!bgJsonModal) return;
+    bgJsonModal.classList.add('hidden');
+    bgJsonModal.classList.remove('flex');
+  };
+  document.getElementById('edBgJsonBtn')?.addEventListener('click', () => {
+    const t = resolveTable();
+    if (!bgJsonModal || !t) return;
+    if (bgJsonTextarea) {
+      if (t.svgBg) bgJsonTextarea.value = t.svgBg;
+      else if (t.vectorBg) bgJsonTextarea.value = JSON.stringify(t.vectorBg, null, 2);
+      else bgJsonTextarea.value = JSON.stringify(VECTOR_BG_PRESETS.goldVault, null, 2);
+    }
+    bgJsonModal.classList.remove('hidden');
+    bgJsonModal.classList.add('flex');
+  });
+  document.getElementById('closeBgJsonBtn')?.addEventListener('click', closeBgJsonModal);
+  document.querySelectorAll('.bg-json-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.bgpreset;
+      const preset = VECTOR_BG_PRESETS[key];
+      if (preset && bgJsonTextarea) {
+        bgJsonTextarea.value = JSON.stringify(preset, null, 2);
+        audio.playRelayClick(1.15);
+      }
+    });
+  });
+  document.getElementById('btnCopyBgJson')?.addEventListener('click', async () => {
+    const txt = bgJsonTextarea?.value || '';
+    if (!txt) return;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(txt);
+      else { bgJsonTextarea.select(); document.execCommand('copy'); }
+      backglass.setStatus('📋 COPIED BACKGROUND JSON/SVG TO CLIPBOARD!');
+    } catch (_) {
+      bgJsonTextarea?.select();
+      document.execCommand('copy');
+    }
+  });
+  document.getElementById('btnClearBgJson')?.addEventListener('click', () => {
+    const t = resolveTable();
+    if (!t) return;
+    pushUndo();
+    t.vectorBg = null;
+    t.svgBg = null;
+    syncLiveTable();
+    closeBgJsonModal();
+    backglass.setStatus('↺ CLEARED CUSTOM JSON/SVG BACKGROUND (RESTORED DEFAULT ART).');
+  });
+  document.getElementById('btnApplyBgJson')?.addEventListener('click', () => {
+    const t = resolveTable();
+    const raw = (bgJsonTextarea?.value || '').trim();
+    if (!t || !raw) return;
+    try {
+      pushUndo();
+      if (raw.startsWith('<svg')) {
+        t.svgBg = raw;
+        t.vectorBg = null;
+        t.hideBgArt = false;
+        syncLiveTable();
+        closeBgJsonModal();
+        audio.playWinChime();
+        backglass.setStatus('🖼️ APPLIED CUSTOM SVG BACKGROUND — CLICK 💾 SAVE TO STORE IN SQLITE!');
+      } else {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') throw new Error('JSON must be an object');
+        t.vectorBg = parsed;
+        t.svgBg = null;
+        t.hideBgArt = false;
+        syncLiveTable();
+        closeBgJsonModal();
+        audio.playWinChime();
+        backglass.setStatus(`🖼️ APPLIED JSON BACKGROUND "${parsed.name || 'CUSTOM'}" — CLICK 💾 SAVE TO STORE IN SQLITE!`);
+      }
+    } catch (err) {
+      backglass.setStatus(`BG JSON ERROR: ${err.message}`);
+    }
+  });
+
+'''
+        code = code.replace(
+            "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+            bg_modal_wiring + "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+            1,
+        )
+        print("  [OK] Wired up 🖼️ BG JSON modal & 4 presets in tableEditor.js")
 
     write_text(rel, code)
 
@@ -936,16 +621,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.6.0 — GALACTIC RAMP Table (Elevated Wireform Ramp, 3rd Flipper & Bonus Wheel)...")
-    write_text("tables/galactic-ramp-1982/config.js", TABLE_GALACTIC_RAMP)
-    patch_registry_js()
+    print("Applying v3.6.1 — Fix Stuck Flipper + JSON/SVG Vector Background Art Engine...")
     patch_index_html()
-    patch_physics_js()
+    patch_input_js()
     patch_renderer_js()
-    patch_main_js()
+    patch_table_editor_js()
 
-    print("\n✅ Updated to v3.6.0! Now run:")
-    print('  ./Deploy.sh push "v3.6.0: Add Galactic Ramp table with elevated wireform ramp, 3rd flipper & bonus wheel"')
+    print("\n✅ Updated to v3.6.1! Now run:")
+    print('  ./Deploy.sh push "v3.6.1: Fix stuck flipper & add JSON/SVG Vector Background Art Engine"')
 
 
 if __name__ == "__main__":
