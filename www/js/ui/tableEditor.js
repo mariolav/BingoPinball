@@ -3483,37 +3483,30 @@ export function createTableEditor({
     });
   }
 
-  // 🚀 PULL & LAUNCH Button inside Edit Mode: hold to pull plunger, release to fire a live ball!
+  // 🚀 PULL & LAUNCH Button inside Edit Mode: hold to pull real plunger, release to fire live ball!
   const edLaunchBtn = document.getElementById('edLaunchBtn');
   if (edLaunchBtn) {
     let edLaunching = false;
     const startEdPull = (e) => {
       e.preventDefault();
       audio.ensureContext();
-      // If no ball is currently waiting in the shooter lane, spawn one cleanly!
-      if (!physics.ball.active || !physics.ball.inLane) {
-        if (physics.spawnBallInLane) {
-          physics.spawnBallInLane();
-        } else if (physics.resetBalls) {
-          physics.resetBalls();
-        }
-      }
       edLaunching = true;
-      if (physics.setPlungerHeld) physics.setPlungerHeld(true);
+      if (physics.startEditPlunger) physics.startEditPlunger();
       edLaunchBtn.textContent = '🚀 PULLING...';
     };
     const endEdPull = (e) => {
       if (!edLaunching) return;
       if (e) e.preventDefault();
       edLaunching = false;
-      if (physics.setPlungerHeld) physics.setPlungerHeld(false);
+      if (physics.releaseEditPlunger) physics.releaseEditPlunger();
       edLaunchBtn.textContent = '🚀 PULL & LAUNCH';
-      backglass.setStatus('🚀 LAUNCHED LIVE TEST BALL FROM SHOOTER LANE!');
+      backglass.setStatus('Launched live test ball from shooter lane!');
     };
     edLaunchBtn.addEventListener('pointerdown', startEdPull);
     edLaunchBtn.addEventListener('pointerup', endEdPull);
     edLaunchBtn.addEventListener('pointerleave', endEdPull);
     edLaunchBtn.addEventListener('pointercancel', endEdPull);
+    window.addEventListener('pointerup', endEdPull);
   }
 
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));

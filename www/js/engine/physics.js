@@ -410,6 +410,50 @@ export function createPhysicsEngine({
   }
 
     // Hold ball at pointer in Table Editor to touch-test bumpers, targets, lanes & scoring
+  // v3.9.6 Dedicated Live Plunger Pull & Launch while inside 🛠️ EDIT Mode
+  let editPlungerTimer = null;
+
+  function startEditPlunger() {
+    if (!table) return false;
+    const g = table.geometry;
+    const effLaneX = Math.max(g.LANE_X || 420, 420);
+    // Load a live ball into the shooter lane ready to pull & launch
+    ball.active = true;
+    ball.inLane = true;
+    ball.heldByEditor = false;
+    ball.onRamp = null;
+    ball.x = (effLaneX + 3 + 446) / 2;
+    ball.y = g.PF_H - 96;
+    ball.vx = 0;
+    ball.vy = 0;
+    ball.stuckTimer = 0;
+    plungerPull = 0.04;
+
+    if (editPlungerTimer) clearInterval(editPlungerTimer);
+    editPlungerTimer = setInterval(() => {
+      plungerPull = Math.min(1.0, plungerPull + 0.024);
+    }, 16);
+    return true;
+  }
+
+  function releaseEditPlunger() {
+    if (editPlungerTimer) {
+      clearInterval(editPlungerTimer);
+      editPlungerTimer = null;
+    }
+    if (!table || !ball.active || !ball.inLane) {
+      plungerPull = 0;
+      return false;
+    }
+    const power = Math.max(0.22, plungerPull);
+    plungerPull = 0;
+    ball.vx = (Math.random() - 0.5) * 0.15;
+    ball.vy = -(10.8 + power * 13.8);
+    if (audio.playPlungerRelease) audio.playPlungerRelease(power);
+    else if (audio.playRelayClick) audio.playRelayClick(1.25);
+    return true;
+  }
+
   function holdTestBallAt(x, y) {
     if (!table) return false;
     const g = table.geometry;
@@ -1249,6 +1293,8 @@ export function createPhysicsEngine({
     isInsidePlayableArea,
     holdTestBallAt,
     releaseHeldTestBall,
+    startEditPlunger,
+    releaseEditPlunger,
     dropLiveTestBallAt,
     spawnBallInLane,
     releasePlunger,

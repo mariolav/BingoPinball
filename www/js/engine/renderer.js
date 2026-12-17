@@ -1120,26 +1120,26 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const FRAME_W = Math.max(g.PF_W, 468);
     ctx.drawImage(staticCanvas, 0, -STATIC_TOP_PAD, FRAME_W, g.PF_H + STATIC_TOP_PAD);
 
-    // Authentic #38-1110 Brown 1-1/2" OD x 1/2" Thick Side-Profile Rebound Rubber Donut
+    // Authentic Frame-Mounted Sideways Rubber Donut Bumper — Thicker & Tilted 95° Outward (v3.9.6)
     ctx.save();
     const stopperX = 37;
     const stopperY = 146;
     const softness = state.leftArchRubber ?? 0.90;
-    const compress = leftRubberFlash * 2.0;
+    const compress = leftRubberFlash * 2.2;
 
-    // Exact tangent angle of the top arch (center 234, 212) so the 2-screw bracket sits flush on the wood rim
+    // Exact tangent angle + 5° outward tilt past vertical (95° authentic Bally arch-mounted slant)
     const outwardAngle = Math.atan2(stopperY - 212, stopperX - 234);
     ctx.translate(stopperX, stopperY);
-    ctx.rotate(outwardAngle + Math.PI / 2);
+    ctx.rotate(outwardAngle + Math.PI / 2 + (5 * Math.PI) / 180);
 
-    // Drop shadow beneath bracket & sideways brown rubber donut
+    // Drop shadow beneath bracket & thicker sideways rubber donut
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(1.5, 4.2, 14.5, 8.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(1.5, 4.8, 16.5, 12.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brushed steel 2-screw U-bracket seated flush on the brown wooden arch frame
-    const brkGrad = ctx.createLinearGradient(-13, -14, 13, -2);
+    // Brushed steel 2-screw mounting bracket seated flush on the brown wooden arch frame
+    const brkGrad = ctx.createLinearGradient(-14, -14.5, 14, -2);
     brkGrad.addColorStop(0, '#eef2f5');
     brkGrad.addColorStop(0.5, '#c2cbd3');
     brkGrad.addColorStop(1, '#7d8894');
@@ -1147,54 +1147,62 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.strokeStyle = '#313942';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-13.5, -14.5, 27, 11, 4.5);
+    ctx.roundRect(-14.5, -14.8, 29, 11.8, 4.5);
     ctx.fill();
     ctx.stroke();
 
     // Two mounting screws anchored directly into the wooden arch frame
-    for (const sx of [-7.2, 7.2]) {
+    for (const sx of [-7.6, 7.6]) {
       ctx.fillStyle = '#505a64';
       ctx.beginPath();
-      ctx.arc(sx, -9, 2.1, 0, Math.PI * 2);
+      ctx.arc(sx, -8.9, 2.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#1f2429';
-      ctx.lineWidth = 0.85;
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(sx - 1.5, -9);
-      ctx.lineTo(sx + 1.5, -9);
+      ctx.moveTo(sx - 1.6, -8.9);
+      ctx.lineTo(sx + 1.6, -8.9);
       ctx.stroke();
     }
 
-    // Center mounting pin stub holding the rubber donut (screw hidden behind bracket, not on rubber face)
-    ctx.fillStyle = '#6f7984';
-    ctx.fillRect(-2.6, -4.2, 5.2, 3.2);
-
-    // Side-profile #38-1110 Brown Rebound Rubber Donut (1-1/2" wide x 1/2" thick rounded cylinder edge)
-    const donutW = 13.0 + (1 - softness) * 1.0;
-    const donutThick = Math.max(5.8, 7.8 - compress);
-    const donutY = 2.4 - compress * 0.35;
-
-    const brownGrad = ctx.createLinearGradient(0, donutY - donutThick / 2, 0, donutY + donutThick / 2);
-    brownGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#d9a473' : '#9c6840');
-    brownGrad.addColorStop(0.35, '#7a4b2a');
-    brownGrad.addColorStop(0.75, '#593319');
-    brownGrad.addColorStop(1, '#3b200f');
-
-    ctx.fillStyle = brownGrad;
-    ctx.strokeStyle = '#261408';
-    ctx.lineWidth = 1.25;
+    // Thicker sideways vintage rubber donut cylinder projecting inward (compresses on impact)
+    const donutW = 13.8 + (1 - softness) * 1.4;
+    const donutH = Math.max(7.6, 10.6 - compress);
+    const donutY = 4.0 - compress * 0.4;
+    const donutGrad = ctx.createLinearGradient(-donutW, donutY - donutH, donutW, donutY + donutH);
+    donutGrad.addColorStop(0, leftRubberFlash > 0.1 ? '#fff2c2' : '#d6b48a');
+    donutGrad.addColorStop(0.45, '#a88154');
+    donutGrad.addColorStop(1, '#5e4225');
+    ctx.fillStyle = donutGrad;
+    ctx.strokeStyle = '#382513';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.roundRect(-donutW, donutY - donutThick / 2, donutW * 2, donutThick, donutThick / 2);
+    ctx.ellipse(0, donutY, donutW, donutH, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Subtle matte-rubber specular highlight along the curved outer tread (no exposed screw!)
-    ctx.strokeStyle = 'rgba(235, 198, 158, 0.32)';
-    ctx.lineWidth = 1.2;
+    // Inner bevel & recessed subtle tension screw
+    ctx.strokeStyle = 'rgba(255, 238, 200, 0.48)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(-donutW + 4, donutY - donutThick * 0.22);
-    ctx.lineTo(donutW - 4, donutY - donutThick * 0.22);
+    ctx.ellipse(0, donutY, donutW * 0.72, donutH * 0.65, 0, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.fillStyle = '#c8d1d9';
+    ctx.beginPath();
+    ctx.arc(0, donutY, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2d343b';
+    ctx.lineWidth = 1.0;
+    const screwAngle = (1 - softness) * Math.PI * 1.5;
+    ctx.save();
+    ctx.translate(0, donutY);
+    ctx.rotate(screwAngle);
+    ctx.beginPath();
+    ctx.moveTo(-1.3, 0);
+    ctx.lineTo(1.3, 0);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.restore();
 
@@ -1396,18 +1404,125 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     // 1970s EM Pinball Elements: Left & Right Triangular Slingshots
     for (const sl of physics.slingshots) {
+      // 3D Molded Acrylic Slingshot Cover Plate w/ Corner Hex Screws & Color Cycling (v3.9.6)
+      const styleId = sl.coverStyle || 'classic';
+      const th = table.customTheme || null;
+      let cTop = '#e03124', cBot = '#8f1410', rimCol = '#faf0d2', stripeCol = '#ffe36e';
+
+      if (styleId === 'match' && th) {
+        cTop = th.bodyMid || '#7c3aed';
+        cBot = th.bodyTop || '#3b0764';
+        rimCol = th.accent || '#fde68a';
+        stripeCol = th.accent || '#fde68a';
+      } else if (styleId === 'amber') {
+        cTop = '#fbbf24'; cBot = '#d97706'; rimCol = '#fff7d6'; stripeCol = '#ffffff';
+      } else if (styleId === 'cyan') {
+        cTop = '#38bdf8'; cBot = '#0369a1'; rimCol = '#e0f2fe'; stripeCol = '#bae6fd';
+      } else if (styleId === 'ruby') {
+        cTop = '#ef4444'; cBot = '#991b1b'; rimCol = '#fee2e2'; stripeCol = '#fde68a';
+      } else if (styleId === 'emerald') {
+        cTop = '#34d399'; cBot = '#065f46'; rimCol = '#d1fae5'; stripeCol = '#fef08a';
+      }
+
+      const cxS = (sl.ax + sl.bx + sl.cx) / 3;
+      const cyS = (sl.ay + sl.by + sl.cy) / 3;
+      const minX = Math.min(sl.ax, sl.bx, sl.cx);
+      const maxX = Math.max(sl.ax, sl.bx, sl.cx);
+      const minY = Math.min(sl.ay, sl.by, sl.cy);
+      const maxY = Math.max(sl.ay, sl.by, sl.cy);
+
       ctx.save();
-      ctx.fillStyle = sl.flash > 0.1 ? '#fff2a6' : '#c92a22';
-      ctx.strokeStyle = '#f8f0d8';
-      ctx.lineWidth = 4;
+      // 1. 3D Elevated Drop Shadow cast onto playfield
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+      ctx.beginPath();
+      ctx.moveTo(sl.ax + 3, sl.ay + 4.5);
+      ctx.lineTo(sl.bx + 3, sl.by + 4.5);
+      ctx.lineTo(sl.cx + 3, sl.cy + 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. White/cream rubber ring base stretched around the 3 corner posts
       ctx.lineJoin = 'round';
+      ctx.lineWidth = 7.6;
+      ctx.strokeStyle = sl.flash > 0.1 ? '#ffffff' : rimCol;
+      ctx.beginPath();
+      ctx.moveTo(sl.ax, sl.ay);
+      ctx.lineTo(sl.bx, sl.by);
+      ctx.lineTo(sl.cx, sl.cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      // 3. 3D Molded Acrylic Cover Plate gradient fill
+      const covGrad = ctx.createLinearGradient(cxS, minY, cxS, maxY);
+      if (sl.flash > 0.1) {
+        covGrad.addColorStop(0, '#fff7cc');
+        covGrad.addColorStop(1, '#ffcf54');
+      } else {
+        covGrad.addColorStop(0, cTop);
+        covGrad.addColorStop(1, cBot);
+      }
+      ctx.fillStyle = covGrad;
       ctx.beginPath();
       ctx.moveTo(sl.ax, sl.ay);
       ctx.lineTo(sl.bx, sl.by);
       ctx.lineTo(sl.cx, sl.cy);
       ctx.closePath();
       ctx.fill();
+
+      // 4. Inner beveled acrylic sheen, retro pinstripe & star emblem
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sl.ax, sl.ay);
+      ctx.lineTo(sl.bx, sl.by);
+      ctx.lineTo(sl.cx, sl.cy);
+      ctx.closePath();
+      ctx.clip();
+
+      const sheenGrad = ctx.createLinearGradient(sl.ax, sl.ay, sl.bx, sl.by);
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+      sheenGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.06)');
+      sheenGrad.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
+      ctx.fillStyle = sheenGrad;
+      ctx.fillRect(minX - 6, minY - 6, (maxX - minX) + 12, (maxY - minY) + 12);
+
+      ctx.strokeStyle = stripeCol;
+      ctx.globalAlpha = 0.78;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(sl.ax + (cxS - sl.ax) * 0.28, sl.ay + (cyS - sl.ay) * 0.28);
+      ctx.lineTo(sl.bx + (cxS - sl.bx) * 0.28, sl.by + (cyS - sl.by) * 0.28);
       ctx.stroke();
+
+      ctx.fillStyle = stripeCol;
+      ctx.globalAlpha = 0.88;
+      drawStarOn(ctx, cxS, cyS, 5, 5.2, 2.3);
+      ctx.fill();
+      ctx.restore();
+
+      // 5. Crisp dark acrylic bevel edge
+      ctx.strokeStyle = 'rgba(18, 10, 8, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(sl.ax, sl.ay);
+      ctx.lineTo(sl.bx, sl.by);
+      ctx.lineTo(sl.cx, sl.cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      // 6. 3 Chrome corner hex screws anchoring the 3D cover plate
+      for (const [px, py] of [[sl.ax, sl.ay], [sl.bx, sl.by], [sl.cx, sl.cy]]) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#27303a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.arc(px, py, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
