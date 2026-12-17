@@ -740,8 +740,10 @@ export function createPhysicsEngine({
       if (!ball.inLane && ball.y < g.GATE_PIVOT_Y + 8 && ball.x > gateLimitX) {
         ball.x = gateLimitX;
         if (ball.vx > -0.2) {
-          ball.vx = -Math.max(3.4, Math.abs(ball.vx) * 0.95);
-          ball.vy = Math.max(ball.vy * 0.82, 0.48);
+          // Gentle mechanical coil-spring rebound (not an electronic kicker)
+          const softRebound = Math.max(1.35, Math.min(3.5, Math.abs(ball.vx) * 0.62 + 0.55));
+          ball.vx = -softRebound;
+          ball.vy = ball.vy * 0.78 + 0.32;
           gateSpringAnim = 1.0;
           audio.playGateSpringBounce();
         }
