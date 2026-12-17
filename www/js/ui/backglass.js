@@ -127,9 +127,38 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }, 65);
   }
 
+  // Format all-caps status messages into compact, readable Proper/Sentence Case so they fit on 1 line
+  function formatStatusText(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    // Only convert if the message is predominantly uppercase
+    const letters = s.replace(/[^A-Za-z]/g, '');
+    const uppers = s.replace(/[^A-Z]/g, '');
+    if (letters.length < 4 || uppers.length / letters.length < 0.7) return s;
+
+    let out = s.toLowerCase();
+    // Capitalize first letter and letter after sentence punctuation (. ! ? — :)
+    out = out.replace(/(^|[.!?—:]\s+)([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+    // Preserve common pinball/arcade acronyms & odds tokens
+    const keepUpper = {
+      'cr': 'CR', 'pts': 'PTS', 'ok': 'OK', 'bg': 'BG', 'svg': 'SVG', 'json': 'JSON',
+      'sqlite': 'SQLite', 'bally': 'Bally', 'bingo': 'Bingo', 'magic': 'Magic',
+      '1x': '1X', '2x': '2X', '3x': '3X', '4x': '4X', '5x': '5X', '6x': '6X', '7x': '7X', '8x': '8X',
+      'a-b-c': 'A-B-C', '1st': '1st', '2nd': '2nd', '3rd': '3rd', '4th': '4th', '5th': '5th'
+    };
+    out = out.replace(/\b([a-z0-9-]+)\b/g, (word) => keepUpper[word] || word);
+    return out;
+  }
+
   function setStatus(msg) {
-    const el = document.getElementById('statusTicker');
-    if (el) el.textContent = msg;
+    const el = document.getElementById('statusBar')
+      || document.getElementById('statusText')
+      || document.getElementById('statusDisplay')
+      || document.getElementById('statusLine');
+    if (el) {
+      el.textContent = formatStatusText(msg);
+      el.title = String(msg || '');
+    }
   }
 
   function clearBetFlashClasses() {
@@ -719,13 +748,33 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (el) el.classList.toggle('arrow-lit', idx < litArrows);
     });
 
-    // Light Showtime medallions accurately for 3, 4, and 5 in line (including Glass Off testing!)
+    // Detect whether MAGIC LINES / MAGIC SQUARES is active via state flags OR the live DOM lamp
+    const magicTitleEl = document.getElementById('lampMagicTitle');
+    const magicLampLit = Boolean(
+      magicTitleEl && (
+        magicTitleEl.classList.contains('lit') ||
+        magicTitleEl.classList.contains('lit-amber') ||
+        magicTitleEl.classList.contains('lit-gold') ||
+        magicTitleEl.classList.contains('lit-green') ||
+        magicTitleEl.classList.contains('on')
+      )
+    );
+    const isMagicActive = Boolean(
+      state.magicUnlocked ||
+      state.magicLinesUnlocked ||
+      state.magicBefore4 ||
+      state.magicBefore5 ||
+      magicLampLit ||
+      (typeof areKnobsUnlocked === 'function' && areKnobsUnlocked(state, tbl))
+    );
+
+    // Light Showtime medallions accurately for 3, 4, 5 in line, Magic Active, and 8X Max
     const maxLine = Math.max(state.bestLineLen || 0, computeBestBingoLineRun());
     const medStates = [
       maxLine >= 3 || state.currentWin > 0,
       maxLine >= 4,
       maxLine >= 5,
-      Boolean(state.magicUnlocked),
+      isMagicActive,
       state.oddsIndex >= 7
     ];
     SHOW_MED_IDS.forEach((id, idx) => {

@@ -847,3 +847,131 @@ html, body {
   background: rgba(16, 11, 22, 0.97) !important;
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 210, 90, 0.35);
 }
+
+/* === v3.9.3 True iPad/Wide-Mac 100dvh Fit & Zero-Jump 1-Line Status Bar === */
+@media (min-width: 1024px) {
+  html, body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  body > main,
+  body > div.lg\:h-screen,
+  .lg\:h-screen {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+  #backglassPanel {
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+}
+
+/* Lock status message bar to a strict single line so the Backglass NEVER jumps! */
+#statusBar,
+#statusText,
+#statusDisplay,
+#statusLine {
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  line-height: 20px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+/* Compact vertical scaling for iPad landscape & wide/short Mac viewports (<= 820px tall) */
+@media (max-height: 820px) {
+  #backglassPanel {
+    padding: 6px 8px !important;
+    gap: 3px !important;
+  }
+  .marquee-header {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 3px !important;
+  }
+  #tableTitle {
+    font-size: 1.25rem !important;
+    line-height: 1.05 !important;
+  }
+  .bingo-card-sizer {
+    max-width: 248px !important;
+  }
+  .odds-medallion {
+    padding: 3px 4px !important;
+    min-height: 44px !important;
+  }
+  .odds-medallion .odds-mult {
+    font-size: 10px !important;
+  }
+  .odds-medallion .odds-p5 {
+    font-size: 11px !important;
+  }
+  #bingoFeatureRow {
+    margin-top: 3px !important;
+    gap: 4px !important;
+  }
+  #bingoExtraStrip {
+    margin-top: 3px !important;
+    padding: 2px !important;
+  }
+  #bingoShowtimePanel {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    margin-top: 3px !important;
+    padding: 4px 6px !important;
+    gap: 3px !important;
+  }
+  #bingoShowtimePanel .show-medallion {
+    padding: 2px 3px !important;
+  }
+  #bingoShowtimePanel .show-bulb {
+    width: 7px !important;
+    height: 7px !important;
+  }
+  #bottomActionRow {
+    margin-top: 4px !important;
+  }
+  #bottomActionRow button {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Extra-compact tier for iPad Safari with tab bar (~620px-725px usable height) */
+@media (max-height: 725px) {
+  .bingo-card-sizer {
+    max-width: 206px !important;
+  }
+  .bingo-cell {
+    font-size: 0.95rem !important;
+  }
+  .odds-medallion {
+    min-height: 36px !important;
+    padding: 2px 3px !important;
+  }
+  .odds-medallion .odds-p4,
+  .odds-medallion .odds-p3 {
+    font-size: 9px !important;
+  }
+  #bingoShowtimePanel .font-mono-retro.tracking-widest {
+    display: none !important;
+  }
+  #bottomActionRow button {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+}
