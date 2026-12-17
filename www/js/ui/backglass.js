@@ -629,6 +629,43 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     });
   }
 
+  // Compute longest contiguous lit line (3, 4, or 5) directly from the live 5x5 #bingoGrid
+  function computeLiveMaxBingoLine() {
+    let best = 0;
+    const grid = document.getElementById('bingoGrid');
+    if (grid) {
+      const cells = grid.querySelectorAll('.bingo-cell');
+      if (cells.length === 25) {
+        const isLit = (r, c) => cells[r * 5 + c]?.classList.contains('lit') || false;
+        const scanLine = (coords) => {
+          let run = 0;
+          for (const [r, c] of coords) {
+            if (isLit(r, c)) {
+              run++;
+              if (run > best) best = run;
+            } else {
+              run = 0;
+            }
+          }
+        };
+        for (let r = 0; r < 5; r++) scanLine([[r, 0], [r, 1], [r, 2], [r, 3], [r, 4]]);
+        for (let c = 0; c < 5; c++) scanLine([[0, c], [1, c], [2, c], [3, c], [4, c]]);
+        scanLine([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]);
+        scanLine([[0, 4], [1, 3], [2, 2], [3, 1], [4, 0]]);
+      }
+    }
+    if (typeof state.bestLineLen === 'number' && state.bestLineLen > best) {
+      best = state.bestLineLen;
+    }
+    if (Array.isArray(state.winningLines)) {
+      for (const wl of state.winningLines) {
+        const len = (wl && (wl.len || wl.length || (Array.isArray(wl.cells) ? wl.cells.length : 0))) || 0;
+        if (len > best) best = len;
+      }
+    }
+    return best;
+  }
+
   function applyRestingShowtimeState() {
     const tbl = getTable();
     if (!tbl || tbl.mode === 'pinball' || state.tilted) {
@@ -651,8 +688,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (el) el.classList.toggle('arrow-lit', idx < litArrows);
     });
 
-    // Light Showtime medallions based on active game progress / win
-    const maxLine = state.bestLineLen || 0;
+    // Light Showtime medallions accurately from live 5x5 Bingo Grid (works in normal play & Glass Off!)
+    const maxLine = computeLiveMaxBingoLine();
     const medStates = [
       maxLine >= 3 || state.currentWin > 0,
       maxLine >= 4,
@@ -1180,6 +1217,75 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     audio.playKnobSlide();
     evaluateWins(state, table);
     updateUI();
+  }
+
+  // === v3.9.0 Clean ☰ MENU Pull-Down & Bet/Advance Showtime Hook ===
+  (function initCabinetMenuDropdown() {
+    const menuBtn = document.getElementById('btnCabMenu');
+    const menuDrop = document.getElementById('cabMenuDropdown');
+    const editBtn = document.getElementById('btnEditMode');
+    if (!menuBtn || !menuDrop) return;
+
+    const closeMenu = () => {
+      menuDrop.classList.add('hidden');
+      menuDrop.classList.remove('flex');
+    };
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menuDrop.classList.contains('hidden');
+      menuDrop.classList.toggle('hidden', !willOpen);
+      menuDrop.classList.toggle('flex', willOpen);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menuDrop.contains(e.target) && e.target !== menuBtn) {
+        closeMenu();
+      }
+    });
+
+    // Move all right-side marquee utility buttons (Edit, Test, Tilt 0.7°, Sound) cleanly into the dropdown
+    const headerRow = editBtn ? editBtn.parentElement : null;
+    if (headerRow) {
+      const histItem = document.getElementById('menuItemHistory');
+      const toMove = Array.from(headerRow.children).filter(
+        el => el.tagName === 'BUTTON' && el.id !== 'btnCabMenu'
+      );
+      for (const btn of toMove) {
+        if (histItem) menuDrop.insertBefore(btn, histItem);
+        else menuDrop.appendChild(btn);
+        // Close dropdown automatically when clicking Edit or Test
+        if (btn.id === 'btnEditMode' || btn.id === 'btnTestMode') {
+          btn.addEventListener('click', closeMenu);
+        }
+      }
+    }
+
+    // Wire 📜 HISTORY inside menu & hide the floating playfield History button so the table stays clean
+    const histMenuBtn = document.getElementById('menuItemHistory');
+    const floatingHistBtn = document.getElementById('btnTableHistory');
+    if (floatingHistBtn) floatingHistBtn.classList.add('hidden');
+    if (histMenuBtn) {
+      histMenuBtn.addEventListener('click', () => {
+        closeMenu();
+        if (audio?.ensureContext) audio.ensureContext();
+        if (audio?.playRelayClick) audio.playRelayClick(1.15);
+        openModal('historyModal');
+      });
+    }
+  })();
+
+  // Guarantee BET / ADVANCE button always fires the vivid 5-box Showtime + Sequential 1X->8X light show
+  const _startBetBtn = document.getElementById('btnStartGame');
+  if (_startBetBtn) {
+    _startBetBtn.addEventListener('click', () => {
+      setTimeout(() => {
+        const tbl = getTable();
+        if (tbl && tbl.mode !== 'pinball' && !state.tilted && state.phase === 'BETTING') {
+          runSequentialPayoutAndShowtimeShow(14, 58);
+        }
+      }, 15);
+    });
   }
 
   window.addEventListener('resize', () => {

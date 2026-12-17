@@ -678,3 +678,90 @@ html, body {
   box-shadow: 0 0 12px rgba(255, 82, 200, 0.92), 0 0 22px rgba(217, 38, 157, 0.65);
   transform: translateY(-1px) scale(1.03);
 }
+
+/* === v3.9.0 Responsive iPad / Extra-Wide Mac Layout & Clean Dropdown Menu === */
+@media (min-width: 768px) {
+  body {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  #backglassPanel {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  #bottomActionRow {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    margin-top: 6px !important;
+    padding-top: 4px;
+    padding-bottom: 2px;
+    background: linear-gradient(180deg, rgba(16, 12, 24, 0) 0%, rgba(16, 12, 24, 0.94) 30%);
+  }
+  #bingoShowtimePanel {
+    flex: 0 1 auto !important;
+    min-height: 0 !important;
+    margin-top: 6px !important;
+    padding: 5px 6px !important;
+    gap: 4px !important;
+  }
+  #bingoShowtimePanel .show-medallion {
+    padding: 3px 3px !important;
+  }
+  #bingoShowtimePanel .show-bulb {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+/* Compact vertical tuning for shorter landscape viewports (iPad Safari & wide/short Mac windows) */
+@media (min-width: 768px) and (max-height: 820px) {
+  #backglassPanel {
+    padding: 6px 8px !important;
+  }
+  #bingoCardStage {
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
+  }
+  .odds-wing-card {
+    padding: 2px 4px !important;
+  }
+  #bingoFeatureRow {
+    margin-top: 4px !important;
+  }
+  #bingoExtraStrip {
+    margin-top: 4px !important;
+  }
+  #bingoShowtimePanel {
+    margin-top: 4px !important;
+    padding: 4px 5px !important;
+    gap: 3px !important;
+  }
+  #statusBanner {
+    margin-top: 4px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    font-size: 10px !important;
+  }
+  #bottomActionRow button {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+}
+
+/* Clean Top-Marquee Pull-Down Menu */
+#cabMenuDropdown {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+}
+#cabMenuDropdown > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 7px;
+}
