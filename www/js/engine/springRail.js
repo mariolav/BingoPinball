@@ -60,6 +60,9 @@ export function checkPreviousSpringCrash() {
   } catch (_) {}
 }
 
+// Backwards-compatible alias for earlier v3.7.0 imports
+export const dumpPreviousSpringLog = checkPreviousSpringCrash;
+
 export function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
   const vy = y2 - y1;

@@ -182,6 +182,9 @@ export function checkPreviousSpringCrash() {
   } catch (_) {}
 }
 
+// Backwards-compatible alias for earlier v3.7.0 imports
+export const dumpPreviousSpringLog = checkPreviousSpringCrash;
+
 export function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
   const vy = y2 - y1;
@@ -377,10 +380,10 @@ export function applySpringWallBounce(ball, seg, dot, nx, ny, audio) {
 
 
 def patch_index_html() -> None:
-    """Bump version to v3.7.3, add 〰️ SPRING tool & removable on-screen Spring Log + Wall Pills."""
+    """Bump version to v3.7.4, add 〰️ SPRING tool & removable on-screen Spring Log + Wall Pills."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.7.3", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.7.3", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.7.4", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.7.4", html)
 
     if 'data-edtool="toggleSpring"' not in html:
         spring_tool_btn = (
@@ -499,19 +502,24 @@ def patch_table_editor_js() -> None:
     rel = "js/ui/tableEditor.js"
     code = read_text(rel)
 
-    # 1. Import isolated springRail.js helpers
-    if "from '../engine/springRail.js'" not in code:
-        imp = (
-            "import {\n"
-            "  findWallAt,\n"
-            "  toggleSpringWall,\n"
-            "  springLogReset,\n"
-            "  springLog,\n"
-            "  getSpringLogText,\n"
-            "  checkPreviousSpringCrash\n"
-            "} from '../engine/springRail.js';\n\n"
-        )
-        code = imp + code
+    # 1. Import (or normalize existing import of) isolated springRail.js helpers
+    imp = (
+        "import {\n"
+        "  findWallAt,\n"
+        "  toggleSpringWall,\n"
+        "  springLogReset,\n"
+        "  springLog,\n"
+        "  getSpringLogText,\n"
+        "  checkPreviousSpringCrash,\n"
+        "  dumpPreviousSpringLog\n"
+        "} from '../engine/springRail.js';"
+    )
+    existing_imp_re = re.compile(r"import\s*\{[\s\S]*?\}\s*from\s*'../engine/springRail\.js';")
+    if existing_imp_re.search(code):
+        code = existing_imp_re.sub(imp, code, count=1)
+        print("  [OK] Normalized springRail.js import header in tableEditor.js")
+    else:
+        code = imp + "\n\n" + code
         print("  [OK] Imported isolated springRail.js helpers into tableEditor.js")
 
     # 2. Check for previous crash trace on boot
@@ -919,15 +927,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.7.3 — Fix tableEditor.js Syntax, Isolated Spring-Rails, Wall Pills & Align Master #1...")
+    print("Applying v3.7.4 — Fix springRail.js Export, Isolated Spring-Rails, Wall Pills & Align Master #1...")
     write_text("js/engine/springRail.js", SPRING_RAIL_JS)
     patch_index_html()
     patch_renderer_js()
     patch_physics_js()
     patch_table_editor_js()
 
-    print("\n✅ Updated to v3.7.3! Now run:")
-    print('  ./Deploy.sh push "v3.7.3: Fix tableEditor.js syntax error & restore Same-Size helpers"')
+    print("\n✅ Updated to v3.7.4! Now run:")
+    print('  ./Deploy.sh push "v3.7.4: Fix springRail.js export alias & normalize tableEditor.js import"')
 
 
 if __name__ == "__main__":

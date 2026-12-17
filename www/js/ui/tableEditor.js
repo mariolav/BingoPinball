@@ -1,4 +1,12 @@
-import { findSpringWallAt, toggleSpringWall, springLogReset, springLog, getSpringLogText, dumpPreviousSpringLog } from '../engine/springRail.js';
+import {
+  findWallAt,
+  toggleSpringWall,
+  springLogReset,
+  springLog,
+  getSpringLogText,
+  checkPreviousSpringCrash,
+  dumpPreviousSpringLog
+} from '../engine/springRail.js';
 
 function distToSegment(px, py, x1, y1, x2, y2) {
   const vx = x2 - x1;
@@ -1312,6 +1320,7 @@ export function createTableEditor({
   // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   // [SPRING_DEBUG_LOG] Render direct clickable W1, W2, W3... wall toggle pills in #edSpringWallPills
   // [SPRING_DEBUG_LOG] Render direct clickable W1, W2, W3... wall toggle pills in #edSpringWallPills
+  // [SPRING_DEBUG_LOG] Render direct clickable W1, W2, W3... wall toggle pills in #edSpringWallPills
   function renderSpringWallPills() {
     const host = document.getElementById('edSpringWallPills');
     const g = getGeom();
@@ -1335,6 +1344,7 @@ export function createTableEditor({
     });
   }
 
+  // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   function applySpringToggleToWall(wallIndex, source = 'tool') {
