@@ -90,12 +90,9 @@ export function generateBingoCard(state, table = null) {
 }
 
 export function getCellNumber(state, r, c, table = null) {
-  // #16 is ALWAYS fixed at the center of the cross regardless of Magic Squares or Magic Lines
-  if (r === 2 && c === 2) {
-    return table?.features?.fixedCenterNum || 16;
-  }
-
   if (table?.features?.magicSquares) {
+    // Magic Squares: fixed center cross so #16 is always dead-center at (2, 2)
+    if (r === 2 && c === 2) return table?.features?.fixedCenterNum || 16;
     const info = getMagicSquareInfo(r, c);
     if (!info) {
       return state.cardCols[c][r];
@@ -106,17 +103,8 @@ export function getCellNumber(state, r, c, table = null) {
     return state.cardCols[origC][origR];
   }
 
-  // Magic Lines: column 2 (3rd line) slides its 4 non-center numbers around fixed center #16
-  if (c === 2) {
-    const ringRows = [0, 1, 3, 4];
-    const pos = ringRows.indexOf(r);
-    const off = state.colOffsets[2] || 0;
-    const srcPos = ((pos - off) % 4 + 4) % 4;
-    return state.cardCols[2][ringRows[srcPos]];
-  }
-
-  // Columns 0 & 1 slide all 5 rows; columns 3 & 4 are fixed
-  const off = c < 2 ? (state.colOffsets[c] || 0) : 0;
+  // Magic Lines: #16 starts centered at (2, 2) on New Game, and moves with column 3 when slid!
+  const off = c < 3 ? (state.colOffsets[c] || 0) : 0;
   const idx = ((r - off) % 5 + 5) % 5;
   return state.cardCols[c][idx];
 }

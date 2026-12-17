@@ -145,6 +145,240 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     });
   }
 
+  // Vector Matching Backglass Artwork Renderer (paints themed glass art behind lamps & reels)
+  function renderMatchingBackglassArt(table) {
+    const bgCanvas = document.getElementById('backglassArtCanvas');
+    const panel = document.getElementById('backglassPanel');
+    if (!bgCanvas || !panel || !table) return;
+
+    const rect = panel.getBoundingClientRect();
+    const w = Math.max(320, Math.round(rect.width || 540));
+    const h = Math.max(480, Math.round(rect.height || 780));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bgCanvas.width = w * dpr;
+    bgCanvas.height = h * dpr;
+
+    const gctx = bgCanvas.getContext('2d');
+    gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gctx.clearRect(0, 0, w, h);
+
+    // Determine active visual motif (JSON vectorBg preset takes priority over table.artStyle)
+    const vName = (table.vectorBg?.name || '').toUpperCase();
+    let motif = table.artStyle || 'carnival';
+    if (vName.includes('GOLD VAULT')) motif = 'goldVault';
+    else if (vName.includes('RED ROCKET')) motif = 'redRocket';
+    else if (vName.includes('BLUE ROCKET')) motif = 'blueRocket';
+    else if (vName.includes('NEON CYBER')) motif = 'neonCyber';
+
+    const drawStar = (cx, cy, outerR, innerR, spikes = 5) => {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      gctx.beginPath();
+      gctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        gctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        gctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      gctx.closePath();
+    };
+
+    const drawSunburst = (cx, cy, r, rays, colA, colB) => {
+      gctx.save();
+      gctx.translate(cx, cy);
+      for (let i = 0; i < rays; i++) {
+        gctx.fillStyle = i % 2 === 0 ? colA : colB;
+        gctx.beginPath();
+        gctx.moveTo(0, 0);
+        gctx.arc(0, 0, r, (i * Math.PI * 2) / rays, ((i + 1) * Math.PI * 2) / rays);
+        gctx.closePath();
+        gctx.fill();
+      }
+      gctx.restore();
+    };
+
+    const drawPlanet = (x, y, r, rot, colA, colB, ringCol) => {
+      gctx.save();
+      gctx.translate(x, y);
+      gctx.rotate(rot);
+      gctx.strokeStyle = ringCol;
+      gctx.lineWidth = Math.max(2.5, r * 0.16);
+      gctx.beginPath();
+      gctx.ellipse(0, 0, r * 1.9, r * 0.52, 0, 0, Math.PI * 2);
+      gctx.stroke();
+      const pg = gctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+      pg.addColorStop(0, colA);
+      pg.addColorStop(1, colB);
+      gctx.fillStyle = pg;
+      gctx.beginPath();
+      gctx.arc(0, 0, r, 0, Math.PI * 2);
+      gctx.fill();
+      gctx.strokeStyle = '#fff3c4';
+      gctx.lineWidth = Math.max(1.6, r * 0.1);
+      gctx.beginPath();
+      gctx.ellipse(0, 0, r * 1.9, r * 0.52, 0, 0.18, Math.PI - 0.18);
+      gctx.stroke();
+      gctx.restore();
+    };
+
+    const drawRocket = (x, y, sc, rot, bodyCol, finCol, winCol) => {
+      gctx.save();
+      gctx.translate(x, y);
+      gctx.rotate(rot);
+      gctx.scale(sc, sc);
+      gctx.fillStyle = '#ffbe3b';
+      gctx.beginPath(); gctx.moveTo(-7, 22); gctx.lineTo(0, 44); gctx.lineTo(7, 22); gctx.closePath(); gctx.fill();
+      gctx.fillStyle = finCol;
+      gctx.beginPath();
+      gctx.moveTo(-11, 7); gctx.lineTo(-24, 26); gctx.lineTo(-9, 20); gctx.closePath();
+      gctx.moveTo(11, 7); gctx.lineTo(24, 26); gctx.lineTo(9, 20); gctx.closePath();
+      gctx.fill();
+      gctx.fillStyle = bodyCol;
+      gctx.strokeStyle = '#18222c';
+      gctx.lineWidth = 1.6;
+      gctx.beginPath(); gctx.ellipse(0, 0, 12, 25, 0, 0, Math.PI * 2); gctx.fill(); gctx.stroke();
+      gctx.fillStyle = finCol;
+      gctx.beginPath(); gctx.arc(0, -15, 9.2, Math.PI, 0, false); gctx.lineTo(0, -29); gctx.closePath(); gctx.fill();
+      gctx.fillStyle = winCol;
+      gctx.beginPath(); gctx.arc(0, -2, 5.2, 0, Math.PI * 2); gctx.fill(); gctx.stroke();
+      gctx.restore();
+    };
+
+    const maxR = Math.hypot(w, h) * 0.72;
+
+    if (motif === 'galacticRamp') {
+      drawSunburst(w * 0.5, h * 0.42, maxR, 24, 'rgba(72, 214, 240, 0.10)', 'rgba(10, 18, 32, 0.08)');
+      const neb = gctx.createRadialGradient(w * 0.5, h * 0.36, 18, w * 0.5, h * 0.36, w * 0.55);
+      neb.addColorStop(0, 'rgba(72, 214, 240, 0.32)');
+      neb.addColorStop(0.55, 'rgba(199, 50, 50, 0.16)');
+      neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      gctx.fillStyle = neb;
+      gctx.fillRect(0, 0, w, h);
+
+      // Sweeping orbital rings
+      gctx.strokeStyle = 'rgba(255, 229, 136, 0.24)';
+      gctx.lineWidth = 2.2;
+      gctx.beginPath();
+      gctx.ellipse(w * 0.5, h * 0.44, w * 0.46, h * 0.22, -0.25, 0, Math.PI * 2);
+      gctx.stroke();
+
+      drawPlanet(w * 0.15, h * 0.26, 26, -0.35, '#ffd166', '#e76f51', '#f4a261');
+      drawRocket(w * 0.85, h * 0.28, 1.35, 0.42, '#f4f1de', '#c73232', '#48d6f0');
+    } else if (motif === 'goldVault') {
+      drawSunburst(w * 0.5, h * 0.42, maxR, 28, 'rgba(255, 224, 110, 0.14)', 'rgba(0, 0, 0, 0.08)');
+      // Giant metallic vault wheel silhouette behind center
+      gctx.save();
+      gctx.translate(w * 0.5, h * 0.43);
+      gctx.strokeStyle = 'rgba(255, 215, 100, 0.32)';
+      gctx.lineWidth = 8;
+      gctx.beginPath(); gctx.arc(0, 0, Math.min(w, h) * 0.34, 0, Math.PI * 2); gctx.stroke();
+      gctx.lineWidth = 3;
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI * 2) / 12;
+        gctx.beginPath();
+        gctx.moveTo(Math.cos(a) * Math.min(w, h) * 0.16, Math.sin(a) * Math.min(w, h) * 0.16);
+        gctx.lineTo(Math.cos(a) * Math.min(w, h) * 0.34, Math.sin(a) * Math.min(w, h) * 0.34);
+        gctx.stroke();
+      }
+      gctx.restore();
+      // Gold bullion bars flanking lower corners
+      for (const [gx, gy, rot] of [[w * 0.12, h * 0.72, -0.18], [w * 0.88, h * 0.72, 0.18]]) {
+        gctx.save();
+        gctx.translate(gx, gy);
+        gctx.rotate(rot);
+        gctx.fillStyle = 'rgba(242, 188, 46, 0.55)';
+        gctx.strokeStyle = '#fff4a3';
+        gctx.lineWidth = 1.5;
+        for (const [bx, by] of [[0, 14], [-18, 14], [-9, 0], [9, 0], [0, -14]]) {
+          gctx.beginPath();
+          gctx.moveTo(bx - 13, by + 6); gctx.lineTo(bx - 8, by - 6);
+          gctx.lineTo(bx + 8, by - 6); gctx.lineTo(bx + 13, by + 6);
+          gctx.closePath();
+          gctx.fill(); gctx.stroke();
+        }
+        gctx.restore();
+      }
+    } else if (motif === 'redRocket' || motif === 'blueRocket') {
+      const isRed = motif === 'redRocket';
+      drawSunburst(
+        w * 0.5, h * 0.44, maxR, 22,
+        isRed ? 'rgba(255, 232, 168, 0.14)' : 'rgba(110, 230, 255, 0.14)',
+        'rgba(10, 22, 48, 0.10)'
+      );
+      drawPlanet(w * 0.16, h * 0.25, 24, -0.3, isRed ? '#ffd166' : '#6ef3ff', isRed ? '#e76f51' : '#1d6f8a', '#fff3b0');
+      drawRocket(w * 0.85, h * 0.28, 1.35, 0.35, '#f4f1de', isRed ? '#e63946' : '#ffcf54', isRed ? '#48d6f0' : '#e63946');
+      drawRocket(w * 0.15, h * 0.68, 1.05, -0.45, '#f4f1de', isRed ? '#ffcf54' : '#e63946', '#48d6f0');
+    } else if (motif === 'neonCyber') {
+      // Synthwave neon horizon grid + concentric cyber rings
+      const glow = gctx.createRadialGradient(w * 0.5, h * 0.42, 10, w * 0.5, h * 0.42, w * 0.55);
+      glow.addColorStop(0, 'rgba(255, 70, 210, 0.34)');
+      glow.addColorStop(0.55, 'rgba(56, 232, 255, 0.16)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      gctx.fillStyle = glow;
+      gctx.fillRect(0, 0, w, h);
+
+      gctx.strokeStyle = 'rgba(56, 232, 255, 0.24)';
+      gctx.lineWidth = 1.4;
+      for (let i = 1; i <= 6; i++) {
+        gctx.beginPath();
+        gctx.arc(w * 0.5, h * 0.44, i * 44, 0, Math.PI * 2);
+        gctx.stroke();
+      }
+      gctx.strokeStyle = 'rgba(255, 71, 194, 0.25)';
+      for (let y = h * 0.62; y < h; y += 22) {
+        gctx.beginPath(); gctx.moveTo(0, y); gctx.lineTo(w, y); gctx.stroke();
+      }
+    } else if (motif === 'royalTiger' || motif === 'pinball70s') {
+      drawSunburst(w * 0.5, h * 0.44, maxR, 26, 'rgba(255, 218, 102, 0.15)', 'rgba(30, 4, 12, 0.12)');
+      // Art-deco diamond lattice along left & right borders
+      gctx.strokeStyle = 'rgba(242, 201, 107, 0.28)';
+      gctx.lineWidth = 1.6;
+      for (const x of [w * 0.08, w * 0.92]) {
+        for (let y = 96; y < h - 120; y += 44) {
+          gctx.beginPath();
+          gctx.moveTo(x, y - 14); gctx.lineTo(x + 14, y);
+          gctx.lineTo(x, y + 14); gctx.lineTo(x - 14, y);
+          gctx.closePath();
+          gctx.stroke();
+        }
+      }
+    } else if (motif === 'starlight') {
+      drawSunburst(w * 0.5, h * 0.44, maxR, 20, 'rgba(255, 229, 136, 0.12)', 'rgba(12, 20, 56, 0.12)');
+      // Crescent moon upper-left
+      gctx.save();
+      gctx.fillStyle = 'rgba(255, 229, 136, 0.65)';
+      gctx.beginPath(); gctx.arc(w * 0.12, h * 0.22, 24, 0, Math.PI * 2); gctx.fill();
+      gctx.globalCompositeOperation = 'destination-out';
+      gctx.beginPath(); gctx.arc(w * 0.12 + 10, h * 0.22 - 6, 20, 0, Math.PI * 2); gctx.fill();
+      gctx.restore();
+    } else if (motif === 'arcade') {
+      drawSunburst(w * 0.5, h * 0.44, maxR, 20, 'rgba(255, 232, 148, 0.13)', 'rgba(6, 36, 28, 0.10)');
+      // 1961 racing chevrons
+      gctx.strokeStyle = 'rgba(255, 224, 128, 0.28)';
+      gctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        const y = 84 + i * 26;
+        gctx.beginPath();
+        gctx.moveTo(w * 0.15, y + 20); gctx.lineTo(w * 0.5, y); gctx.lineTo(w * 0.85, y + 20);
+        gctx.stroke();
+      }
+    } else {
+      // Classic 1955 Carnival sunburst & corner starbursts
+      drawSunburst(w * 0.5, h * 0.44, maxR, 20, 'rgba(255, 240, 178, 0.11)', 'rgba(15, 78, 98, 0.08)');
+      for (const [sx, sy, sr, col] of [
+        [w * 0.10, h * 0.24, 14, 'rgba(255, 217, 74, 0.45)'],
+        [w * 0.90, h * 0.26, 12, 'rgba(255, 110, 96, 0.45)'],
+        [w * 0.11, h * 0.68, 11, 'rgba(110, 243, 255, 0.4)'],
+        [w * 0.89, h * 0.68, 13, 'rgba(255, 217, 74, 0.45)']
+      ]) {
+        gctx.fillStyle = col;
+        drawStar(sx, sy, sr, sr * 0.42, 5);
+        gctx.fill();
+      }
+    }
+  }
+
   function applyTableTheme(table) {
     const isPinball = table.mode === 'pinball';
     document.title = `${table.manufacturer} — ${table.name} ${isPinball ? 'Pinball' : 'Bingo Pinball'}`;
@@ -197,6 +431,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       flipperBar.classList.toggle('hidden', !hasFlippers);
       flipperBar.classList.toggle('grid', hasFlippers);
     }
+    renderMatchingBackglassArt(table);
   }
 
   function openModal(id, focusSectionId = null) {
@@ -335,7 +570,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
           cell.classList.add('magic-col');
         }
 
-        if (r === 2 && c === 2) cell.classList.add('center-16');
+        if (isSq ? (r === 2 && c === 2) : num === 16) cell.classList.add('center-16');
         if (!state.tilted && state.litNumbers.has(num)) cell.classList.add('lit');
         if (!state.tilted && state.winCells.has(`${r},${c}`)) cell.classList.add('win-line');
         // Disabled per user request to save computation (kept commented for future use)
@@ -352,11 +587,10 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       }
     }
 
-    const dirLabels5 = ['UP', '↓1', '↓2', '↑2', '↑1'];
-    const dirLabels4 = ['UP', '↓1', '↓2', '↑1'];
+    const dirLabels = ['UP', '↓1', '↓2', '↑2', '↑1'];
     for (let c = 0; c < 3; c++) {
       const el = document.getElementById(`colDir${c}`);
-      if (el) el.textContent = (c === 2 ? dirLabels4 : dirLabels5)[state.colOffsets[c]] || 'UP';
+      if (el) el.textContent = dirLabels[state.colOffsets[c]] || 'UP';
     }
 
     const lampMagic = document.getElementById('lampMagicLines');
@@ -636,8 +870,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
   function slideMagicColumn(colIndex, dir) {
     const table = getTable();
     if (!areKnobsUnlocked(state, table)) return;
-    const mod = colIndex === 2 ? 4 : 5;
-    state.colOffsets[colIndex] = (state.colOffsets[colIndex] + dir + mod) % mod;
+    state.colOffsets[colIndex] = (state.colOffsets[colIndex] + dir + 5) % 5;
     audio.playKnobSlide();
     evaluateWins(state, table);
     updateUI();
@@ -652,8 +885,14 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     updateUI();
   }
 
+  window.addEventListener('resize', () => {
+    const t = getTable && getTable();
+    if (t) renderMatchingBackglassArt(t);
+  });
+
   return {
     initCreditWheels,
+    renderMatchingBackglassArt,
     animateCreditsTo,
     setCreditsImmediate,
     saveTableCredits,

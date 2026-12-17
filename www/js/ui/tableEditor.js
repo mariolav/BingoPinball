@@ -525,6 +525,7 @@ export function createTableEditor({
     const marqueeBg = t.vectorBg?.marqueeBg || t.customTheme?.marqueeBg || t.theme?.marqueeBg;
     if (glassBg) root.setProperty('--glass-bg', glassBg);
     if (marqueeBg) root.setProperty('--marquee-bg', marqueeBg);
+    if (backglass && backglass.renderMatchingBackglassArt) backglass.renderMatchingBackglassArt(t);
   }
 
   function getMatchingToolForSelection(sel, item) {
