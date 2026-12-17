@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.5.0" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.5.1" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -110,7 +110,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.5.0
+              v3.5.1
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -378,7 +378,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.5.0) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.5.1) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -738,6 +738,28 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.5.0"></script>
+  <!-- MODAL: SHARE / COPY / PASTE TABLES JSON (HTTP-SAFE) -->
+  <div id="shareJsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-lg rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-cyan-400 p-5 shadow-2xl text-amber-50">
+      <div class="flex items-center justify-between border-b border-cyan-500/40 pb-2.5 mb-3">
+        <h2 id="shareJsonTitle" class="font-oswald text-lg tracking-wider text-cyan-300">📤 SHARE / EXPORT TABLES</h2>
+        <button type="button" id="closeShareJsonBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-cyan-200 font-bold text-sm">✕</button>
+      </div>
+      <p id="shareJsonHint" class="text-xs text-stone-300 mb-2">
+        Copy this JSON to share directly (zero HTTPS warning), or download as shared_tables.json.
+      </p>
+      <textarea id="shareJsonBox" rows="8" spellcheck="false"
+        class="w-full p-2.5 rounded-lg bg-black/80 border border-cyan-500/50 text-amber-100 font-mono-retro text-[11px] focus:outline-none focus:border-cyan-300 select-text"></textarea>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCopyShareJson" class="px-3 py-1.5 rounded-lg bg-gradient-to-b from-cyan-300 to-cyan-500 text-stone-950 font-oswald font-bold text-xs border border-cyan-100 hover:brightness-110">📋 COPY JSON</button>
+          <button type="button" id="btnDownloadShareJson" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-200 font-oswald font-bold text-xs border border-amber-400/50">💾 DOWNLOAD FILE</button>
+        </div>
+        <button type="button" id="btnApplyPastedJson" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-b from-emerald-300 to-emerald-500 text-stone-950 font-oswald font-bold text-xs border border-emerald-100 hover:brightness-110">📥 IMPORT PASTED</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=3.5.1"></script>
 </body>
 </html>

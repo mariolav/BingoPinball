@@ -2438,14 +2438,124 @@ export function createTableEditor({
   async function importTablesFromFile(file) {
     if (!file) return;
     try {
-      const text = await file.text();
+      const sharedResp = await fetch(`./tables/shared_tables.json?v=3.5.1&_=${Date.now()}`);
+      if (sharedResp.ok) {
+        const sharedData = await sharedResp.json();
+        const sharedRows = Array.isArray(sharedData.tables) ? sharedData.tables : [];
+        applyTableRows(sharedRows, targetList, true);
+        allRows = sharedRows;
+      }
+    } catch (_) {}
+
+    try {
+      const resp = await fetch('/api/tables');
+      if (resp.ok) {
+        const data = await resp.json();
+        const rows = Array.isArray(data.tables) ? data.tables : [];
+        applyTableRows(rows, targetList, false);
+        allRows = rows;
+      }
+    } catch (_) {}
+
+    if (onTablesChanged) onTablesChanged();
+    return allRows;
+  }
+
+  let lastExportJsonStr = '';
+
+  function openShareModal(jsonText) {
+    const modal = document.getElementById('shareJsonModal');
+    const box = document.getElementById('shareJsonBox');
+    if (box) box.value = jsonText || '';
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (box) {
+        box.focus();
+        box.select();
+      }
+    }
+  }
+
+  function closeShareModal() {
+    const modal = document.getElementById('shareJsonModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  // Open HTTP-safe Share Modal (Copy JSON directly or Download shared_tables.json)
+  async function exportAllTablesToJson() {
+    try {
+      const resp = await fetch('/api/tables');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const rows = Array.isArray(data.tables) ? data.tables : [];
+      if (rows.length === 0) {
+        backglass.setStatus('NO SAVED EDITS IN SQLITE YET — CLICK 💾 SAVE ON A TABLE FIRST!');
+        return;
+      }
+      const bundle = {
+        ok: true,
+        exportedAt: new Date().toISOString(),
+        tables: rows
+      };
+      lastExportJsonStr = JSON.stringify(bundle, null, 2);
+      backglass.closeModal('tablesModal');
+      openShareModal(lastExportJsonStr);
+      backglass.setStatus(`📤 READY TO SHARE ${rows.length} TABLE${rows.length === 1 ? '' : 'S'} — CLICK 📋 COPY JSON OR 💾 DOWNLOAD!`);
+    } catch (err) {
+      backglass.setStatus(`EXPORT ERROR: ${err.message}`);
+    }
+  }
+
+  function downloadShareJsonFile() {
+    const box = document.getElementById('shareJsonBox');
+    const text = (box && box.value.trim()) || lastExportJsonStr;
+    if (!text) return;
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'shared_tables.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backglass.setStatus('💾 DOWNLOADING shared_tables.json (IF CHROME WARNS ON HTTP, CLICK "KEEP").');
+  }
+
+  async function copyShareJsonToClipboard() {
+    const box = document.getElementById('shareJsonBox');
+    const text = (box && box.value.trim()) || lastExportJsonStr;
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else if (box) {
+        box.select();
+        document.execCommand('copy');
+      }
+      audio.playWinChime();
+      backglass.setStatus('📋 COPIED ALL TABLES JSON TO CLIPBOARD! SEND IT TO YOUR BROTHER TO PASTE & IMPORT.');
+    } catch (_) {
+      if (box) {
+        box.select();
+        document.execCommand('copy');
+      }
+      backglass.setStatus('📋 SELECTED JSON — PRESS CTRL+C TO COPY!');
+    }
+  }
+
+  async function importTablesFromJsonText(text) {
+    try {
       const parsed = JSON.parse(text);
       const rows = Array.isArray(parsed)
         ? parsed
         : (Array.isArray(parsed.tables) ? parsed.tables : []);
 
       if (rows.length === 0) {
-        backglass.setStatus('IMPORT FAILED: NO TABLES FOUND IN THAT JSON FILE.');
+        backglass.setStatus('IMPORT FAILED: NO TABLES FOUND IN THAT JSON.');
         return;
       }
 
@@ -2468,12 +2578,20 @@ export function createTableEditor({
 
       await loadSavedTables(tables);
       if (typeof onReloadTable === 'function') onReloadTable();
+      closeShareModal();
       backglass.closeModal('tablesModal');
       audio.playWinChime();
       backglass.setStatus(`📥 IMPORTED ${importedCount} TABLE${importedCount === 1 ? '' : 'S'} INTO SQLITE! OPEN "TABLES" TO PLAY.`);
     } catch (err) {
       backglass.setStatus(`IMPORT ERROR: ${err.message}`);
     }
+  }
+
+  // Import a shared_tables.json file directly into persistent SQLite (/api/tables)
+  async function importTablesFromFile(file) {
+    if (!file) return;
+    const text = await file.text();
+    await importTablesFromJsonText(text);
   }
   // Save current table geometry (+ hideBgArt + customTheme + bgBottomY) to server.py SQLite API
   async function saveToServer(targetId, targetName, isCustom = false) {
@@ -2781,6 +2899,14 @@ export function createTableEditor({
   importFileInput?.addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     if (f) importTablesFromFile(f);
+  });
+
+  document.getElementById('closeShareJsonBtn')?.addEventListener('click', closeShareModal);
+  document.getElementById('btnCopyShareJson')?.addEventListener('click', copyShareJsonToClipboard);
+  document.getElementById('btnDownloadShareJson')?.addEventListener('click', downloadShareJsonFile);
+  document.getElementById('btnApplyPastedJson')?.addEventListener('click', () => {
+    const box = document.getElementById('shareJsonBox');
+    if (box && box.value.trim()) importTablesFromJsonText(box.value.trim());
   });
 
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));

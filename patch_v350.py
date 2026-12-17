@@ -55,19 +55,19 @@ def ensure_shared_tables_json() -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version to v3.5.0 and add Export / Import buttons to #tablesModal."""
+    """Bump version to v3.5.1 and add Export / Import buttons + Copy/Paste Share Modal."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.5.0", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.5.0", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.5.1", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.5.1", html)
 
     if 'id="btnExportTables"' not in html:
         share_bar = (
             '\n      <div class="mt-4 pt-3 border-t border-amber-500/40 flex items-center justify-between gap-2">\n'
-            '        <button type="button" id="btnExportTables" title="Download all your saved/edited tables as shared_tables.json"\n'
+            '        <button type="button" id="btnExportTables" title="Share, Copy, or Download all your saved/edited tables"\n'
             '          class="flex-1 px-3 py-2 rounded-lg bg-gradient-to-b from-cyan-300 to-cyan-500 text-stone-950 font-oswald font-bold text-xs tracking-wider border border-cyan-100 hover:brightness-110">\n'
-            '          📤 EXPORT ALL (.JSON)\n'
+            '          📤 EXPORT / SHARE\n'
             '        </button>\n'
-            '        <button type="button" id="btnImportTables" title="Import a shared_tables.json file into your SQLite database"\n'
+            '        <button type="button" id="btnImportTables" title="Import a shared_tables.json file or paste JSON"\n'
             '          class="flex-1 px-3 py-2 rounded-lg bg-gradient-to-b from-emerald-300 to-emerald-500 text-stone-950 font-oswald font-bold text-xs tracking-wider border border-emerald-100 hover:brightness-110">\n'
             '          📥 IMPORT (.JSON)\n'
             '        </button>\n'
@@ -80,6 +80,35 @@ def patch_index_html() -> None:
             print("  [OK] Added Export / Import buttons to #tablesModal in index.html")
         else:
             print("  [WARN] Could not locate #tablesList in index.html", file=sys.stderr)
+
+    # Add Copy/Paste Share Modal (avoids Chrome's HTTP blob download warning on LAN IPs)
+    if 'id="shareJsonModal"' not in html:
+        share_modal = r'''
+  <!-- MODAL: SHARE / COPY / PASTE TABLES JSON (HTTP-SAFE) -->
+  <div id="shareJsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-lg rounded-2xl bg-gradient-to-b from-stone-900 to-stone-950 border-2 border-cyan-400 p-5 shadow-2xl text-amber-50">
+      <div class="flex items-center justify-between border-b border-cyan-500/40 pb-2.5 mb-3">
+        <h2 id="shareJsonTitle" class="font-oswald text-lg tracking-wider text-cyan-300">📤 SHARE / EXPORT TABLES</h2>
+        <button type="button" id="closeShareJsonBtn" class="px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-cyan-200 font-bold text-sm">✕</button>
+      </div>
+      <p id="shareJsonHint" class="text-xs text-stone-300 mb-2">
+        Copy this JSON to share directly (zero HTTPS warning), or download as shared_tables.json.
+      </p>
+      <textarea id="shareJsonBox" rows="8" spellcheck="false"
+        class="w-full p-2.5 rounded-lg bg-black/80 border border-cyan-500/50 text-amber-100 font-mono-retro text-[11px] focus:outline-none focus:border-cyan-300 select-text"></textarea>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCopyShareJson" class="px-3 py-1.5 rounded-lg bg-gradient-to-b from-cyan-300 to-cyan-500 text-stone-950 font-oswald font-bold text-xs border border-cyan-100 hover:brightness-110">📋 COPY JSON</button>
+          <button type="button" id="btnDownloadShareJson" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-200 font-oswald font-bold text-xs border border-amber-400/50">💾 DOWNLOAD FILE</button>
+        </div>
+        <button type="button" id="btnApplyPastedJson" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-b from-emerald-300 to-emerald-500 text-stone-950 font-oswald font-bold text-xs border border-emerald-100 hover:brightness-110">📥 IMPORT PASTED</button>
+      </div>
+    </div>
+  </div>
+'''
+        if '<script type="module"' in html:
+            html = html.replace('<script type="module"', share_modal.strip() + '\n\n  <script type="module"', 1)
+            print("  [OK] Added #shareJsonModal (HTTP-safe Copy/Paste Share) to index.html")
 
     write_text("index.html", html)
 
@@ -191,14 +220,124 @@ NEW_LOAD_AND_SHARE_JS = r'''  function applyTableRows(rows, targetList, isShared
   async function importTablesFromFile(file) {
     if (!file) return;
     try {
-      const text = await file.text();
+      const sharedResp = await fetch(`./tables/shared_tables.json?v=3.5.1&_=${Date.now()}`);
+      if (sharedResp.ok) {
+        const sharedData = await sharedResp.json();
+        const sharedRows = Array.isArray(sharedData.tables) ? sharedData.tables : [];
+        applyTableRows(sharedRows, targetList, true);
+        allRows = sharedRows;
+      }
+    } catch (_) {}
+
+    try {
+      const resp = await fetch('/api/tables');
+      if (resp.ok) {
+        const data = await resp.json();
+        const rows = Array.isArray(data.tables) ? data.tables : [];
+        applyTableRows(rows, targetList, false);
+        allRows = rows;
+      }
+    } catch (_) {}
+
+    if (onTablesChanged) onTablesChanged();
+    return allRows;
+  }
+
+  let lastExportJsonStr = '';
+
+  function openShareModal(jsonText) {
+    const modal = document.getElementById('shareJsonModal');
+    const box = document.getElementById('shareJsonBox');
+    if (box) box.value = jsonText || '';
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (box) {
+        box.focus();
+        box.select();
+      }
+    }
+  }
+
+  function closeShareModal() {
+    const modal = document.getElementById('shareJsonModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  // Open HTTP-safe Share Modal (Copy JSON directly or Download shared_tables.json)
+  async function exportAllTablesToJson() {
+    try {
+      const resp = await fetch('/api/tables');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const rows = Array.isArray(data.tables) ? data.tables : [];
+      if (rows.length === 0) {
+        backglass.setStatus('NO SAVED EDITS IN SQLITE YET — CLICK 💾 SAVE ON A TABLE FIRST!');
+        return;
+      }
+      const bundle = {
+        ok: true,
+        exportedAt: new Date().toISOString(),
+        tables: rows
+      };
+      lastExportJsonStr = JSON.stringify(bundle, null, 2);
+      backglass.closeModal('tablesModal');
+      openShareModal(lastExportJsonStr);
+      backglass.setStatus(`📤 READY TO SHARE ${rows.length} TABLE${rows.length === 1 ? '' : 'S'} — CLICK 📋 COPY JSON OR 💾 DOWNLOAD!`);
+    } catch (err) {
+      backglass.setStatus(`EXPORT ERROR: ${err.message}`);
+    }
+  }
+
+  function downloadShareJsonFile() {
+    const box = document.getElementById('shareJsonBox');
+    const text = (box && box.value.trim()) || lastExportJsonStr;
+    if (!text) return;
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'shared_tables.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backglass.setStatus('💾 DOWNLOADING shared_tables.json (IF CHROME WARNS ON HTTP, CLICK "KEEP").');
+  }
+
+  async function copyShareJsonToClipboard() {
+    const box = document.getElementById('shareJsonBox');
+    const text = (box && box.value.trim()) || lastExportJsonStr;
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else if (box) {
+        box.select();
+        document.execCommand('copy');
+      }
+      audio.playWinChime();
+      backglass.setStatus('📋 COPIED ALL TABLES JSON TO CLIPBOARD! SEND IT TO YOUR BROTHER TO PASTE & IMPORT.');
+    } catch (_) {
+      if (box) {
+        box.select();
+        document.execCommand('copy');
+      }
+      backglass.setStatus('📋 SELECTED JSON — PRESS CTRL+C TO COPY!');
+    }
+  }
+
+  async function importTablesFromJsonText(text) {
+    try {
       const parsed = JSON.parse(text);
       const rows = Array.isArray(parsed)
         ? parsed
         : (Array.isArray(parsed.tables) ? parsed.tables : []);
 
       if (rows.length === 0) {
-        backglass.setStatus('IMPORT FAILED: NO TABLES FOUND IN THAT JSON FILE.');
+        backglass.setStatus('IMPORT FAILED: NO TABLES FOUND IN THAT JSON.');
         return;
       }
 
@@ -221,37 +360,51 @@ NEW_LOAD_AND_SHARE_JS = r'''  function applyTableRows(rows, targetList, isShared
 
       await loadSavedTables(tables);
       if (typeof onReloadTable === 'function') onReloadTable();
+      closeShareModal();
       backglass.closeModal('tablesModal');
       audio.playWinChime();
       backglass.setStatus(`📥 IMPORTED ${importedCount} TABLE${importedCount === 1 ? '' : 'S'} INTO SQLITE! OPEN "TABLES" TO PLAY.`);
     } catch (err) {
       backglass.setStatus(`IMPORT ERROR: ${err.message}`);
     }
+  }
+
+  // Import a shared_tables.json file directly into persistent SQLite (/api/tables)
+  async function importTablesFromFile(file) {
+    if (!file) return;
+    const text = await file.text();
+    await importTablesFromJsonText(text);
   }'''
 
 
 def patch_table_editor_js() -> None:
-    """Add shared_tables.json boot loading plus Export / Import JSON handlers to tableEditor.js."""
+    """Add shared_tables.json boot loading plus HTTP-safe Copy/Paste & File Export/Import."""
     rel = "js/ui/tableEditor.js"
     code = read_text(rel)
 
-    # 1. Replace loadSavedTables() with applyTableRows + loadSavedTables + export/import helpers
-    if "function exportAllTablesToJson" not in code:
-        load_re = re.compile(
-            r"  async function loadSavedTables\(tableList = tables\) \{[\s\S]*?(?=\n  // Save current table geometry|\n  async function saveToServer)"
-        )
-        if load_re.search(code):
-            code = load_re.sub(NEW_LOAD_AND_SHARE_JS, code, count=1)
-            print("  [OK] Upgraded loadSavedTables() + added Export/Import helpers in tableEditor.js")
-        else:
-            print("  [ERROR] Could not locate loadSavedTables() in tableEditor.js", file=sys.stderr)
-            sys.exit(1)
+    # 1. Replace either the pre-v3.5.0 loadSavedTables() OR the v3.5.0 applyTableRows..importTablesFromFile block
+    load_re = re.compile(
+        r"  (?:function applyTableRows\(rows, targetList, isShared = false\) \{|async function loadSavedTables\(tableList = tables\) \{)[\s\S]*?(?=\n  // Save current table geometry|\n  async function saveToServer)"
+    )
+    if load_re.search(code):
+        code = load_re.sub(NEW_LOAD_AND_SHARE_JS, code, count=1)
+        print("  [OK] Upgraded loadSavedTables() + HTTP-safe Share/Copy/Paste/Import helpers in tableEditor.js")
     else:
-        print("  [OK] tableEditor.js already has Export/Import helpers")
+        print("  [ERROR] Could not locate loadSavedTables() in tableEditor.js", file=sys.stderr)
+        sys.exit(1)
 
-    # 2. Wire up #btnExportTables, #btnImportTables, and #importTablesFile
-    if "btnExportTables" not in code:
-        bind_share = r"""  document.getElementById('btnExportTables')?.addEventListener('click', exportAllTablesToJson);
+    # 2. Wire up #btnExportTables, #btnImportTables, and #shareJsonModal buttons
+    if "btnCopyShareJson" not in code:
+        bind_modal = r"""  document.getElementById('closeShareJsonBtn')?.addEventListener('click', closeShareModal);
+  document.getElementById('btnCopyShareJson')?.addEventListener('click', copyShareJsonToClipboard);
+  document.getElementById('btnDownloadShareJson')?.addEventListener('click', downloadShareJsonFile);
+  document.getElementById('btnApplyPastedJson')?.addEventListener('click', () => {
+    const box = document.getElementById('shareJsonBox');
+    if (box && box.value.trim()) importTablesFromJsonText(box.value.trim());
+  });
+"""
+        if "btnExportTables" not in code:
+            bind_share = r"""  document.getElementById('btnExportTables')?.addEventListener('click', exportAllTablesToJson);
   const importFileInput = document.getElementById('importTablesFile');
   document.getElementById('btnImportTables')?.addEventListener('click', () => {
     if (importFileInput) {
@@ -263,14 +416,19 @@ def patch_table_editor_js() -> None:
     const f = e.target.files && e.target.files[0];
     if (f) importTablesFromFile(f);
   });
-
-  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));"""
-        code = code.replace(
-            "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
-            bind_share,
-            1,
-        )
-        print("  [OK] Wired up Export/Import buttons in tableEditor.js")
+""" + bind_modal + "\n  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));"
+            code = code.replace(
+                "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+                bind_share,
+                1,
+            )
+        else:
+            code = code.replace(
+                "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+                bind_modal + "\n  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+                1,
+            )
+        print("  [OK] Wired up HTTP-safe Share Modal buttons in tableEditor.js")
 
     write_text(rel, code)
 
@@ -280,15 +438,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.5.0 — Share, Export & Import Custom Tables...")
+    print("Applying v3.5.1 — HTTP-Safe Share/Copy/Paste + Export/Import Custom Tables...")
     ensure_shared_tables_json()
     patch_index_html()
     patch_table_editor_js()
 
-    print("\n✅ Updated to v3.5.0!")
+    print("\n✅ Updated to v3.5.1!")
     print("To automatically share ALL your current SQLite table edits with your brother in GitHub/Dockhand, run:")
     print("  curl -s http://localhost:8190/api/tables > /Volume1/MNPpc/BingoPinball/www/tables/shared_tables.json")
-    print('  ./Deploy.sh push "v3.5.0: Add Export/Import & share all custom tables with my brother"')
+    print('  ./Deploy.sh push "v3.5.1: Add HTTP-safe Copy/Paste Share modal & bundle custom tables"')
 
 
 if __name__ == "__main__":
