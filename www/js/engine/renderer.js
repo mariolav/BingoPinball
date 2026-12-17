@@ -743,16 +743,17 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
   }
 
-  // Draw a dense, realistic Bally SP-112A coiled steel extension spring along any straight or curved rail
+  // Ultra-fast zero-join helical Bally SP-112A coiled steel spring (never stalls Chrome Skia)
   function drawCoiledSpringWall(targetCtx, seg) {
     if (!seg || !Number.isFinite(seg.x1) || !Number.isFinite(seg.y1) || !Number.isFinite(seg.x2) || !Number.isFinite(seg.y2)) return;
     const isCurved = Number.isFinite(seg.cx) && Number.isFinite(seg.cy);
-    const pts = [];
-    const sampleCount = 32;
-    let totalLen = 0;
 
-    for (let i = 0; i <= sampleCount; i++) {
-      const t = i / sampleCount;
+    // Measure approximate arc length safely
+    const SAMPLES = 24;
+    const pts = [];
+    let totalLen = 0;
+    for (let i = 0; i <= SAMPLES; i++) {
+      const t = i / SAMPLES;
       let px, py;
       if (isCurved) {
         const u = 1 - t;
@@ -762,22 +763,40 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         px = seg.x1 + (seg.x2 - seg.x1) * t;
         py = seg.y1 + (seg.y2 - seg.y1) * t;
       }
-      if (i > 0) {
-        totalLen += Math.hypot(px - pts[i - 1].x, py - pts[i - 1].y);
-      }
+      if (i > 0) totalLen += Math.hypot(px - pts[i - 1].x, py - pts[i - 1].y);
       pts.push({ x: px, y: py, d: totalLen });
     }
+    if (!Number.isFinite(totalLen) || totalLen < 8) return;
 
-    if (!Number.isFinite(totalLen) || totalLen < 6) return;
+    // Cap coil count at 140 individual slanted turns (zero path joins = instant GPU draw!)
+    const coilPitch = 3.1;
+    const count = Math.max(4, Math.min(140, Math.floor((totalLen - 6) / coilPitch)));
+    const halfW = 3.6;
 
-    // Dense 2.5px coil pitch (matches real tightly-wound Bally SP-112A perimeter springs)
-    const coilStep = 2.5;
-    const steps = Math.max(8, Math.min(320, Math.round(totalLen / coilStep)));
-    const coilPts = [];
+    targetCtx.save();
+    targetCtx.lineCap = 'round';
+
+    // 1. Soft dark shadow & cylindrical spring core
+    const traceSpine = (ox, oy) => {
+      targetCtx.beginPath();
+      targetCtx.moveTo(seg.x1 + ox, seg.y1 + oy);
+      if (isCurved) targetCtx.quadraticCurveTo(seg.cx + ox, seg.cy + oy, seg.x2 + ox, seg.y2 + oy);
+      else targetCtx.lineTo(seg.x2 + ox, seg.y2 + oy);
+      targetCtx.stroke();
+    };
+    targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
+    targetCtx.lineWidth = 6.4;
+    traceSpine(1.4, 1.8);
+
+    targetCtx.strokeStyle = '#2c343d';
+    targetCtx.lineWidth = 5.4;
+    traceSpine(0, 0);
+
+    // 2. Batch all individual slanted chrome coil turns into ONE disconnected stroke (no round-join overhead)
+    const turns = [];
     let pIdx = 0;
-
-    for (let i = 0; i <= steps; i++) {
-      const targetD = (i / steps) * totalLen;
+    for (let i = 1; i <= count; i++) {
+      const targetD = 3 + ((i - 0.5) / count) * (totalLen - 6);
       while (pIdx < pts.length - 2 && pts[pIdx + 1].d < targetD) pIdx++;
       const a = pts[pIdx];
       const b = pts[pIdx + 1];
@@ -788,43 +807,38 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       const tx = b.x - a.x;
       const ty = b.y - a.y;
       const tLen = Math.hypot(tx, ty) || 1;
-      const nx = -ty / tLen;
-      const ny = tx / tLen;
-
-      // Taper at the very ends so the coils hook neatly onto the anchor posts
-      const amp = (i === 0 || i === steps) ? 0 : (i % 2 === 0 ? 3.8 : -3.8);
-      coilPts.push({ x: cx + nx * amp, y: cy + ny * amp });
+      const ux = tx / tLen;
+      const uy = ty / tLen;
+      const nx = -uy;
+      const ny = ux;
+      // Slight helical slant along tangent for authentic coiled-wire look
+      turns.push({
+        x1: cx - nx * halfW - ux * 1.0,
+        y1: cy - ny * halfW - uy * 1.0,
+        x2: cx + nx * halfW + ux * 1.0,
+        y2: cy + ny * halfW + uy * 1.0
+      });
     }
 
-    targetCtx.save();
-    targetCtx.lineCap = 'round';
-    targetCtx.lineJoin = 'round';
-
-    // Subtle drop shadow
-    targetCtx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
-    targetCtx.lineWidth = 3.6;
+    targetCtx.strokeStyle = '#8b97a4';
+    targetCtx.lineWidth = 2.0;
     targetCtx.beginPath();
-    targetCtx.moveTo(coilPts[0].x + 1.4, coilPts[0].y + 1.8);
-    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x + 1.4, coilPts[i].y + 1.8);
+    for (const tr of turns) {
+      targetCtx.moveTo(tr.x1, tr.y1);
+      targetCtx.lineTo(tr.x2, tr.y2);
+    }
     targetCtx.stroke();
 
-    // Dark steel outer coil outline
-    targetCtx.strokeStyle = '#313942';
-    targetCtx.lineWidth = 2.8;
+    targetCtx.strokeStyle = '#eef4fa';
+    targetCtx.lineWidth = 1.05;
     targetCtx.beginPath();
-    targetCtx.moveTo(coilPts[0].x, coilPts[0].y);
-    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x, coilPts[i].y);
+    for (const tr of turns) {
+      targetCtx.moveTo(tr.x1, tr.y1);
+      targetCtx.lineTo(tr.x2, tr.y2);
+    }
     targetCtx.stroke();
 
-    // Bright chrome wire core
-    targetCtx.strokeStyle = '#e8eff5';
-    targetCtx.lineWidth = 1.35;
-    targetCtx.beginPath();
-    targetCtx.moveTo(coilPts[0].x, coilPts[0].y);
-    for (let i = 1; i < coilPts.length; i++) targetCtx.lineTo(coilPts[i].x, coilPts[i].y);
-    targetCtx.stroke();
-
-    // Compact brass end anchor rings
+    // 3. Compact brass end anchor rings
     for (const [ax, ay] of [[seg.x1, seg.y1], [seg.x2, seg.y2]]) {
       targetCtx.fillStyle = '#e3b859';
       targetCtx.strokeStyle = '#3b2410';
@@ -874,11 +888,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     } else if (table.vectorBg) {
       drawVectorBgJson(g, table.vectorBg);
     } else if (svgBgImg && svgBgImg.complete && svgBgImg.naturalWidth > 0) {
-      sctx.drawImage(svgBgImg, 22, 0, 384, g.PF_H);
+      sctx.drawImage(svgBgImg, 22, 0, effLaneX - 22, g.PF_H);
     } else if (table.customTheme) {
       drawCustomThemeArtwork(g, table.customTheme);
     } else if (customPlayfieldImg && customPlayfieldImg.complete && customPlayfieldImg.naturalWidth > 0) {
-      sctx.drawImage(customPlayfieldImg, 22, 0, 384, 700);
+      sctx.drawImage(customPlayfieldImg, 22, 0, effLaneX - 22, g.PF_H);
     } else if (table.artStyle === 'royalTiger') {
       drawRoyalTigerArtwork(g);
     } else if (table.artStyle === 'pinball70s') {
@@ -1414,7 +1428,10 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     // Bottom Apron Cover Plate (6-point reshapable polygon with Colors, Matching Theme & Stars)
     const coverCfg = g.bottomCover || { enabled: true };
     if (coverCfg.enabled !== false) {
-      let pts = Array.isArray(coverCfg.pts) && coverCfg.pts.length === 6 ? coverCfg.pts : null;
+      const apronRightX = Math.max(g.LANE_X || 420, 420) - 2;
+      let pts = Array.isArray(coverCfg.pts) && coverCfg.pts.length === 6
+        ? coverCfg.pts.map((p, idx) => (idx === 5 && p.x >= 400 && p.x < apronRightX ? { x: apronRightX, y: p.y } : p))
+        : null;
       if (!pts) {
         if (typeof coverCfg.y === 'number') {
           const cy = coverCfg.y;
@@ -1426,7 +1443,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
             { x: 192, y: notchY },
             { x: 236, y: notchY },
             { x: 302, y: shoulderY },
-            { x: 406, y: cy }
+            { x: apronRightX, y: cy }
           ];
         } else {
           pts = [
@@ -1435,7 +1452,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
             { x: 192, y: 712 },
             { x: 236, y: 712 },
             { x: 306, y: 670 },
-            { x: 406, y: 604 }
+            { x: apronRightX, y: 604 }
           ];
         }
       }
@@ -1514,7 +1531,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       const traceApron = () => {
         ctx.beginPath();
         traceApronTop(0, false);
-        ctx.lineTo(406, g.PF_H);
+        ctx.lineTo(Math.max(g.LANE_X || 420, 420) - 2, g.PF_H);
         ctx.lineTo(22, g.PF_H);
         ctx.closePath();
       };

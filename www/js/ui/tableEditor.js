@@ -298,7 +298,7 @@ export function createTableEditor({
 
   function clampPlayfield(x, y) {
     return {
-      x: Math.round(Math.max(24, Math.min(404, x))),
+      x: Math.round(Math.max(24, Math.min(416, x))),
       y: Math.round(Math.max(26, Math.min(710, y)))
     };
   }
@@ -313,7 +313,7 @@ export function createTableEditor({
         { x: 192, y: notchY },
         { x: 236, y: notchY },
         { x: 302, y: shoulderY },
-        { x: 406, y: baseY }
+        { x: 418, y: baseY }
       ];
     }
     return [
@@ -322,7 +322,7 @@ export function createTableEditor({
       { x: 192, y: 712 },
       { x: 236, y: 712 },
       { x: 306, y: 670 },
-      { x: 406, y: 604 }
+      { x: 418, y: 604 }
     ];
   }
 
@@ -1220,7 +1220,7 @@ export function createTableEditor({
       }
       if (!Number.isFinite(card.w) || card.w < 60 || card.w > 220) card.w = def.w;
       if (!Number.isFinite(card.h) || card.h < 36 || card.h > 130) card.h = def.h;
-      if (!Number.isFinite(card.x) || card.x < 10 || card.x > 406 - card.w) card.x = def.x;
+      if (!Number.isFinite(card.x) || card.x < 10 || card.x > 418 - card.w) card.x = def.x;
       if (!Number.isFinite(card.y) || card.y < 10 || card.y > 758 - card.h) card.y = def.y;
       if (!Array.isArray(card.lines)) card.lines = [...def.lines];
       if (!card.title) card.title = def.title;
@@ -1508,7 +1508,7 @@ export function createTableEditor({
     const offset = 22;
 
     if (selected.kind === 'post') {
-      copy.x = Math.min(396, copy.x + offset);
+      copy.x = Math.min(412, copy.x + offset);
       copy.y = Math.min(690, copy.y + offset);
       g.posts.push(copy);
       selected = { kind: 'post', index: g.posts.length - 1 };
@@ -1593,7 +1593,7 @@ export function createTableEditor({
       const cy = item.y + oldH / 2;
       item.w = Math.round(Math.max(84, Math.min(180, oldW * factor)));
       item.h = Math.round(Math.max(46, Math.min(104, oldH * factor)));
-      item.x = Math.round(Math.max(22, Math.min(406 - item.w, cx - item.w / 2)));
+      item.x = Math.round(Math.max(22, Math.min(418 - item.w, cx - item.w / 2)));
       item.y = Math.round(Math.max(40, Math.min(758 - item.h, cy - item.h / 2)));
     } else if (selected.kind === 'saucer' || selected.kind === 'rollover' || selected.kind === 'outlane') {
       item.r = Math.round(Math.max(8, Math.min(26, (item.r || 13) * factor)) * 10) / 10;
@@ -1972,8 +1972,8 @@ export function createTableEditor({
         bc.pts[idx].y = ny;
         // Outer left (0) and outer right (5) stay anchored to the cabinet walls; inner 4 corners move freely in X & Y
         if (idx === 0) bc.pts[idx].x = 22;
-        else if (idx === 5) bc.pts[idx].x = 406;
-        else bc.pts[idx].x = Math.round(Math.max(30, Math.min(398, pt.x)));
+        else if (idx === 5) bc.pts[idx].x = 418;
+        else bc.pts[idx].x = Math.round(Math.max(30, Math.min(412, pt.x)));
       }
     } else if (dragging.kind === 'bgBottom') {
       const bc = ensureBottomCover();
@@ -2021,14 +2021,14 @@ export function createTableEditor({
         const nextX = dragging.origX + (pt.x - dragging.startX);
         const nextY = dragging.origY + (pt.y - dragging.startY);
         if (Number.isFinite(nextX) && Number.isFinite(nextY)) {
-          card.x = Math.round(Math.max(22, Math.min(406 - card.w, nextX)));
+          card.x = Math.round(Math.max(22, Math.min(418 - card.w, nextX)));
           card.y = Math.round(Math.max(40, Math.min(758 - card.h, nextY)));
         }
       }
     } else if (dragging.kind === 'flipper') {
       const fl = (g.flippers || [])[dragging.index];
       if (fl && Number.isFinite(dragging.origX) && Number.isFinite(dragging.origY)) {
-        fl.x = Math.round(Math.max(36, Math.min(392, dragging.origX + (pt.x - dragging.startX))));
+        fl.x = Math.round(Math.max(36, Math.min(406, dragging.origX + (pt.x - dragging.startX))));
         fl.y = Math.round(Math.max(120, Math.min(710, dragging.origY + (pt.y - dragging.startY))));
       }
     } else if (dragging.kind === 'bingoHole') {
@@ -2128,7 +2128,7 @@ export function createTableEditor({
 
     ctx.save();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    for (let gx = 40; gx <= 400; gx += 20) {
+    for (let gx = 40; gx <= 416; gx += 20) {
       for (let gy = 40; gy <= 700; gy += 20) {
         ctx.fillRect(gx - 0.8, gy - 0.8, 1.6, 1.6);
       }
@@ -3143,8 +3143,8 @@ export function createTableEditor({
       if (!ptObj) return false;
       ptObj.y = Math.round(Math.max(540, Math.min(752, ptObj.y + dy)));
       if (selected.index === 0) ptObj.x = 22;
-      else if (selected.index === 5) ptObj.x = 406;
-      else ptObj.x = Math.round(Math.max(30, Math.min(398, ptObj.x + dx)));
+      else if (selected.index === 5) ptObj.x = 418;
+      else ptObj.x = Math.round(Math.max(30, Math.min(412, ptObj.x + dx)));
     } else if (selected.kind === 'bgBottom') {
       const bc = ensureBottomCover();
       if (!bc || !Array.isArray(bc.pts)) return false;
@@ -3154,14 +3154,14 @@ export function createTableEditor({
       bc.enabled = true;
       bc.pts = bc.pts.map(p => ({ x: p.x, y: p.y + cdy }));
     } else if (selected.kind === 'helpCard') {
-      item.x = Math.round(Math.max(22, Math.min(406 - item.w, item.x + dx)));
+      item.x = Math.round(Math.max(22, Math.min(418 - item.w, item.x + dx)));
       item.y = Math.round(Math.max(40, Math.min(758 - item.h, item.y + dy)));
     } else if (selected.kind === 'wallEnd') {
       if (selected.end === 1) {
-        item.x1 = Math.round(Math.max(24, Math.min(404, item.x1 + dx)));
+        item.x1 = Math.round(Math.max(24, Math.min(416, item.x1 + dx)));
         item.y1 = Math.round(Math.max(26, Math.min(710, item.y1 + dy)));
       } else {
-        item.x2 = Math.round(Math.max(24, Math.min(404, item.x2 + dx)));
+        item.x2 = Math.round(Math.max(24, Math.min(416, item.x2 + dx)));
         item.y2 = Math.round(Math.max(26, Math.min(710, item.y2 + dy)));
       }
     } else if (selected.kind === 'wallLine') {
@@ -3174,7 +3174,7 @@ export function createTableEditor({
       const yKey = `${selected.corner}y`;
       const oldX = item[xKey];
       const oldY = item[yKey];
-      const nx = Math.round(Math.max(24, Math.min(404, oldX + dx)));
+      const nx = Math.round(Math.max(24, Math.min(416, oldX + dx)));
       const ny = Math.round(Math.max(26, Math.min(710, oldY + dy)));
       item[xKey] = nx;
       item[yKey] = ny;
@@ -3190,7 +3190,7 @@ export function createTableEditor({
       moveAttachedWalls(g, oldB[0], oldB[1], item.bx, item.by);
       moveAttachedWalls(g, oldC[0], oldC[1], item.cx, item.cy);
     } else if (typeof item.x === 'number' && typeof item.y === 'number') {
-      item.x = Math.round(Math.max(24, Math.min(404, item.x + dx)));
+      item.x = Math.round(Math.max(24, Math.min(416, item.x + dx)));
       item.y = Math.round(Math.max(26, Math.min(710, item.y + dy)));
     } else {
       return false;
@@ -3222,7 +3222,7 @@ export function createTableEditor({
         const dw = key === 'ArrowRight' ? 2 : -2;
         const cx = item.x + oldW / 2;
         item.w = Math.round(Math.max(76, Math.min(196, oldW + dw)));
-        item.x = Math.round(Math.max(22, Math.min(406 - item.w, cx - item.w / 2)));
+        item.x = Math.round(Math.max(22, Math.min(418 - item.w, cx - item.w / 2)));
       } else {
         const dh = key === 'ArrowDown' ? 2 : -2;
         const cy = item.y + oldH / 2;
