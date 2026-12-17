@@ -685,8 +685,8 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
           // Warm classic 3-bulb marquee marquee chase
           b.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
         } else {
-          // Subtle steady glow on every 4th bulb during active ball play
-          b.classList.toggle('bulb-lit', i % 4 === 0);
+          // Keep jeweled Showtime bulbs chasing smoothly throughout active gameplay!
+          b.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
         }
       }
     }, 220);
