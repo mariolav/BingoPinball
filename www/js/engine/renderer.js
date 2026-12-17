@@ -746,6 +746,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   }
 
   // Delegated to isolated js/engine/springRail.js
+  // Delegated to isolated js/engine/springRail.js
   function drawCoiledSpringWall(targetCtx, seg) {
     drawSpringRail(targetCtx, seg);
   }

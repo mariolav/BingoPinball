@@ -1011,7 +1011,84 @@ export function createTableEditor({
     audio.playWinChime();
     syncLiveTable(false);
     exitAlignMode(`ALIGNED ${pts.length - 1} ITEM(S) TO MASTER ★1 (${alignDir.toUpperCase()})!`);
-  } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+  }
+
+  function updateSizeBarUI() {
+    if (sizeBarEl) {
+      sizeBarEl.classList.toggle('hidden', !sizeMode);
+      sizeBarEl.classList.toggle('flex', sizeMode);
+    }
+    if (sizeCountEl) {
+      sizeCountEl.textContent = `${sizeSelection.length} SEL`;
+    }
+    (sizeBarEl || document).querySelectorAll('.ed-size-rule').forEach(btn => {
+      const isSel = btn.dataset.sizerule === sizeRule;
+      btn.classList.toggle('bg-amber-400', isSel);
+      btn.classList.toggle('text-stone-950', isSel);
+      btn.classList.toggle('border-amber-200', isSel);
+      btn.classList.toggle('bg-stone-800', !isSel);
+      btn.classList.toggle('text-stone-200', !isSel);
+      btn.classList.toggle('border-stone-600', !isSel);
+    });
+    updateToolButtonHighlights();
+    drawItemPreview();
+  }
+
+  function exitSizeMode(msg = null) {
+    sizeMode = false;
+    sizeSelection = [];
+    updateSizeBarUI();
+    if (msg) backglass.setStatus(msg);
+  }
+
+  function getItemSizeMetric(ref) {
+    const item = getItemByRef(ref);
+    if (!item) return null;
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+      return Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+    }
+    if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+      const d1 = Math.hypot(item.bx - item.ax, item.by - item.ay);
+      const d2 = Math.hypot(item.cx - item.bx, item.cy - item.by);
+      const d3 = Math.hypot(item.ax - item.cx, item.ay - item.cy);
+      return d1 + d2 + d3;
+    }
+    if (ref.kind === 'flipper') return item.length || 66;
+    if (ref.kind === 'textItem') return item.size || 13;
+    return item.r || 12;
+  }
+
+  function setItemSizeMetric(ref, targetVal) {
+    const g = getGeom();
+    const item = getItemByRef(ref);
+    if (!g || !item || !targetVal || targetVal <= 0) return;
+
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+      const curLen = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+      if (curLen < 0.001) return;
+      const oldX1 = item.x1, oldY1 = item.y1;
+      const oldX2 = item.x2, oldY2 = item.y2;
+      const mx = (item.x1 + item.x2) / 2;
+      const my = (item.y1 + item.y2) / 2;
+      const ux = (item.x2 - item.x1) / curLen;
+      const uy = (item.y2 - item.y1) / curLen;
+      const half = targetVal / 2;
+      item.x1 = Math.round(mx - ux * half);
+      item.y1 = Math.round(my - uy * half);
+      item.x2 = Math.round(mx + ux * half);
+      item.y2 = Math.round(my + uy * half);
+
+      // Keep cap pins seated on endpoints attached to the resized line
+      for (const p of (g.posts || [])) {
+        if (Math.hypot(p.x - oldX1, p.y - oldY1) <= 4.5) {
+          p.x = item.x1;
+          p.y = item.y1;
+        } else if (Math.hypot(p.x - oldX2, p.y - oldY2) <= 4.5) {
+          p.x = item.x2;
+          p.y = item.y2;
+        }
+      }
+    } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
       const curPerim = getItemSizeMetric(ref);
       if (!curPerim || curPerim < 1) return;
       const factor = targetVal / curPerim;
@@ -1234,6 +1311,7 @@ export function createTableEditor({
 
   // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   // [SPRING_DEBUG_LOG] Render direct clickable W1, W2, W3... wall toggle pills in #edSpringWallPills
+  // [SPRING_DEBUG_LOG] Render direct clickable W1, W2, W3... wall toggle pills in #edSpringWallPills
   function renderSpringWallPills() {
     const host = document.getElementById('edSpringWallPills');
     const g = getGeom();
@@ -1257,6 +1335,7 @@ export function createTableEditor({
     });
   }
 
+  // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   // [SPRING_DEBUG_LOG] Unified isolated spring toggle with timestamped step-by-step trace
   function applySpringToggleToWall(wallIndex, source = 'tool') {
     const g = getGeom();

@@ -41,7 +41,7 @@ def write_text(rel_path: str, content: str) -> None:
 
 
 def replace_js_function(code: str, signature_prefix: str, replacement: str) -> tuple[str, bool]:
-    """Replace a top-level or nested JS function block using balanced curly braces."""
+    """Replace a top-level or nested JS function block using balanced curly braces (comment-safe)."""
     start = code.find(signature_prefix)
     if start == -1:
         return code, False
@@ -54,15 +54,30 @@ def replace_js_function(code: str, signature_prefix: str, replacement: str) -> t
     in_single = False
     in_double = False
     in_template = False
+    in_line_comment = False
+    in_block_comment = False
     escaped = False
 
     while pos < len(code):
         ch = code[pos]
+        nxt = code[pos + 1] if pos + 1 < len(code) else ""
+        if in_line_comment:
+            if ch == "\n":
+                in_line_comment = False
+            pos += 1
+            continue
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                pos += 2
+                continue
+            pos += 1
+            continue
         if escaped:
             escaped = False
             pos += 1
             continue
-        if ch == "\\":
+        if ch == "\\" and (in_single or in_double or in_template):
             escaped = True
             pos += 1
             continue
@@ -76,6 +91,14 @@ def replace_js_function(code: str, signature_prefix: str, replacement: str) -> t
             if ch == "`":
                 in_template = False
         else:
+            if ch == "/" and nxt == "/":
+                in_line_comment = True
+                pos += 2
+                continue
+            if ch == "/" and nxt == "*":
+                in_block_comment = True
+                pos += 2
+                continue
             if ch == "'":
                 in_single = True
             elif ch == '"':
@@ -354,10 +377,10 @@ export function applySpringWallBounce(ball, seg, dot, nx, ny, audio) {
 
 
 def patch_index_html() -> None:
-    """Bump version to v3.7.2, add 〰️ SPRING tool & removable on-screen Spring Log + Wall Pills."""
+    """Bump version to v3.7.3, add 〰️ SPRING tool & removable on-screen Spring Log + Wall Pills."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.7.2", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.7.2", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.7.3", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.7.3", html)
 
     if 'data-edtool="toggleSpring"' not in html:
         spring_tool_btn = (
@@ -642,7 +665,8 @@ def patch_table_editor_js() -> None:
                 1,
             )
 
-    copy_btn_js = r"""  document.getElementById('edCopySpringLogBtn')?.addEventListener('click', async () => {
+    copy_btn_handler = r"""  // [SPRING_DEBUG_LOG] HTTP-safe Copy Log button
+  document.getElementById('edCopySpringLogBtn')?.addEventListener('click', async () => {
     const txt = getSpringLogText() || document.getElementById('edSpringLogText')?.textContent || '';
     if (!txt) return;
     let copied = false;
@@ -653,77 +677,170 @@ def patch_table_editor_js() -> None:
       }
     } catch (_) {}
     if (!copied) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = txt;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        copied = document.execCommand('copy');
-        document.body.removeChild(ta);
-      } catch (_) {}
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { copied = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
     }
-    backglass.setStatus(copied ? '📋 COPIED FULL SPRING TRACE LOG TO CLIPBOARD!' : 'SELECT & COPY THE GREEN LOG TEXT ABOVE.');
+    backglass.setStatus(copied ? '📋 COPIED SPRING LOG TO CLIPBOARD!' : '⚠️ SELECT LOG TEXT & PRESS CTRL+C');
   });"""
 
-    old_copy_re = re.compile(r"  document\.getElementById\('edCopySpringLogBtn'\)\?\.addEventListener\('click',[\s\S]*?\n  \}\);")
-    if old_copy_re.search(code):
-        code = old_copy_re.sub(copy_btn_js, code, count=1)
-        print("  [OK] Upgraded 📋 COPY LOG with HTTP-safe execCommand fallback in tableEditor.js")
-    else:
+    if "edCopySpringLogBtn" not in code:
         code = code.replace(
             "  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
-            copy_btn_js + "\n\n  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
+            copy_btn_handler + "\n  document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));",
             1,
         )
         print("  [OK] Wired HTTP-safe 📋 COPY LOG button in tableEditor.js")
+    else:
+        existing_copy_re = re.compile(
+            r"  (?:// \[SPRING_DEBUG_LOG\][^\n]*\n)?  document\.getElementById\('edCopySpringLogBtn'\)\?\.addEventListener\('click',[\s\S]*?\n  \}\);"
+        )
+        if existing_copy_re.search(code):
+            code = existing_copy_re.sub(copy_btn_handler, code, count=1)
+            print("  [OK] Upgraded 📋 COPY LOG button with HTTP-safe fallback in tableEditor.js")
 
-    # 7. Highlight all walls with W1/W2/W3... badges in drawOverlay() when toggleSpring tool is active
-    spring_overlay_block = r"""    // Highlight all walls with W1/W2/W3... badges when dedicated 〰️ SPRING tool is active
-    if (activeTool === 'toggleSpring' && !alignMode && !sizeMode) {
-      const walls = g.wallSegments || [];
-      ctx.save();
-      for (let i = 0; i < walls.length; i++) {
-        const w = walls[i];
-        ctx.strokeStyle = w.isSpring ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.78)';
-        ctx.lineWidth = 3.2;
+    # 7. Highlight all wall lines with W1/W2/W3... badges when dedicated 〰️ SPRING tool is active
+    if "activeTool === 'toggleSpring'" not in code.split("function drawOverlay(")[-1]:
+        spring_overlay = r"""    // Highlight all walls with W1/W2/W3... badges when dedicated 〰️ SPRING tool is active
+    if (activeTool === 'toggleSpring') {
+      const wList = g.wallSegments || [];
+      for (let i = 0; i < wList.length; i++) {
+        const w = wList[i];
+        const isSp = Boolean(w.isSpring);
+        ctx.save();
+        ctx.strokeStyle = isSp ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = isSp ? 3.5 : 3.0;
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
         ctx.moveTo(w.x1, w.y1);
-        if (Number.isFinite(w.cx) && Number.isFinite(w.cy)) ctx.quadraticCurveTo(w.cx, w.cy, w.x2, w.y2);
-        else ctx.lineTo(w.x2, w.y2);
+        if (Number.isFinite(w.cx) && Number.isFinite(w.cy)) {
+          ctx.quadraticCurveTo(w.cx, w.cy, w.x2, w.y2);
+        } else {
+          ctx.lineTo(w.x2, w.y2);
+        }
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const mx = (w.x1 + w.x2) / 2;
-        const my = (w.y1 + w.y2) / 2;
-        ctx.fillStyle = w.isSpring ? '#34d399' : '#fbbf24';
+        const mx = Number.isFinite(w.cx) ? (0.25 * w.x1 + 0.5 * w.cx + 0.25 * w.x2) : (w.x1 + w.x2) / 2;
+        const my = Number.isFinite(w.cy) ? (0.25 * w.y1 + 0.5 * w.cy + 0.25 * w.y2) : (w.y1 + w.y2) / 2;
+        ctx.fillStyle = isSp ? '#34d399' : '#fbbf24';
+        ctx.strokeStyle = '#0c0a09';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.roundRect(mx - 11, my - 7, 22, 14, 3);
+        ctx.roundRect(mx - 12, my - 8, 24, 16, 4);
         ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = '#0c0a09';
-        ctx.font = 'bold 8.5px Oswald, sans-serif';
+        ctx.font = 'bold 9px Oswald, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`W${i + 1}`, mx, my + 0.5);
+        ctx.restore();
       }
-      ctx.restore();
-    }"""
+    }
 
-    if "if (activeTool === 'toggleSpring' && !alignMode && !sizeMode)" not in code:
+"""
         anchor = "    // Wall handles"
         if anchor in code:
-            code = code.replace(anchor, spring_overlay_block + "\n\n" + anchor, 1)
-            print("  [OK] Added wall W1/W2/W3 badges for 〰️ SPRING tool in drawOverlay()")
-    elif "ctx.fillText(`W${i + 1}`" not in code:
-        old_ov_re = re.compile(r"    // Highlight all walls when dedicated 〰️ SPRING tool is active[\s\S]*?      ctx\.restore\(\);\n    \}")
-        if old_ov_re.search(code):
-            code = old_ov_re.sub(spring_overlay_block, code, count=1)
-            print("  [OK] Upgraded 〰️ SPRING tool overlay with W1/W2/W3 badges")
+            code = code.replace(anchor, spring_overlay + anchor, 1)
+            print("  [OK] Added W1/W2/W3... wall badges for 〰️ SPRING tool in drawOverlay()")
 
-    # 8. Make Item #1 the MASTER reference in applyAlignment() (using balanced-brace replacer!)
+    # 8. Repair accidental v3.7.2 splice between applyAlignment() and setItemSizeMetric() if present
+    broken_splice = (
+        "    exitAlignMode(`ALIGNED ${pts.length - 1} ITEM(S) TO MASTER ★1 (${alignDir.toUpperCase()})!`);\n"
+        "  } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {"
+    )
+    repaired_splice = r"""    exitAlignMode(`ALIGNED ${pts.length - 1} ITEM(S) TO MASTER ★1 (${alignDir.toUpperCase()})!`);
+  }
+
+  function updateSizeBarUI() {
+    if (sizeBarEl) {
+      sizeBarEl.classList.toggle('hidden', !sizeMode);
+      sizeBarEl.classList.toggle('flex', sizeMode);
+    }
+    if (sizeCountEl) {
+      sizeCountEl.textContent = `${sizeSelection.length} SEL`;
+    }
+    (sizeBarEl || document).querySelectorAll('.ed-size-rule').forEach(btn => {
+      const isSel = btn.dataset.sizerule === sizeRule;
+      btn.classList.toggle('bg-amber-400', isSel);
+      btn.classList.toggle('text-stone-950', isSel);
+      btn.classList.toggle('border-amber-200', isSel);
+      btn.classList.toggle('bg-stone-800', !isSel);
+      btn.classList.toggle('text-stone-200', !isSel);
+      btn.classList.toggle('border-stone-600', !isSel);
+    });
+    updateToolButtonHighlights();
+    drawItemPreview();
+  }
+
+  function exitSizeMode(msg = null) {
+    sizeMode = false;
+    sizeSelection = [];
+    updateSizeBarUI();
+    if (msg) backglass.setStatus(msg);
+  }
+
+  function getItemSizeMetric(ref) {
+    const item = getItemByRef(ref);
+    if (!item) return null;
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+      return Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+    }
+    if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {
+      const d1 = Math.hypot(item.bx - item.ax, item.by - item.ay);
+      const d2 = Math.hypot(item.cx - item.bx, item.cy - item.by);
+      const d3 = Math.hypot(item.ax - item.cx, item.ay - item.cy);
+      return d1 + d2 + d3;
+    }
+    if (ref.kind === 'flipper') return item.length || 66;
+    if (ref.kind === 'textItem') return item.size || 13;
+    return item.r || 12;
+  }
+
+  function setItemSizeMetric(ref, targetVal) {
+    const g = getGeom();
+    const item = getItemByRef(ref);
+    if (!g || !item || !targetVal || targetVal <= 0) return;
+
+    if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
+      const curLen = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+      if (curLen < 0.001) return;
+      const oldX1 = item.x1, oldY1 = item.y1;
+      const oldX2 = item.x2, oldY2 = item.y2;
+      const mx = (item.x1 + item.x2) / 2;
+      const my = (item.y1 + item.y2) / 2;
+      const ux = (item.x2 - item.x1) / curLen;
+      const uy = (item.y2 - item.y1) / curLen;
+      const half = targetVal / 2;
+      item.x1 = Math.round(mx - ux * half);
+      item.y1 = Math.round(my - uy * half);
+      item.x2 = Math.round(mx + ux * half);
+      item.y2 = Math.round(my + uy * half);
+
+      // Keep cap pins seated on endpoints attached to the resized line
+      for (const p of (g.posts || [])) {
+        if (Math.hypot(p.x - oldX1, p.y - oldY1) <= 4.5) {
+          p.x = item.x1;
+          p.y = item.y1;
+        } else if (Math.hypot(p.x - oldX2, p.y - oldY2) <= 4.5) {
+          p.x = item.x2;
+          p.y = item.y2;
+        }
+      }
+    } else if (ref.kind === 'slingBody' || ref.kind === 'slingCorner') {"""
+
+    if broken_splice in code:
+        code = code.replace(broken_splice, repaired_splice, 1)
+        print("  [OK] Repaired broken splice between applyAlignment() and setItemSizeMetric() in tableEditor.js")
+
+    # 8b. Make Item #1 the MASTER reference in applyAlignment() (using comment-safe balanced-brace replacer!)
     master_align_fn = r"""  function applyAlignment() {
     if (alignSelection.length < 2) {
       backglass.setStatus('ALIGN: CLICK YOUR MASTER ITEM FIRST (★1), THEN 1+ OTHER ITEMS!');
@@ -802,15 +919,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.7.2 — Isolated Spring-Rails, HTTP-Safe Copy Log, Wall Pills & Align Master #1...")
+    print("Applying v3.7.3 — Fix tableEditor.js Syntax, Isolated Spring-Rails, Wall Pills & Align Master #1...")
     write_text("js/engine/springRail.js", SPRING_RAIL_JS)
     patch_index_html()
     patch_renderer_js()
     patch_physics_js()
     patch_table_editor_js()
 
-    print("\n✅ Updated to v3.7.2! Now run:")
-    print('  ./Deploy.sh push "v3.7.2: Isolated springRail.js, HTTP-safe Copy Log, wall pills & Align Master #1"')
+    print("\n✅ Updated to v3.7.3! Now run:")
+    print('  ./Deploy.sh push "v3.7.3: Fix tableEditor.js syntax error & restore Same-Size helpers"')
 
 
 if __name__ == "__main__":
