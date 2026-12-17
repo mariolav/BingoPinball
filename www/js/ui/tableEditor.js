@@ -235,6 +235,7 @@ function generateProceduralTheme() {
 const ITEM_DESCRIPTIONS = {
   post: 'Deflection rubber post/pin. Bounces the ball and can award custom points.',
   popBumper: 'Active solenoid bumper — kicks ball hard in all directions & scores on hit.',
+  standupCorner: 'Standup Housing Corner — drag yellow front corners to aim targets, or purple back corners to mold against walls!',
   standupTarget: 'Standup Target in 2-bolt housing — firm bounce + 500 PTS (1,000 when lit)!',
   dropTarget: 'Numbered drop target (max 8 to fit Backglass). Clear bank for 5,000 + Extra Ball!',
   rolloverStar: 'Rollover Star — scores HIT points when unlit or LIT points when glowing!',
@@ -437,6 +438,48 @@ export function createTableEditor({
     );
   }
 
+
+  // v3.9.11 Moldable 1/2/3-Target Standup Bank Geometry Helpers (4 corners: FL, FR, BR, BL)
+  function ensureStandupPts(su) {
+    if (!su) return [];
+    if (Array.isArray(su.pts) && su.pts.length === 4) return su.pts;
+    const cx = Number.isFinite(su.x) ? su.x : 214;
+    const cy = Number.isFinite(su.y) ? su.y : 300;
+    const count = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+    const r = su.r || 10;
+    const halfW = count === 1 ? r * 1.45 : (count === 2 ? r * 2.35 : r * 3.25);
+    const frontD = r * 0.55;
+    const backD = r * 1.05;
+    const rot = su.rot || 0;
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    const rotPt = (lx, ly) => ({
+      x: Math.round((cx + lx * cos - ly * sin) * 10) / 10,
+      y: Math.round((cy + lx * sin + ly * cos) * 10) / 10
+    });
+    su.count = count;
+    su.pts = [
+      rotPt(-halfW, frontD),
+      rotPt(halfW, frontD),
+      rotPt(halfW * 0.92, -backD),
+      rotPt(-halfW * 0.92, -backD)
+    ];
+    syncStandupCenter(su);
+    return su.pts;
+  }
+
+  function syncStandupCenter(su) {
+    if (!su || !Array.isArray(su.pts) || su.pts.length !== 4) return;
+    su.x = Math.round((su.pts[0].x + su.pts[1].x + su.pts[2].x + su.pts[3].x) / 4);
+    su.y = Math.round((su.pts[0].y + su.pts[1].y + su.pts[2].y + su.pts[3].y) / 4);
+  }
+
+  function pointInQuad(px, py, pts) {
+    if (!Array.isArray(pts) || pts.length !== 4) return false;
+    return pointInTriangle(px, py, pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y)
+      || pointInTriangle(px, py, pts[0].x, pts[0].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y);
+  }
+
   function ensureBottomCover() {
     const g = getGeom();
     if (!g) return null;
@@ -527,7 +570,7 @@ export function createTableEditor({
     if (ref.kind === 'post') return (g.posts || [])[ref.index] || null;
     if (ref.kind === 'popBumper') return (g.popBumpers || [])[ref.index] || null;
     if (ref.kind === 'dropTarget') return (g.dropTargets || [])[ref.index] || null;
-    if (ref.kind === 'standupTarget') return (g.standupTargets || [])[ref.index] || null;
+    if (ref.kind === 'standupTarget' || ref.kind === 'standupCorner') return (g.standupTargets || [])[ref.index] || null;
     if (ref.kind === 'rolloverStar') return (g.rolloverStars || [])[ref.index] || null;
     if (ref.kind === 'textItem') return (g.textItems || [])[ref.index] || null;
     if (ref.kind === 'rollover') return (g.rolloverLanes || [])[ref.index] || null;
@@ -1176,7 +1219,8 @@ export function createTableEditor({
     const kindNames = {
       post: 'PIN',
       popBumper: 'POP BUMPER',
-      standupTarget: 'STANDUP TARGET',
+      standupCorner: 'HOUSING CORNER',
+      standupTarget: 'STANDUP BANK',
       dropTarget: 'DROP TARGET',
       rolloverStar: 'STAR TARGET',
       textItem: 'TEXT DECAL',
@@ -1232,7 +1276,14 @@ export function createTableEditor({
     if (shrinkBtn) shrinkBtn.disabled = !canResize;
     if (growBtn) growBtn.disabled = !canResize;
     const _rotBtn = document.getElementById('edRotateBtn');
-    if (_rotBtn) _rotBtn.disabled = !(hasSel && selected.kind === 'standupTarget');
+    const isSu = hasSel && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner');
+    if (_rotBtn) _rotBtn.disabled = !isSu;
+    const _cntBtn = document.getElementById('edStandupCountBtn');
+    if (_cntBtn) {
+      _cntBtn.disabled = !isSu;
+      const curCnt = isSu ? Math.max(1, Math.min(3, parseInt(item.count, 10) || 1)) : 2;
+      _cntBtn.textContent = `🎯 ${curCnt} TGT`;
+    }
 
     if (hitPtsInput) {
       hitPtsInput.disabled = !canScore;
@@ -1274,7 +1325,18 @@ export function createTableEditor({
         labelTextInput.value = '';
       } else if (selected.kind === 'textItem') {
         labelTextInput.value = item.text ?? '';
-      } else if (selected.kind === 'helpCard') {
+      } else if (selected.kind === 'standupCorner') {
+      const pts = ensureStandupPts(item);
+      if (pts[selected.corner]) {
+        pts[selected.corner].x = Math.round(Math.max(24, Math.min(416, pts[selected.corner].x + dx)));
+        pts[selected.corner].y = Math.round(Math.max(26, Math.min(710, pts[selected.corner].y + dy)));
+        syncStandupCenter(item);
+      }
+    } else if (selected.kind === 'standupTarget') {
+      const pts = ensureStandupPts(item);
+      item.pts = pts.map(p => clampPlayfield(p.x + dx, p.y + dy));
+      syncStandupCenter(item);
+    } else if (selected.kind === 'helpCard') {
         labelTextInput.value = item.title ?? '';
       } else if (selected.kind === 'saucer') {
         labelTextInput.value = item.label ?? 'SAUCER 1000';
@@ -1635,10 +1697,16 @@ export function createTableEditor({
       if (Math.hypot(pt.x - dt.x, pt.y - dt.y) <= (dt.r || 10) + 6) return { kind: 'dropTarget', index: i };
     }
 
-    // 3.2. Standup Targets in Housing (generous hitbox covering yellow face & 2-bolt housing)
+    // 3.2. Moldable 1/2/3-Target Standup Banks (4 corner handles + quad body)
     for (let i = (g.standupTargets || []).length - 1; i >= 0; i--) {
       const su = g.standupTargets[i];
-      if (Math.hypot(pt.x - su.x, pt.y - su.y) <= (su.r || 11) + 9) {
+      const pts = ensureStandupPts(su);
+      for (let ci = 0; ci < 4; ci++) {
+        if (Math.hypot(pt.x - pts[ci].x, pt.y - pts[ci].y) <= 9.5) {
+          return { kind: 'standupCorner', index: i, corner: ci };
+        }
+      }
+      if (pointInQuad(pt.x, pt.y, pts) || Math.hypot(pt.x - su.x, pt.y - su.y) <= (su.r || 11) + 7) {
         return { kind: 'standupTarget', index: i };
       }
     }
@@ -1753,15 +1821,22 @@ export function createTableEditor({
       copy.y = Math.min(640, copy.y + offset);
       g.dropTargets.push(copy);
       selected = { kind: 'dropTarget', index: g.dropTargets.length - 1 };
-    } else if (selected.kind === 'standupTarget') {
+    } else if (selected.kind === 'standupTarget' || selected.kind === 'standupCorner') {
       if (!g.standupTargets) g.standupTargets = [];
       copy.id = `su_${Date.now()}`;
-      copy.x = Math.min(410, copy.x + offset);
-      copy.y = Math.min(640, copy.y + offset);
+      const cPts = ensureStandupPts(copy);
+      copy.pts = cPts.map(p => clampPlayfield(p.x + offset, p.y + offset));
+      syncStandupCenter(copy);
       g.standupTargets.push(copy);
       selected = { kind: 'standupTarget', index: g.standupTargets.length - 1 };
-    } else if (selected.kind === 'standupTarget') {
-      item.r = Math.round(Math.max(7, Math.min(20, (item.r || 11) * factor)) * 10) / 10;
+    } else if (selected.kind === 'standupTarget' || selected.kind === 'standupCorner') {
+      const pts = ensureStandupPts(item);
+      syncStandupCenter(item);
+      item.pts = pts.map(p => ({
+        x: Math.round((item.x + (p.x - item.x) * factor) * 10) / 10,
+        y: Math.round((item.y + (p.y - item.y) * factor) * 10) / 10
+      }));
+      item.r = Math.round(Math.max(7, Math.min(20, (item.r || 10) * factor)) * 10) / 10;
     } else if (selected.kind === 'rolloverStar') {
       copy.id = `rstar_${Date.now()}`;
       copy.x = Math.min(385, copy.x + offset);
@@ -1960,16 +2035,21 @@ export function createTableEditor({
       pushUndo();
       const c = clampPlayfield(pt.x, pt.y);
       if (!g.standupTargets) g.standupTargets = [];
-      g.standupTargets.push({
+      const newSu = {
         id: `su_${Date.now()}`,
-        x: c.x, y: c.y, r: 11,
+        x: c.x, y: c.y, r: 10,
+        count: 2,
+        rot: 0,
         color: '#ffd000',
+        coverStyle: 'classic',
         points: 500, litPoints: 1000, lit: false, label: ''
-      });
+      };
+      ensureStandupPts(newSu);
+      g.standupTargets.push(newSu);
       selected = { kind: 'standupTarget', index: g.standupTargets.length - 1 };
       audio.playRelayClick(1.25);
       syncLiveTable();
-      backglass.setStatus(`ADDED STANDUP TARGET IN HOUSING AT (${c.x}, ${c.y}) — 500 PTS / 1,000 LIT!`);
+      backglass.setStatus('Added 2-Target Standup Bank! Drag corners to mold to walls, or click 🎯 1/2/3.');
       return true;
     }
 
@@ -2138,7 +2218,7 @@ export function createTableEditor({
         g.dropTargets.splice(hit.index, 1);
         g.dropTargets.forEach((dt, idx) => { dt.id = idx; });
       }
-      else if (hit.kind === 'standupTarget') g.standupTargets.splice(hit.index, 1);
+      else if (hit.kind === 'standupTarget' || hit.kind === 'standupCorner') g.standupTargets.splice(hit.index, 1);
       else if (hit.kind === 'rolloverStar') g.rolloverStars.splice(hit.index, 1);
       else if (hit.kind === 'textItem') g.textItems.splice(hit.index, 1);
       else if (hit.kind === 'saucer') g.saucer = null;
@@ -2309,9 +2389,21 @@ export function createTableEditor({
     } else if (dragging.kind === 'popBumper') {
       g.popBumpers[dragging.index].x = c.x;
       g.popBumpers[dragging.index].y = c.y;
+    } else if (dragging.kind === 'standupCorner') {
+      const su = (g.standupTargets || [])[dragging.index];
+      if (su && Array.isArray(su.pts) && su.pts[dragging.corner]) {
+        su.pts[dragging.corner].x = c.x;
+        su.pts[dragging.corner].y = c.y;
+        syncStandupCenter(su);
+      }
     } else if (dragging.kind === 'standupTarget') {
-      g.standupTargets[dragging.index].x = c.x;
-      g.standupTargets[dragging.index].y = c.y;
+      const su = (g.standupTargets || [])[dragging.index];
+      if (su && Array.isArray(dragging.origPts)) {
+        const dx = Math.round(pt.x - dragging.startX);
+        const dy = Math.round(pt.y - dragging.startY);
+        su.pts = dragging.origPts.map(p => clampPlayfield(p.x + dx, p.y + dy));
+        syncStandupCenter(su);
+      }
     } else if (dragging.kind === 'dropTarget') {
       g.dropTargets[dragging.index].x = c.x;
       g.dropTargets[dragging.index].y = c.y;
@@ -2473,6 +2565,36 @@ export function createTableEditor({
         ctx.fill();
         ctx.stroke();
       }
+    }
+
+    // Standup Bank 4 moldable corner handles (yellow=front target face, purple=back wall edge)
+    for (let i = 0; i < (g.standupTargets || []).length; i++) {
+      const su = g.standupTargets[i];
+      const pts = ensureStandupPts(su);
+      const isSuSel = !alignMode && !sizeMode && selected && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner') && selected.index === i;
+      ctx.save();
+      if (isSuSel) {
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y); ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      for (let ci = 0; ci < 4; ci++) {
+        const cp = pts[ci];
+        const isCornerSel = isSuSel && selected.kind === 'standupCorner' && selected.corner === ci;
+        // Front target-face corners (0,1) = bright yellow; back wall-molding corners (2,3) = purple
+        ctx.fillStyle = isCornerSel ? '#38e8ff' : (ci < 2 ? '#ffd000' : '#d946ef');
+        ctx.strokeStyle = '#140c06';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, isCornerSel ? 5.6 : 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // Slingshot handles
@@ -2648,7 +2770,7 @@ export function createTableEditor({
       });
     } else {
       const selItem = getSelectedItem();
-      if (selItem && selected && !['wallLine', 'wallEnd', 'wallCurve', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt', 'coverCurve', 'helpCard', 'flipper'].includes(selected.kind)) {
+      if (selItem && selected && !['wallLine', 'wallEnd', 'wallCurve', 'slingBody', 'slingCorner', 'bgBottom', 'coverPt', 'coverCurve', 'helpCard', 'flipper', 'standupTarget', 'standupCorner'].includes(selected.kind)) {
         const sr = selected.kind === 'textItem'
           ? Math.max(20, (selItem.text || 'TEXT').length * (selItem.size || 12) * 0.36)
           : (selItem.r || 14) + 6;
@@ -2713,7 +2835,8 @@ export function createTableEditor({
       const titleMap = {
         post: selItem.color === 'red' ? '🔴 RED PIN' : '🟡 YELLOW PIN',
         popBumper: '💥 POP BUMPER',
-        standupTarget: '🧱 STANDUP TARGET',
+        standupCorner: '🧱 MOLD HOUSING CORNER',
+        standupTarget: `🧱 STANDUP BANK (${(selItem.count || 1)} TGT)`,
         dropTarget: `🎯 DROP TARGET #${(selItem.id ?? selected.index) + 1}`,
         rolloverStar: '⭐ ROLLOVER STAR',
         textItem: '🔤 TEXT DECAL',
@@ -3464,10 +3587,9 @@ export function createTableEditor({
   function updateSlingStyleButton() {
     if (!slingStyleBtn) return;
     const gCur = getGeom();
-    if (selected && selected.kind === 'standupTarget') {
+    if (selected && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner')) {
       const su = (gCur?.standupTargets || [])[selected.index];
-      const match = STANDUP_COLORS.find(c => c.hex.toLowerCase() === String(su?.color || '#ffd000').toLowerCase());
-      slingStyleBtn.textContent = `🎨 TARGET: ${match ? match.name : 'YELLOW'}`;
+      slingStyleBtn.textContent = `🎨 COVER: ${(su?.coverStyle || 'classic').toUpperCase()}`;
       return;
     }
     let st = 'classic';
@@ -3483,16 +3605,16 @@ export function createTableEditor({
   if (slingStyleBtn) {
     slingStyleBtn.addEventListener('click', () => {
       const gCur = getGeom();
-      if (selected && selected.kind === 'standupTarget') {
+      if (selected && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner')) {
         const su = (gCur?.standupTargets || [])[selected.index];
         if (!su) return;
         pushUndo();
-        const curIdx = STANDUP_COLORS.findIndex(c => c.hex.toLowerCase() === String(su.color || '#ffd000').toLowerCase());
-        const nextCol = STANDUP_COLORS[(curIdx + 1) % STANDUP_COLORS.length];
-        su.color = nextCol.hex;
+        const cur = su.coverStyle || 'classic';
+        const next = SLING_STYLES[(SLING_STYLES.indexOf(cur) + 1) % SLING_STYLES.length];
+        su.coverStyle = next;
         syncLiveTable(false);
         updateSlingStyleButton();
-        backglass.setStatus(`Standup target color set to ${nextCol.name} — click Save to keep!`);
+        backglass.setStatus(`Standup 3D housing cover set to ${next.toUpperCase()} (press C for target disc color).`);
         return;
       }
       if (!gCur || !gCur.slingshots || gCur.slingshots.length === 0) {
@@ -3550,13 +3672,23 @@ export function createTableEditor({
 
   function rotateSelectedStandup(stepDeg = 15) {
     const item = getSelectedItem();
-    if (!item || !selected || selected.kind !== 'standupTarget') return false;
+    if (!item || !selected || (selected.kind !== 'standupTarget' && selected.kind !== 'standupCorner')) return false;
     pushUndo();
+    const pts = ensureStandupPts(item);
+    syncStandupCenter(item);
+    const rad = (stepDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    item.pts = pts.map(p => ({
+      x: Math.round((item.x + (p.x - item.x) * cos - (p.y - item.y) * sin) * 10) / 10,
+      y: Math.round((item.y + (p.x - item.x) * sin + (p.y - item.y) * cos) * 10) / 10
+    }));
     const curDeg = Math.round(((item.rot || 0) * 180) / Math.PI);
     const nextDeg = (curDeg + stepDeg + 360) % 360;
     item.rot = (nextDeg * Math.PI) / 180;
+    syncStandupCenter(item);
     syncLiveTable(false);
-    backglass.setStatus(`Rotated standup target to ${nextDeg}° (click Save to keep).`);
+    backglass.setStatus(`Rotated standup bank to ${nextDeg}° (click Save to keep).`);
     return true;
   }
 
@@ -3574,6 +3706,44 @@ export function createTableEditor({
     if (e.key && e.key.toLowerCase() === 'r' && selected && selected.kind === 'standupTarget') {
       e.preventDefault();
       rotateSelectedStandup(e.shiftKey ? -15 : 15);
+    }
+  });
+
+
+  // v3.9.11 🎯 1/2/3 Target Count Toggle & 'C' Key Target Disc Color Cycle
+  const standupCountBtn = document.getElementById('edStandupCountBtn');
+  if (standupCountBtn) {
+    standupCountBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const item = getSelectedItem();
+      if (!item || !selected || (selected.kind !== 'standupTarget' && selected.kind !== 'standupCorner')) return;
+      pushUndo();
+      const cur = Math.max(1, Math.min(3, parseInt(item.count, 10) || 1));
+      const next = (cur % 3) + 1; // 1 -> 2 -> 3 -> 1
+      item.count = next;
+      // Rebuild clean default width for the new target count while preserving center & rotation
+      syncStandupCenter(item);
+      delete item.pts;
+      ensureStandupPts(item);
+      syncLiveTable(false);
+      backglass.setStatus(`Standup housing set to ${next} target${next > 1 ? 's' : ''}! Drag corners to mold to wall.`);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!active) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key && e.key.toLowerCase() === 'c' && selected && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner')) {
+      e.preventDefault();
+      const su = getSelectedItem();
+      if (!su) return;
+      pushUndo();
+      const curIdx = STANDUP_COLORS.findIndex(c => c.hex.toLowerCase() === String(su.color || '#ffd000').toLowerCase());
+      const nextCol = STANDUP_COLORS[(curIdx + 1) % STANDUP_COLORS.length];
+      su.color = nextCol.hex;
+      syncLiveTable(false);
+      backglass.setStatus(`Standup target disc color set to ${nextCol.name}!`);
     }
   });
 

@@ -223,11 +223,83 @@ export function createPhysicsEngine({
     }
   }
 
-  // v3.9.10 Sync Standup Targets cleanly on both loadTable() and reloadGeometry()
+  // v3.9.11 Normalize any Standup Bank into a 4-point moldable housing [FL, FR, BR, BL] + 1/2/3 targets
+  function buildDefaultStandupPts(su) {
+    const cx = Number.isFinite(su.x) ? su.x : 214;
+    const cy = Number.isFinite(su.y) ? su.y : 300;
+    const count = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+    const r = su.r || 10;
+    const halfW = count === 1 ? r * 1.45 : (count === 2 ? r * 2.35 : r * 3.25);
+    const frontD = r * 0.55;
+    const backD = r * 1.05;
+    const rot = su.rot || 0;
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    const rotPt = (lx, ly) => ({
+      x: Math.round((cx + lx * cos - ly * sin) * 10) / 10,
+      y: Math.round((cy + lx * sin + ly * cos) * 10) / 10
+    });
+    // [0]=FL, [1]=FR (active target face), [2]=BR, [3]=BL (wall-molding back edge)
+    return [
+      rotPt(-halfW, frontD),
+      rotPt(halfW, frontD),
+      rotPt(halfW * 0.92, -backD),
+      rotPt(-halfW * 0.92, -backD)
+    ];
+  }
+
+  function getStandupDiscs(su) {
+    const pts = su.pts;
+    const count = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+    const p0 = pts[0];
+    const p1 = pts[1];
+    const cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+    const cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+    const fx = p1.x - p0.x;
+    const fy = p1.y - p0.y;
+    const fLen = Math.hypot(fx, fy) || 1;
+    let nx = -fy / fLen;
+    let ny = fx / fLen;
+    const mx = (p0.x + p1.x) / 2;
+    const my = (p0.y + p1.y) / 2;
+    if ((mx - cx) * nx + (my - cy) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const discR = Math.max(5.5, Math.min((su.r || 10) * 0.78, (fLen / (count * 2.35))));
+    const discs = [];
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.5) / count;
+      discs.push({
+        x: p0.x + fx * t + nx * (discR * 0.42),
+        y: p0.y + fy * t + ny * (discR * 0.42),
+        r: discR,
+        nx,
+        ny
+      });
+    }
+    return discs;
+  }
+
   function syncStandupTargets(g) {
     standupTargets.length = 0;
     for (const su of (g?.standupTargets || [])) {
-      standupTargets.push({ ...su, flash: 0, cooldown: 0 });
+      const pts = (Array.isArray(su.pts) && su.pts.length === 4)
+        ? su.pts.map(p => ({ x: p.x, y: p.y }))
+        : buildDefaultStandupPts(su);
+      const count = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+      const cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+      const cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+      standupTargets.push({
+        ...su,
+        x: cx,
+        y: cy,
+        count,
+        pts,
+        flash: 0,
+        discFlashes: [0, 0, 0],
+        cooldown: 0
+      });
     }
   }
 
@@ -818,6 +890,9 @@ export function createPhysicsEngine({
     for (const su of standupTargets) {
       su.flash = Math.max(0, su.flash - dt * 4.5);
       su.cooldown = Math.max(0, su.cooldown - dt);
+      if (su.discFlashes) {
+        for (let k = 0; k < su.discFlashes.length; k++) su.discFlashes[k] = Math.max(0, su.discFlashes[k] - dt * 4.5);
+      }
     }
     const rad = (state.inclinationDeg * Math.PI) / 180;
     const baseG = table.mode === 'pinball' ? 0.115 : (flippers.length > 0 ? 0.085 : 0.048);
@@ -1125,48 +1200,86 @@ export function createPhysicsEngine({
         }
 
         // Deflection Posts & Upper-Left Rubber Stopper
-        // v3.9.10 Standup Targets live collision (rounded yellow face scores + bounces; back housing bounces solidly)
+        // v3.9.11 Moldable 1/2/3-Target Standup Banks (realistic damped target rebound — NOT bouncy!)
         for (const su of standupTargets) {
-          const sr = (su.r || 11) + 1.5;
-          const dx = ball.x - su.x;
-          const dy = ball.y - su.y;
-          const dist = Math.hypot(dx, dy);
-          const minD = g.BALL_R + sr;
-          if (dist < minD && dist > 0.001) {
-            const nx = dx / dist;
-            const ny = dy / dist;
-            ball.x = su.x + nx * (minD + 0.5);
-            ball.y = su.y + ny * (minD + 0.5);
+          const pts = su.pts;
+          if (!pts || pts.length !== 4) continue;
+          const discs = getStandupDiscs(su);
+          let hitTarget = false;
 
-            // Front face direction (rounded yellow target face points along +Y when rot=0)
-            const rot = su.rot || 0;
-            const fx = -Math.sin(rot);
-            const fy = Math.cos(rot);
-            const hitFrontFace = (nx * fx + ny * fy) > -0.25;
-
-            const dot = ball.vx * nx + ball.vy * ny;
-            if (dot < 0) {
-              const bounce = hitFrontFace ? 1.88 : 1.58;
-              ball.vx -= bounce * dot * nx;
-              ball.vy -= bounce * dot * ny;
-              // Add a crisp solenoid-like kick off the rounded target face
-              if (hitFrontFace && Math.abs(dot) > 0.6) {
-                ball.vx += nx * 1.15;
-                ball.vy += ny * 1.15;
+          // 1. Check the 1, 2, or 3 front target discs first (soft damped leaf-switch target rebound)
+          for (let k = 0; k < discs.length; k++) {
+            const dObj = discs[k];
+            const dx = ball.x - dObj.x;
+            const dy = ball.y - dObj.y;
+            const dist = Math.hypot(dx, dy);
+            const minD = g.BALL_R + dObj.r;
+            if (dist < minD && dist > 0.001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              ball.x = dObj.x + nx * (minD + 0.35);
+              ball.y = dObj.y + ny * (minD + 0.35);
+              const dot = ball.vx * nx + ball.vy * ny;
+              if (dot < 0) {
+                // Realistic non-bouncy standup target absorption (no solenoid kick!)
+                ball.vx -= 1.34 * dot * nx;
+                ball.vy -= 1.34 * dot * ny;
               }
-            }
-
-            if (hitFrontFace) {
               if (!state.tilted && su.cooldown <= 0) {
-                su.cooldown = 0.18;
+                su.cooldown = 0.16;
                 su.flash = 1.0;
-                const pts = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
+                if (su.discFlashes) su.discFlashes[k] = 1.0;
+                const ptsAward = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
                 if (audio.playDropTarget) audio.playDropTarget();
-                else audio.playPostThud(0.85);
-                if (onPinballEvent) onPinballEvent({ type: 'standup', points: pts, x: su.x, y: su.y });
+                else audio.playPostThud(0.55);
+                if (onPinballEvent) onPinballEvent({ type: 'standup', points: ptsAward, x: dObj.x, y: dObj.y });
               }
-            } else if (Math.abs(dot) > 0.5) {
-              audio.playPostThud(Math.min(0.8, Math.abs(dot) / 6));
+              hitTarget = true;
+              break;
+            }
+          }
+
+          // 2. Solid 4-edge molded housing collision (ball never passes through sides or back!)
+          if (!hitTarget) {
+            for (let ei = 0; ei < 4; ei++) {
+              const a = pts[ei];
+              const b = pts[(ei + 1) % 4];
+              const vx = b.x - a.x;
+              const vy = b.y - a.y;
+              const lenSq = vx * vx + vy * vy;
+              if (lenSq < 0.001) continue;
+              let t = ((ball.x - a.x) * vx + (ball.y - a.y) * vy) / lenSq;
+              t = Math.max(0, Math.min(1, t));
+              const qx = a.x + t * vx;
+              const qy = a.y + t * vy;
+              const dx = ball.x - qx;
+              const dy = ball.y - qy;
+              const dist = Math.hypot(dx, dy);
+              const minD = g.BALL_R + 1.8;
+              if (dist < minD && dist > 0.001) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+                ball.x = qx + nx * (minD + 0.35);
+                ball.y = qy + ny * (minD + 0.35);
+                const dot = ball.vx * nx + ball.vy * ny;
+                if (dot < 0) {
+                  ball.vx -= 1.30 * dot * nx;
+                  ball.vy -= 1.30 * dot * ny;
+                  if (ei === 0 && !state.tilted && su.cooldown <= 0) {
+                    // Front housing face hit between discs still scores the nearest disc
+                    su.cooldown = 0.16;
+                    su.flash = 1.0;
+                    const nearK = Math.min(discs.length - 1, Math.floor(t * discs.length));
+                    if (su.discFlashes) su.discFlashes[nearK] = 1.0;
+                    const ptsAward = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
+                    if (audio.playDropTarget) audio.playDropTarget();
+                    else audio.playPostThud(0.55);
+                    if (onPinballEvent) onPinballEvent({ type: 'standup', points: ptsAward, x: qx, y: qy });
+                  } else if (Math.abs(dot) > 0.6) {
+                    audio.playPostThud(Math.min(0.65, Math.abs(dot) / 8));
+                  }
+                }
+              }
             }
           }
         }

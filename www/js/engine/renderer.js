@@ -1216,86 +1216,193 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // 1970s EM Pinball Elements: 3 Pop Bumpers
-    // Vintage Standup Targets in 2-Bolt Protective Housing (v3.9.5)
+    // Moldable 1/2/3-Target Standup Banks in 3D Acrylic Housing (v3.9.11)
     for (const su of (physics.standupTargets || [])) {
-      const sr = su.r || 11;
-      const isLit = Boolean(su.lit) || su.flash > 0.1;
-      const housingW = sr * 2.35;
-      const housingH = sr * 1.28;
-      ctx.save();
-      ctx.translate(su.x, su.y);
-      if (su.rot) ctx.rotate(su.rot);
+      const pts = su.pts;
+      if (!pts || pts.length !== 4) continue;
+      const count = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+      const p0 = pts[0], p1 = pts[1], p2 = pts[2], p3 = pts[3];
+      const cxH = (p0.x + p1.x + p2.x + p3.x) / 4;
+      const cyH = (p0.y + p1.y + p2.y + p3.y) / 4;
+      const minX = Math.min(p0.x, p1.x, p2.x, p3.x);
+      const maxX = Math.max(p0.x, p1.x, p2.x, p3.x);
+      const minY = Math.min(p0.y, p1.y, p2.y, p3.y);
+      const maxY = Math.max(p0.y, p1.y, p2.y, p3.y);
 
-      // Playfield insert glow ring right in front of the standup target
-      if (!state.tilted && isLit) {
-        const gGlow = ctx.createRadialGradient(0, sr * 0.55, 2, 0, sr * 0.55, sr * 1.45);
-        gGlow.addColorStop(0, 'rgba(255, 240, 140, 0.78)');
-        gGlow.addColorStop(1, 'rgba(255, 190, 40, 0)');
-        ctx.fillStyle = gGlow;
-        ctx.beginPath();
-        ctx.arc(0, sr * 0.55, sr * 1.45, 0, Math.PI * 2);
-        ctx.fill();
+      // Compute outward front normal along target face (p0 -> p1)
+      const fx = p1.x - p0.x;
+      const fy = p1.y - p0.y;
+      const fLen = Math.hypot(fx, fy) || 1;
+      let nx = -fy / fLen;
+      let ny = fx / fLen;
+      const mx = (p0.x + p1.x) / 2;
+      const my = (p0.y + p1.y) / 2;
+      if ((mx - cxH) * nx + (my - cyH) * ny < 0) {
+        nx = -nx;
+        ny = -ny;
       }
 
-      // Drop shadow under housing
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.beginPath();
-      ctx.roundRect(-housingW / 2 + 1.5, -housingH * 0.72 + 2.5, housingW, housingH, 4);
-      ctx.fill();
+      // Resolve 3D Acrylic Cover Plate palette (just like Slingshot!)
+      const styleId = su.coverStyle || 'classic';
+      const th = table.customTheme || null;
+      let cTop = '#e03124', cBot = '#7f110d', rimCol = '#faf0d2', stripeCol = '#ffe36e';
+      if (styleId === 'match' && th) {
+        cTop = th.bodyMid || '#7c3aed';
+        cBot = th.bodyTop || '#3b0764';
+        rimCol = th.accent || '#fde68a';
+        stripeCol = th.accent || '#fde68a';
+      } else if (styleId === 'amber') {
+        cTop = '#fbbf24'; cBot = '#b45309'; rimCol = '#fff7d6'; stripeCol = '#ffffff';
+      } else if (styleId === 'cyan') {
+        cTop = '#38bdf8'; cBot = '#0369a1'; rimCol = '#e0f2fe'; stripeCol = '#bae6fd';
+      } else if (styleId === 'ruby') {
+        cTop = '#ef4444'; cBot = '#991b1b'; rimCol = '#fee2e2'; stripeCol = '#fde68a';
+      } else if (styleId === 'emerald') {
+        cTop = '#34d399'; cBot = '#065f46'; rimCol = '#d1fae5'; stripeCol = '#fef08a';
+      }
 
-      // Vintage plastic & steel protective housing plate (dark crimson-black + silver trim)
-      const hGrad = ctx.createLinearGradient(0, -housingH * 0.72, 0, housingH * 0.28);
-      hGrad.addColorStop(0, '#2a2224');
-      hGrad.addColorStop(0.5, '#191416');
-      hGrad.addColorStop(1, '#3d2c28');
-      ctx.fillStyle = hGrad;
-      ctx.strokeStyle = '#ff6b4a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(-housingW / 2, -housingH * 0.72, housingW, housingH, 4);
-      ctx.fill();
-      ctx.stroke();
+      const discR = Math.max(5.5, Math.min((su.r || 10) * 0.78, fLen / (count * 2.35)));
+      const isLitBank = Boolean(su.lit) || su.flash > 0.1;
 
-      // 2 Chrome mounting hex bolts on left & right shoulders of the housing
-      for (const bx of [-housingW * 0.38, housingW * 0.38]) {
-        ctx.fillStyle = '#dce4ec';
-        ctx.strokeStyle = '#2d353d';
-        ctx.lineWidth = 1.0;
+      ctx.save();
+
+      // 1. Backlit playfield insert glow rings in front of each standup target disc
+      for (let k = 0; k < count; k++) {
+        const t = (k + 0.5) / count;
+        const dFlash = (su.discFlashes && su.discFlashes[k]) || 0;
+        const gx = p0.x + fx * t + nx * (discR * 1.45);
+        const gy = p0.y + fy * t + ny * (discR * 1.45);
+        if (!state.tilted && (isLitBank || dFlash > 0.08)) {
+          const glow = ctx.createRadialGradient(gx, gy, 1.5, gx, gy, discR * 1.6);
+          glow.addColorStop(0, dFlash > 0.1 ? 'rgba(255, 255, 220, 0.92)' : 'rgba(255, 225, 110, 0.65)');
+          glow.addColorStop(1, 'rgba(255, 180, 40, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(gx, gy, discR * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 2. 1, 2, or 3 Circular Standup Target Discs projecting cleanly from the front face!
+      for (let k = 0; k < count; k++) {
+        const t = (k + 0.5) / count;
+        const dFlash = (su.discFlashes && su.discFlashes[k]) || 0;
+        const dx = p0.x + fx * t + nx * (discR * 0.45);
+        const dy = p0.y + fy * t + ny * (discR * 0.45);
+
+        // Leaf-switch backing shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
         ctx.beginPath();
-        ctx.arc(bx, -housingH * 0.22, 2.5, 0, Math.PI * 2);
+        ctx.arc(dx + 1.5, dy + 2.2, discR + 0.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        const fGrad = ctx.createRadialGradient(dx - discR * 0.28, dy - discR * 0.28, 1.2, dx, dy, discR);
+        if (dFlash > 0.1) {
+          fGrad.addColorStop(0, '#ffffff');
+          fGrad.addColorStop(0.55, '#fff5a8');
+          fGrad.addColorStop(1, '#ffb703');
+        } else {
+          fGrad.addColorStop(0, '#fff7c2');
+          fGrad.addColorStop(0.55, su.color || '#ffd000');
+          fGrad.addColorStop(1, '#9a6200');
+        }
+        ctx.fillStyle = fGrad;
+        ctx.strokeStyle = '#3b2408';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(dx, dy, discR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Center chrome rivet on each target disc
+        ctx.fillStyle = '#d0dbe6';
+        ctx.strokeStyle = '#2d353d';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.arc(dx, dy, Math.max(1.5, discR * 0.24), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
 
-      // Bright circular standup target face projecting from the front of the housing
-      const faceR = sr * 0.78;
-      const faceY = sr * 0.22;
-      const fGrad = ctx.createRadialGradient(-faceR * 0.25, faceY - faceR * 0.25, 1.5, 0, faceY, faceR);
-      if (su.flash > 0.1) {
-        fGrad.addColorStop(0, '#ffffff');
-        fGrad.addColorStop(0.6, '#fff399');
-        fGrad.addColorStop(1, '#ffb703');
-      } else {
-        fGrad.addColorStop(0, '#fff4a8');
-        fGrad.addColorStop(0.55, su.color || '#ffd000');
-        fGrad.addColorStop(1, '#b87400');
-      }
-      ctx.fillStyle = fGrad;
-      ctx.strokeStyle = '#3b2408';
-      ctx.lineWidth = 1.4;
+      // 3. 3D Elevated Drop Shadow of the Molded Acrylic Housing Cover
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
       ctx.beginPath();
-      ctx.arc(0, faceY, faceR, 0, Math.PI * 2);
+      ctx.moveTo(p0.x + 2.5, p0.y + 4);
+      ctx.lineTo(p1.x + 2.5, p1.y + 4);
+      ctx.lineTo(p2.x + 2.5, p2.y + 4);
+      ctx.lineTo(p3.x + 2.5, p3.y + 4);
+      ctx.closePath();
       ctx.fill();
+
+      // 4. Molded Acrylic Cover Plate base rim & gradient fill
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = su.flash > 0.1 ? '#ffffff' : rimCol;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
       ctx.stroke();
 
-      // Center rivet on target face
-      ctx.fillStyle = '#b8c4d0';
-      ctx.strokeStyle = '#313942';
-      ctx.lineWidth = 0.9;
+      const hGrad = ctx.createLinearGradient(cxH, minY, cxH, maxY);
+      if (su.flash > 0.1) {
+        hGrad.addColorStop(0, '#fff7cc');
+        hGrad.addColorStop(1, '#ffcf54');
+      } else {
+        hGrad.addColorStop(0, cTop);
+        hGrad.addColorStop(1, cBot);
+      }
+      ctx.fillStyle = hGrad;
       ctx.beginPath();
-      ctx.arc(0, faceY, 2.1, 0, Math.PI * 2);
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
       ctx.fill();
+
+      // 5. Inner glossy acrylic sheen & decorative pinstripe
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+      ctx.clip();
+
+      const sheen = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+      sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
+      sheen.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(minX - 4, minY - 4, (maxX - minX) + 8, (maxY - minY) + 8);
+
+      ctx.strokeStyle = stripeCol;
+      ctx.globalAlpha = 0.78;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo((p0.x + p3.x) * 0.5, (p0.y + p3.y) * 0.5);
+      ctx.lineTo((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
       ctx.stroke();
+      ctx.restore();
+
+      // 6. Crisp dark acrylic edge outline & 2 chrome mounting hex bolts inside corners
+      ctx.strokeStyle = 'rgba(18, 10, 8, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+      ctx.stroke();
+
+      const boltL = { x: p0.x * 0.25 + p3.x * 0.55 + cxH * 0.2, y: p0.y * 0.25 + p3.y * 0.55 + cyH * 0.2 };
+      const boltR = { x: p1.x * 0.25 + p2.x * 0.55 + cxH * 0.2, y: p1.y * 0.25 + p2.y * 0.55 + cyH * 0.2 };
+      for (const b of [boltL, boltR]) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#27303a';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 0.95, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.restore();
     }
@@ -2330,7 +2437,14 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       if (rs.label) drawElementLabel(rs.label, rs.x, rs.y + (rs.r || 16) + 5, dragItem === rs);
     }
     for (const su of (gLive.standupTargets || [])) {
-      if (su.label) drawElementLabel(su.label, su.x, su.y + (su.r || 11) + 7, dragItem === su);
+      if (!su.label) continue;
+      let lx = su.x;
+      let ly = su.y + (su.r || 11) + 7;
+      if (Array.isArray(su.pts) && su.pts.length === 4) {
+        lx = (su.pts[0].x + su.pts[1].x + su.pts[2].x + su.pts[3].x) / 4;
+        ly = Math.max(su.pts[0].y, su.pts[1].y, su.pts[2].y, su.pts[3].y) + 8;
+      }
+      drawElementLabel(su.label, lx, ly, dragItem === su);
     }
     for (const p of (gLive.posts || [])) {
       if (p.label) drawElementLabel(p.label, p.x, p.y + (p.r || 6) + 5, dragItem === p);

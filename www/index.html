@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.10" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.11" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,6 +19,23 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
+      <!-- v3.9.11 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <div id="glassStarLights" aria-hidden="true">
+        <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
+        <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
+        <span class="glass-star" style="top:22%;left:3%;--gs-color:#ff4d6d;--gs-size:13px;--gs-dur:2.2s;--gs-delay:1.1s;">★</span>
+        <span class="glass-star" style="top:24%;right:3%;--gs-color:#34e87a;--gs-size:14px;--gs-dur:3.1s;--gs-delay:0.3s;">★</span>
+        <span class="glass-star" style="top:37%;left:4%;--gs-color:#e879f9;--gs-size:16px;--gs-dur:2.6s;--gs-delay:0.9s;">✦</span>
+        <span class="glass-star" style="top:39%;right:4%;--gs-color:#ff9f43;--gs-size:15px;--gs-dur:2.5s;--gs-delay:1.4s;">★</span>
+        <span class="glass-star" style="top:52%;left:3%;--gs-color:#38e8ff;--gs-size:14px;--gs-dur:3.0s;--gs-delay:0.2s;">★</span>
+        <span class="glass-star" style="top:54%;right:3%;--gs-color:#ffd84d;--gs-size:16px;--gs-dur:2.3s;--gs-delay:1.7s;">✦</span>
+        <span class="glass-star" style="top:66%;left:5%;--gs-color:#34e87a;--gs-size:15px;--gs-dur:2.7s;--gs-delay:0.8s;">★</span>
+        <span class="glass-star" style="top:67%;right:5%;--gs-color:#ff4d6d;--gs-size:14px;--gs-dur:2.4s;--gs-delay:1.3s;">★</span>
+        <span class="glass-star" style="top:17%;left:26%;--gs-color:#e879f9;--gs-size:12px;--gs-dur:3.2s;--gs-delay:0.6s;">✦</span>
+        <span class="glass-star" style="top:17%;right:26%;--gs-color:#ff9f43;--gs-size:12px;--gs-dur:2.8s;--gs-delay:1.5s;">✦</span>
+        <span class="glass-star" style="top:79%;left:7%;--gs-color:#ffd84d;--gs-size:14px;--gs-dur:2.5s;--gs-delay:0.4s;">✦</span>
+        <span class="glass-star" style="top:79%;right:7%;--gs-color:#38e8ff;--gs-size:14px;--gs-dur:2.9s;--gs-delay:1.2s;">★</span>
+      </div>
 
       <svg class="bg-star w-7 h-7 left-2 top-20" style="--dur:2.2s;--del:0s" viewBox="0 0 24 24"><path fill="#ffd94a" d="M12 2l2.9 6.6L22 9.4l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.4l7.1-.8z"/></svg>
       <svg class="bg-star w-5 h-5 right-3 top-24" style="--dur:2.7s;--del:0.5s" viewBox="0 0 24 24"><path fill="#ff5c52" d="M12 2l2.9 6.6L22 9.4l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.4l7.1-.8z"/></svg>
@@ -156,7 +173,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.10
+              v3.9.11
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -272,7 +289,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.10 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.11 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -493,7 +510,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.10) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.11) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -540,6 +557,7 @@
             <button type="button" id="edShrinkBtn" disabled title="Shrink Selected Part" class="px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/50 disabled:opacity-35 hover:brightness-110">➖</button>
             <button type="button" id="edGrowBtn" disabled title="Grow Selected Part" class="px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/50 disabled:opacity-35 hover:brightness-110">➕</button>
             <button type="button" id="edRotateBtn" disabled title="Rotate Selected Standup Target by 15° (or press R key)" class="px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-yellow-200 border border-yellow-400/50 disabled:opacity-35 hover:brightness-110">↻ ROT</button>
+            <button type="button" id="edStandupCountBtn" disabled title="Cycle 1, 2, or 3 Standup Targets inside this Moldable Housing" class="px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/60 disabled:opacity-35 hover:brightness-110">🎯 2 TGT</button>
             <label class="flex items-center gap-1 text-[10px] font-oswald text-stone-300 ml-0.5">
               HIT
               <input id="edHitPts" type="number" step="10" min="0" max="50000" disabled
@@ -981,9 +999,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.10"></script>
+  <script type="module" src="./js/main.js?v=3.9.11"></script>
 
-  <!-- v3.9.10 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.11 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
