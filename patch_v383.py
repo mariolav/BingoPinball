@@ -363,10 +363,10 @@ SHOWTIME_PANEL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.8.3, comment out old center 1X-8X box, add Super Odds Centerpiece & Showtime Panel."""
+    """Bump to v3.8.4, comment out old center 1X-8X box, add Super Odds Centerpiece & Showtime Panel."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.8.3", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.8.3", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.8.4", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.8.4", html)
 
     # 1. Comment out the old center 1X-8X box inside #bingoFeatureRow and replace with #centerSuperOddsBox
     if 'id="centerSuperOddsBox"' not in html:
@@ -596,50 +596,58 @@ def patch_backglass_js() -> None:
     if "function runSequentialPayoutAndShowtimeShow" not in code:
         anchor_m = re.search(r"^[ \t]*function\s+updateUI\s*\(", code, re.MULTILINE)
         if anchor_m:
-            idx = anchor_m.start()
-            code = code[:idx] + LIGHT_SHOW_ENGINE_JS + "\n" + code[idx:]
+            code = code[:anchor_m.start()] + LIGHT_SHOW_ENGINE_JS + "\n" + code[anchor_m.start():]
             print("  [OK] Added Sequential 1X-8X Chase & Showtime Light-Box engine to backglass.js")
         else:
             print("  [ERROR] Could not locate updateUI() in backglass.js", file=sys.stderr)
             sys.exit(1)
-
-    # 2. Replace the Bet/Advance light-show function (matches any common name or whichever function uses BET_SCAN_IDS)
-    bet_fn_name = None
-    for candidate in (
-        "triggerBetLightShow",
-        "triggerBetFlash",
-        "runBetLightShow",
-        "startBetLightShow",
-        "flashBetLamps",
-        "playBetLightShow",
-        "triggerBetScan",
-    ):
-        if re.search(rf"function\s+{candidate}\s*\(", code):
-            bet_fn_name = candidate
-            break
-
-    if not bet_fn_name:
-        # Fallback: find the enclosing function name that uses BET_SCAN_IDS or 'bet-scan'
-        scan_pos = code.find("BET_SCAN_IDS")
-        if scan_pos == -1:
-            scan_pos = code.find("bet-scan")
-        if scan_pos != -1:
-            fn_matches = list(re.finditer(r"function\s+([A-Za-z0-9_]+)\s*\([^)]*\)\s*\{", code[:scan_pos]))
-            for fm in reversed(fn_matches):
-                fname = fm.group(1)
-                if fname not in ("runSequentialPayoutAndShowtimeShow", "clearShowtimeLights", "triggerCoinLightShow", "createBackglass"):
-                    bet_fn_name = fname
-                    break
-
-    if bet_fn_name:
-        sig_m = re.search(rf"^[ \t]*function\s+{re.escape(bet_fn_name)}\s*\([^)]*\)", code, re.MULTILINE)
-        if sig_m:
-            new_bet_show = f"  function {bet_fn_name}() {{\n    runSequentialPayoutAndShowtimeShow(8, 65);\n  }}"
-            code, ok_bet = replace_js_function(code, sig_m.group(0), new_bet_show)
-            if ok_bet:
-                print(f"  [OK] Updated {bet_fn_name}() for sequential 1X-8X chase in backglass.js")
     else:
-        print("  [WARN] Could not auto-detect Bet light-show function name in backglass.js", file=sys.stderr)
+        print("  [OK] Sequential 1X-8X Chase & Showtime Light-Box engine already present in backglass.js")
+
+    # 2. Find any Bet/Advance light-show function whose body toggles 'bet-flash' or 'bet-scan'
+    skip_fns = {
+        "createBackglass",
+        "runSequentialPayoutAndShowtimeShow",
+        "clearShowtimeLights",
+        "triggerCoinLightShow",
+        "applyRestingShowtimeState",
+        "startShowtimeAttractLoop",
+    }
+    replaced_bet_fns = []
+    for fm in list(re.finditer(r"^[ \t]*function\s+([A-Za-z0-9_]+)\s*\([^)]*\)", code, re.MULTILINE)):
+        fname = fm.group(1)
+        if fname in skip_fns or fname in replaced_bet_fns:
+            continue
+        # Extract this function's balanced body to inspect if it drives bet-flash / bet-scan
+        sig = fm.group(0)
+        start_pos = code.find(sig)
+        if start_pos == -1:
+            continue
+        b_open = code.find("{", start_pos)
+        if b_open == -1:
+            continue
+        depth = 0
+        pos = b_open
+        while pos < len(code):
+            if code[pos] == "{":
+                depth += 1
+            elif code[pos] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            pos += 1
+        fn_body = code[b_open:pos + 1]
+        if ("bet-flash" in fn_body or "bet-scan" in fn_body) and "runSequentialPayoutAndShowtimeShow" not in fn_body:
+            new_bet_show = f"  function {fname}() {{\n    runSequentialPayoutAndShowtimeShow(8, 65);\n  }}"
+            code, ok_bet = replace_js_function(code, sig, new_bet_show)
+            if ok_bet:
+                replaced_bet_fns.append(fname)
+                print(f"  [OK] Updated {fname}() for sequential 1X-8X chase in backglass.js")
+
+    if not replaced_bet_fns and "runSequentialPayoutAndShowtimeShow(8, 65)" not in code:
+        print("  [WARN] Could not auto-detect Bet light-show function in backglass.js", file=sys.stderr)
+    elif not replaced_bet_fns:
+        print("  [OK] Bet light-show function already updated for sequential 1X-8X chase")
 
     # 3. Replace triggerCoinLightShow() to run a full 2-pass sequential 1X-8X + Showtime light show
     coin_m = re.search(r"^[ \t]*function\s+triggerCoinLightShow\s*\([^)]*\)", code, re.MULTILINE)
@@ -669,16 +677,28 @@ def patch_backglass_js() -> None:
             print("  [OK] Wired #bingoShowtimePanel visibility toggle for Bingo vs Pinball tables")
 
     if "applyRestingShowtimeState();" not in code.split("function updateUI()")[-1]:
-        anchor = "    if (pay5El) pay5El.textContent = `${p[5] * mult} CR`;"
-        if anchor in code:
-            code = code.replace(
-                anchor,
-                anchor + "\n    if (!seqChaseTimer) applyRestingShowtimeState();",
-                1,
+        pay5_re = re.compile(r"([ \t]*[^\n]*['\"]pay5['\"][^\n]*\n)")
+        if pay5_re.search(code):
+            code = pay5_re.sub(
+                r"\1    if (!seqChaseTimer) applyRestingShowtimeState();\n",
+                code,
+                count=1,
             )
             print("  [OK] Synced Center Super Odds & Showtime panel inside updateUI() in backglass.js")
         else:
-            print("  [WARN] Could not locate pay5El update inside updateUI() in backglass.js", file=sys.stderr)
+            # Fallback: inject right after updateUI() opening brace's bingo branch
+            ui_anchor = "  function updateUI() {"
+            if ui_anchor in code:
+                code = code.replace(
+                    ui_anchor,
+                    ui_anchor + "\n    if (!seqChaseTimer) applyRestingShowtimeState();",
+                    1,
+                )
+                print("  [OK] Synced Center Super Odds & Showtime panel at start of updateUI() in backglass.js")
+            else:
+                print("  [WARN] Could not locate updateUI() in backglass.js", file=sys.stderr)
+    else:
+        print("  [OK] updateUI() already syncs Center Super Odds & Showtime panel")
 
     write_text(rel, code)
 
@@ -688,13 +708,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.8.3 — Sequential 1X-8X Chase, Super Odds Centerpiece & Bottom Showtime Light-Box...")
+    print("Applying v3.8.4 — Sequential 1X-8X Chase, Super Odds Centerpiece & Bottom Showtime Light-Box...")
     patch_cabinet_css()
     patch_index_html()
     patch_backglass_js()
 
-    print("\n✅ Updated to v3.8.3! Now run:")
-    print('  ./Deploy.sh push "v3.8.3: Sequential 1X-8X chase, Super Odds centerpiece & Showtime light-box"')
+    print("\n✅ Updated to v3.8.4! Now run:")
+    print('  ./Deploy.sh push "v3.8.4: Fix sequential 1X-8X bet chase & live Super Odds sync"')
 
 
 if __name__ == "__main__":

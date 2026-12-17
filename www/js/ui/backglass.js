@@ -869,6 +869,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     document.getElementById('pay3').textContent = `${table.payouts[3] * mult} CR`;
     document.getElementById('pay4').textContent = `${table.payouts[4] * mult} CR`;
     document.getElementById('pay5').textContent = `${table.payouts[5] * mult} CR`;
+    if (!seqChaseTimer) applyRestingShowtimeState();
 
     document.getElementById('lampSpot25').classList.toggle('lamp-amber-lit', !state.tilted && state.spot25Lit);
     document.getElementById('lampSpot10').classList.toggle('lamp-red-lit', !state.tilted && state.spot10Lit);
