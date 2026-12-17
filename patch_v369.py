@@ -75,10 +75,10 @@ def write_text(rel_path: str, content: str) -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version to v3.6.13 and add the 🐯⚽ SOFIA TIGER preset button to #bgJsonModal."""
+    """Bump version to v3.6.14 and add the 🐯⚽ SOFIA TIGER preset button to #bgJsonModal."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.6.13", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.6.13", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.6.14", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.6.14", html)
 
     if 'data-bgpreset="sofiaTigerSoccer"' not in html:
         sofia_btn = (
@@ -159,8 +159,8 @@ def patch_renderer_js() -> None:
     }
     if (!Number.isFinite(totalLen) || totalLen < 8) return;
 
-    const count = Math.max(4, Math.min(90, Math.floor((totalLen - 6) / 3.4)));
-    const halfW = 3.6;
+    const count = Math.max(4, Math.min(110, Math.floor((totalLen - 6) / 3.2)));
+    const halfW = 4.2;
 
     targetCtx.save();
     targetCtx.lineCap = 'round';
@@ -311,7 +311,7 @@ def patch_backglass_js() -> None:
 
 
 def patch_table_editor_js() -> None:
-    """Extend sunburst radii & add Sofia Tiger Soccer JSON preset to tableEditor.js."""
+    """Extend sunburst radii, add Sofia Tiger preset, make selected springs visible & add F12 logs."""
     rel = "js/ui/tableEditor.js"
     code = read_text(rel)
 
@@ -339,6 +339,49 @@ def patch_table_editor_js() -> None:
         else:
             print("  [WARN] Could not locate goldVault preset in tableEditor.js", file=sys.stderr)
 
+    # 1. Widen direct wall-line click priority (12px) so vertical side walls near posts select cleanly
+    code = code.replace("distToWall(pt.x, pt.y, w) <= 8", "distToWall(pt.x, pt.y, w) <= 12")
+
+    # 2. Replace solid 5px cyan selection bar over walls with a dashed translucent halo
+    #    so coiled springs are immediately visible the moment you click 〰️ SPRING: ON
+    old_sel_stroke = """        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();"""
+    new_sel_stroke = """        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();"""
+    if old_sel_stroke in code:
+        code = code.replace(old_sel_stroke, new_sel_stroke, 1)
+        code = code.replace(
+            "        ctx.stroke();\n\n        // Emerald diamond curve-bend handle",
+            "        ctx.stroke();\n        ctx.restore();\n\n        // Emerald diamond curve-bend handle",
+            1,
+        )
+        print("  [OK] Switched selected-wall highlight to dashed halo so spring coils stay visible")
+
+    # 3. Add clear F12 console logging & try/catch around the 〰️ SPRING toggle button
+    if "[SpringRail]" not in code:
+        old_toggle_body = """      pushUndo();
+      item.isSpring = !Boolean(item.isSpring);
+      syncLiveTable();"""
+        new_toggle_body = """      try {
+        pushUndo();
+        item.isSpring = !Boolean(item.isSpring);
+        console.info('[SpringRail] Wall #' + selected.index + ' isSpring=' + item.isSpring, {
+          x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, cx: item.cx, cy: item.cy
+        });
+        syncLiveTable();
+      } catch (err) {
+        console.error('[SpringRail] Failed to toggle spring:', err);
+        backglass.setStatus('SPRING ERROR: ' + err.message);
+        return;
+      }"""
+        if old_toggle_body in code:
+            code = code.replace(old_toggle_body, new_toggle_body, 1)
+            print("  [OK] Added F12 console diagnostics to 〰️ SPRING toggle in tableEditor.js")
+
     write_text(rel, code)
 
 
@@ -347,15 +390,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.6.13 — Loop-Safe Spring-Rails, Sofia Tiger Soccer & Live Help Cards...")
+    print("Applying v3.6.14 — Visible Spring Selection, Easy Wall Click & F12 Logging...")
     patch_index_html()
     patch_physics_js()
     patch_renderer_js()
     patch_backglass_js()
     patch_table_editor_js()
 
-    print("\n✅ Updated to v3.6.13! Now run:")
-    print('  ./Deploy.sh push "v3.6.13: Loop-safe zero-while spring-rails, Sofia Tiger Soccer & live Help Cards"')
+    print("\n✅ Updated to v3.6.14! Now run:")
+    print('  ./Deploy.sh push "v3.6.14: Make selected spring coils visible, widen wall click & add F12 logging"')
 
 
 if __name__ == "__main__":

@@ -1198,9 +1198,18 @@ export function createTableEditor({
       e.stopPropagation();
       const item = getSelectedItem();
       if (!item || !selected || !['wallLine', 'wallEnd', 'wallCurve'].includes(selected.kind)) return;
-      pushUndo();
-      item.isSpring = !Boolean(item.isSpring);
-      syncLiveTable();
+      try {
+        pushUndo();
+        item.isSpring = !Boolean(item.isSpring);
+        console.info('[SpringRail] Wall #' + selected.index + ' isSpring=' + item.isSpring, {
+          x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, cx: item.cx, cy: item.cy
+        });
+        syncLiveTable();
+      } catch (err) {
+        console.error('[SpringRail] Failed to toggle spring:', err);
+        backglass.setStatus('SPRING ERROR: ' + err.message);
+        return;
+      }
       backglass.setStatus(
         item.isSpring
           ? '〰️ COILED SPRING-RAIL ON (BALLY SP-112A SPRINGY BOUNCE) — CLICK 💾 SAVE TO KEEP!'
@@ -1434,7 +1443,7 @@ export function createTableEditor({
     // 1.2. Direct Guide Line Body (tight 6px hit so nearby posts don't block selecting side walls)
     for (let i = walls.length - 1; i >= 0; i--) {
       const w = walls[i];
-      if (distToWall(pt.x, pt.y, w) <= 8) {
+      if (distToWall(pt.x, pt.y, w) <= 12) {
         return { kind: 'wallLine', index: i };
       }
     }
@@ -2172,8 +2181,10 @@ export function createTableEditor({
       const w = g.wallSegments[i];
       const isSel = !alignMode && !sizeMode && selected && (selected.kind === 'wallLine' || selected.kind === 'wallEnd' || selected.kind === 'wallCurve') && selected.index === i;
       if (isSel) {
-        ctx.strokeStyle = '#38e8ff';
-        ctx.lineWidth = 5;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
         ctx.beginPath();
         ctx.moveTo(w.x1, w.y1);
         if (typeof w.cx === 'number' && typeof w.cy === 'number') {
@@ -2182,6 +2193,7 @@ export function createTableEditor({
           ctx.lineTo(w.x2, w.y2);
         }
         ctx.stroke();
+        ctx.restore();
 
         // Emerald diamond curve-bend handle at line midpoint
         const wh = getWallCurveHandle(w);

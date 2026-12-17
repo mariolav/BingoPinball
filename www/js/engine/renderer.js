@@ -763,8 +763,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     if (!Number.isFinite(totalLen) || totalLen < 8) return;
 
-    const count = Math.max(4, Math.min(90, Math.floor((totalLen - 6) / 3.4)));
-    const halfW = 3.6;
+    const count = Math.max(4, Math.min(110, Math.floor((totalLen - 6) / 3.2)));
+    const halfW = 4.2;
 
     targetCtx.save();
     targetCtx.lineCap = 'round';
