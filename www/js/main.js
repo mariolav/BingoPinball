@@ -43,6 +43,12 @@ function handlePinballEvent(ev) {
   } else if (ev.type === 'slingshot') {
     addPinballScore(ev.points);
     if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+10', '#ffd27a', 5);
+  } else if (ev.type === 'ramp') {
+    addPinballScore(ev.points);
+    advancePinballBonus(2);
+    audio.playWinChime();
+    if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, 'WARP RAMP! +2,500', '#7df9ff', 16);
+    backglass.setStatus(`🚀 WARP RAMP SHOT! +${ev.points.toLocaleString()} PTS & +2,000 BONUS!`);
   } else if (ev.type === 'spinner') {
     addPinballScore(ev.points);
     if (renderer?.spawnFx && ev.x) renderer.spawnFx(ev.x, ev.y, '+100', '#7df9ff', 4);

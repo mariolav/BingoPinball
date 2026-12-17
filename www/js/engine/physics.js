@@ -23,6 +23,7 @@ export function createPhysicsEngine({
   const rolloverLanes = [];
   const dropTargets = [];
   const outlanes = [];
+  const wireRamps = [];
   const rolloverStars = [];
   const textItems = [];
   let spinner = null;
@@ -175,6 +176,50 @@ export function createPhysicsEngine({
     }
   }
 
+
+  // Pre-sample smooth polyline/Catmull-Rom points along an elevated wireform ramp
+  function buildRampSamples(rawPts) {
+    if (!Array.isArray(rawPts) || rawPts.length < 2) return [];
+    const samples = [];
+    const sub = 8;
+    for (let i = 0; i < rawPts.length - 1; i++) {
+      const p0 = rawPts[Math.max(0, i - 1)];
+      const p1 = rawPts[i];
+      const p2 = rawPts[i + 1];
+      const p3 = rawPts[Math.min(rawPts.length - 1, i + 2)];
+      for (let s = 0; s < sub; s++) {
+        const t = s / sub;
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+        const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+        samples.push({ x, y });
+      }
+    }
+    samples.push({ ...rawPts[rawPts.length - 1] });
+    let totalLen = 0;
+    samples[0].d = 0;
+    for (let i = 1; i < samples.length; i++) {
+      totalLen += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);
+      samples[i].d = totalLen;
+    }
+    return { samples, totalLen };
+  }
+
+  function syncWireRamps(g) {
+    wireRamps.length = 0;
+    for (const wr of (g.wireRamps || [])) {
+      const built = buildRampSamples(wr.path || []);
+      wireRamps.push({
+        ...wr,
+        samples: built.samples || [],
+        totalLen: built.totalLen || 1,
+        cooldown: 0,
+        flash: 0
+      });
+    }
+  }
+
   function loadTable(nextTable) {
     table = nextTable;
     const g = table.geometry;
@@ -232,6 +277,7 @@ export function createPhysicsEngine({
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
+    syncWireRamps(g);
     for (const rs of (g.rolloverStars || [])) rolloverStars.push({ ...rs, flash: 0, cooldown: 0 });
     for (const ti of (g.textItems || [])) textItems.push({ ...ti, flash: 0, cooldown: 0 });
     if (g.spinner) spinner = { ...g.spinner, angle: 0, spinVel: 0, accum: 0, cooldown: 0, flash: 0 };
@@ -281,6 +327,7 @@ export function createPhysicsEngine({
     for (const dt of (g.dropTargets || [])) dropTargets.push({ ...dt, down: false, flash: 0 });
     for (const rl of (g.rolloverLanes || [])) rolloverLanes.push({ ...rl, flash: 0, cooldown: 0 });
     for (const ol of (g.outlanes || [])) outlanes.push({ ...ol, flash: 0, cooldown: 0, kickReady: Boolean(ol.kickback) });
+    syncWireRamps(g);
     for (const rs of (g.rolloverStars || [])) rolloverStars.push({ ...rs, flash: 0, cooldown: 0 });
     for (const ti of (g.textItems || [])) textItems.push({ ...ti, flash: 0, cooldown: 0 });
     for (const st of (g.starTargets || [])) starTargets.push({ ...st, flash: 0, cooldown: 0 });
@@ -364,6 +411,7 @@ export function createPhysicsEngine({
     ball.vx = 0;
     ball.vy = 0;
     ball.stuckTimer = 0;
+    ball.onRamp = null;
     return true;
   }
 
@@ -380,6 +428,7 @@ export function createPhysicsEngine({
     ball.vx = (Math.random() - 0.5) * 0.35;
     ball.vy = 0.25;
     ball.stuckTimer = 0;
+    ball.onRamp = null;
     audio.playRelayClick(1.15);
     onStatus(`DROPPED BALL AT (${Math.round(cx)}, ${Math.round(cy)}) — LIVE PHYSICS ACTIVE.`);
     onUiUpdate();
@@ -395,6 +444,7 @@ export function createPhysicsEngine({
     ball.vx = (Math.random() - 0.5) * 0.4;
     ball.vy = 0.25;
     ball.stuckTimer = 0;
+    ball.onRamp = null;
     if (saucer) saucer.holdTimer = 0;
     audio.playRelayClick(1.15);
     onStatus(`DROPPED LIVE TEST BALL AT (${Math.round(x)}, ${Math.round(y)}) — WATCH INERTIA & BOUNCES.`);
@@ -411,6 +461,7 @@ export function createPhysicsEngine({
     ball.vx = 0;
     ball.vy = 0;
     ball.stuckTimer = 0;
+    ball.onRamp = null;
     plungerPull = 0;
     state.currentBallShot = false;
     for (const ol of outlanes) ol.kickReady = Boolean(ol.kickback);
@@ -647,6 +698,42 @@ export function createPhysicsEngine({
             if (onPinballEvent) onPinballEvent({ type: 'bumper', points: pts, x: p.x, y: p.y });
           }
         }
+      }
+      return;
+    }
+
+    for (const wr of wireRamps) {
+      wr.flash = Math.max(0, wr.flash - dt * 2.5);
+      wr.cooldown = Math.max(0, wr.cooldown - dt);
+    }
+
+    // Elevated Wireform Ramp Ride (2nd Z-layer: ball glides above playfield targets!)
+    if (ball.onRamp) {
+      const rState = ball.onRamp;
+      const wr = rState.ramp;
+      rState.dist += rState.speed * dt;
+      if (rState.dist >= wr.totalLen || wr.samples.length < 2) {
+        const lastPt = wr.samples[wr.samples.length - 1] || { x: ball.x, y: ball.y };
+        ball.x = lastPt.x;
+        ball.y = lastPt.y;
+        ball.vx = wr.exitVx ?? -0.35;
+        ball.vy = wr.exitVy ?? 3.4;
+        ball.onRamp = null;
+        wr.cooldown = 1.1;
+        audio.playPostThud(0.55);
+      } else {
+        const samps = wr.samples;
+        let idx = rState.idx || 0;
+        while (idx < samps.length - 2 && samps[idx + 1].d < rState.dist) idx++;
+        rState.idx = idx;
+        const a = samps[idx];
+        const b = samps[idx + 1];
+        const segLen = Math.max(0.001, b.d - a.d);
+        const f = Math.max(0, Math.min(1, (rState.dist - a.d) / segLen));
+        ball.x = a.x + (b.x - a.x) * f;
+        ball.y = a.y + (b.y - a.y) * f;
+        ball.vx = 0;
+        ball.vy = 0;
       }
       return;
     }
@@ -1061,9 +1148,11 @@ export function createPhysicsEngine({
           ball.vx += (214 - ball.x) * 0.014;
           ball.vy += 0.45;
           ball.stuckTimer = 0;
+    ball.onRamp = null;
         }
       } else {
         ball.stuckTimer = 0;
+    ball.onRamp = null;
       }
     }
   }
@@ -1082,6 +1171,7 @@ export function createPhysicsEngine({
     rolloverLanes,
     dropTargets,
     outlanes,
+    wireRamps,
     rolloverStars,
     textItems,
     getSpinner: () => spinner,

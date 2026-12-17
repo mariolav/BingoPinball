@@ -1,3 +1,4 @@
+import galacticRamp1982 from './galactic-ramp-1982/config.js';
 import royalTiger1977 from './royal-tiger-1977/config.js';
 import silverComet1974 from './silver-comet-1974/config.js';
 import magicLines1955 from './magic-lines-1955/config.js';
@@ -11,7 +12,8 @@ export const TABLES = [
   flipperBingo1961,
   flipperSquares1962,
   silverComet1974,
-  royalTiger1977
+  royalTiger1977,
+  galacticRamp1982
 ];
 
 export const DEFAULT_TABLE_ID = 'magic-lines-1955';

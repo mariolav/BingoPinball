@@ -371,6 +371,172 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     sctx.restore();
   }
 
+  function drawGalacticRampArtwork(g) {
+    // Deep Obsidian-Space Vector Playfield (inspired by modern Space Rocket & Ramp tables)
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, g.PF_H);
+    skyGrad.addColorStop(0, '#101d28');
+    skyGrad.addColorStop(0.32, '#182b3a');
+    skyGrad.addColorStop(0.68, '#1a2433');
+    skyGrad.addColorStop(1, '#111622');
+    sctx.fillStyle = skyGrad;
+    sctx.fillRect(0, 0, g.PF_W, g.PF_H);
+
+    // Subtle deep-space starfield dots
+    sctx.fillStyle = 'rgba(255, 248, 220, 0.35)';
+    const stars = [
+      [54, 62], [88, 44], [148, 52], [312, 48], [362, 74], [384, 134],
+      [62, 314], [92, 358], [358, 372], [386, 444], [64, 446], [156, 412]
+    ];
+    for (const [sx, sy] of stars) {
+      sctx.beginPath();
+      sctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Glowing Cyan-Blue Space Nebula halo around the 3 Pop Bumpers
+    sctx.save();
+    const neb = sctx.createRadialGradient(238, 218, 12, 238, 218, 92);
+    neb.addColorStop(0, 'rgba(72, 214, 240, 0.36)');
+    neb.addColorStop(0.55, 'rgba(42, 118, 178, 0.18)');
+    neb.addColorStop(1, 'rgba(16, 29, 40, 0)');
+    sctx.fillStyle = neb;
+    sctx.beginPath();
+    sctx.arc(238, 218, 92, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.restore();
+
+    // Right Curved Star-Orbit Track Ribbon (matching the dark space ramp graphic)
+    sctx.save();
+    sctx.strokeStyle = 'rgba(235, 245, 255, 0.28)';
+    sctx.lineWidth = 22;
+    sctx.lineCap = 'round';
+    sctx.beginPath();
+    sctx.arc(238, 224, 126, -0.92, 0.62, false);
+    sctx.stroke();
+
+    sctx.strokeStyle = '#182b3a';
+    sctx.lineWidth = 17;
+    sctx.beginPath();
+    sctx.arc(238, 224, 126, -0.92, 0.62, false);
+    sctx.stroke();
+
+    sctx.fillStyle = '#ffe588';
+    for (let i = 0; i < 6; i++) {
+      const a = -0.80 + i * 0.26;
+      const sx = 238 + Math.cos(a) * 126;
+      const sy = 224 + Math.sin(a) * 126;
+      drawStarOn(sctx, sx, sy, 5, 4.6, 2.0);
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // Ringed Saturn Planet on Mid-Left
+    sctx.save();
+    sctx.translate(92, 424);
+    sctx.rotate(-0.34);
+    sctx.strokeStyle = '#f4a261';
+    sctx.lineWidth = 3.2;
+    sctx.beginPath();
+    sctx.ellipse(0, 0, 26, 7.5, 0, 0, Math.PI * 2);
+    sctx.stroke();
+    const satGrad = sctx.createRadialGradient(-4, -4, 2, 0, 0, 14);
+    satGrad.addColorStop(0, '#ffd166');
+    satGrad.addColorStop(0.6, '#e76f51');
+    satGrad.addColorStop(1, '#9e2a2b');
+    sctx.fillStyle = satGrad;
+    sctx.beginPath();
+    sctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.strokeStyle = '#ffe8a3';
+    sctx.lineWidth = 2.0;
+    sctx.beginPath();
+    sctx.ellipse(0, 0, 26, 7.5, 0, 0.15, Math.PI - 0.15);
+    sctx.stroke();
+    sctx.restore();
+
+    // Retro Red & Ivory Space Rocket on Mid-Right
+    sctx.save();
+    sctx.translate(334, 386);
+    sctx.rotate(0.42);
+    // Exhaust flame
+    sctx.fillStyle = '#ffbe3b';
+    sctx.beginPath();
+    sctx.moveTo(-5, 18);
+    sctx.lineTo(0, 32);
+    sctx.lineTo(5, 18);
+    sctx.closePath();
+    sctx.fill();
+    // Fins
+    sctx.fillStyle = '#c73232';
+    sctx.beginPath();
+    sctx.moveTo(-9, 6); sctx.lineTo(-17, 19); sctx.lineTo(-7, 16); sctx.closePath();
+    sctx.moveTo(9, 6); sctx.lineTo(17, 19); sctx.lineTo(7, 16); sctx.closePath();
+    sctx.fill();
+    // Fuselage
+    sctx.fillStyle = '#f4f1de';
+    sctx.strokeStyle = '#26323d';
+    sctx.lineWidth = 1.4;
+    sctx.beginPath();
+    sctx.ellipse(0, 0, 9.5, 19, 0, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+    // Red nose cone
+    sctx.fillStyle = '#c73232';
+    sctx.beginPath();
+    sctx.arc(0, -11, 7.2, Math.PI, 0, false);
+    sctx.lineTo(0, -21);
+    sctx.closePath();
+    sctx.fill();
+    // Porthole window
+    sctx.fillStyle = '#48d6f0';
+    sctx.strokeStyle = '#26323d';
+    sctx.lineWidth = 1.3;
+    sctx.beginPath();
+    sctx.arc(0, -1, 4.2, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+    sctx.restore();
+
+    // Ramp Entrance Chevrons painted on the deck pointing into WARP RAMP
+    sctx.save();
+    sctx.fillStyle = 'rgba(244, 162, 97, 0.85)';
+    for (let i = 0; i < 3; i++) {
+      const cy = 358 - i * 15;
+      sctx.beginPath();
+      sctx.moveTo(112, cy - 8);
+      sctx.lineTo(124, cy + 4);
+      sctx.lineTo(112, cy);
+      sctx.lineTo(100, cy + 4);
+      sctx.closePath();
+      sctx.fill();
+    }
+    sctx.fillStyle = '#ffe588';
+    sctx.font = 'bold 8.5px Oswald, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('WARP RAMP 2.5K', 112, 374);
+    sctx.restore();
+
+    // Big Bold Cyan Arrow pointing toward Right Drop Bank
+    sctx.save();
+    sctx.translate(296, 424);
+    sctx.rotate(0.55);
+    sctx.fillStyle = '#48d6f0';
+    sctx.strokeStyle = '#0d1b26';
+    sctx.lineWidth = 1.6;
+    sctx.beginPath();
+    sctx.moveTo(0, -16);
+    sctx.lineTo(12, 0);
+    sctx.lineTo(5, 0);
+    sctx.lineTo(5, 14);
+    sctx.lineTo(-5, 14);
+    sctx.lineTo(-5, 0);
+    sctx.lineTo(-12, 0);
+    sctx.closePath();
+    sctx.fill();
+    sctx.stroke();
+    sctx.restore();
+  }
+
   function buildStaticCache() {
     if (!table) return;
     const g = table.geometry;
@@ -404,6 +570,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       drawRoyalTigerArtwork(g);
     } else if (table.artStyle === 'pinball70s') {
       drawPinball70sArtwork(g);
+    } else if (table.artStyle === 'galacticRamp') {
+      drawGalacticRampArtwork(g);
     } else if (table.artStyle === 'arcade') {
       drawArcadeArtwork(g);
     } else if (table.artStyle === 'starlight') {
@@ -769,7 +937,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     ctx.fillStyle = '#c8d1d9';
     ctx.beginPath();
-    ctx.arc(0, donutY, 3.2, 0, Math.PI * 2);
+    ctx.arc(0, donutY, 1.9, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#2d343b';
     ctx.lineWidth = 1.2;
@@ -778,8 +946,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.translate(0, donutY);
     ctx.rotate(screwAngle);
     ctx.beginPath();
-    ctx.moveTo(-2.3, 0);
-    ctx.lineTo(2.3, 0);
+    ctx.moveTo(-1.3, 0);
+    ctx.lineTo(1.3, 0);
     ctx.stroke();
     ctx.restore();
 
@@ -1483,9 +1651,97 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    if (physics.ball.active) {
+    if (physics.ball.active && !physics.ball.onRamp) {
       drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R);
     }
+
+    // Elevated 2nd-Layer Chrome Wireform Ramps (drawn ABOVE playfield targets, UNDER elevated ball!)
+    if (physics.wireRamps && physics.wireRamps.length > 0) {
+      for (const wr of physics.wireRamps) {
+        const samps = wr.samples;
+        if (!samps || samps.length < 2) continue;
+        const railHalf = 10.5;
+        const leftPts = [];
+        const rightPts = [];
+
+        for (let i = 0; i < samps.length; i++) {
+          const prev = samps[Math.max(0, i - 1)];
+          const next = samps[Math.min(samps.length - 1, i + 1)];
+          const tx = next.x - prev.x;
+          const ty = next.y - prev.y;
+          const tLen = Math.hypot(tx, ty) || 1;
+          const nx = -ty / tLen;
+          const ny = tx / tLen;
+          leftPts.push({ x: samps[i].x + nx * railHalf, y: samps[i].y + ny * railHalf });
+          rightPts.push({ x: samps[i].x - nx * railHalf, y: samps[i].y - ny * railHalf });
+        }
+
+        ctx.save();
+        // 1. Soft elevated drop shadow on the playfield deck below
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(samps[0].x + 5, samps[0].y + 8);
+        for (let i = 1; i < samps.length; i++) ctx.lineTo(samps[i].x + 5, samps[i].y + 8);
+        ctx.stroke();
+
+        // 2. Wireform metallic cross-rungs every ~16px along the track
+        ctx.strokeStyle = wr.flash > 0.1 ? '#fff4b8' : 'rgba(210, 224, 238, 0.78)';
+        ctx.lineWidth = 1.6;
+        let lastRungD = -10;
+        for (let i = 0; i < samps.length; i++) {
+          if (samps[i].d - lastRungD >= 16) {
+            lastRungD = samps[i].d;
+            ctx.beginPath();
+            ctx.moveTo(leftPts[i].x, leftPts[i].y);
+            ctx.lineTo(rightPts[i].x, rightPts[i].y);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Twin parallel chrome guide rails (outer dark steel edge + bright chrome core)
+        for (const rail of [leftPts, rightPts]) {
+          ctx.strokeStyle = '#2b3642';
+          ctx.lineWidth = 4.0;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(rail[0].x, rail[0].y);
+          for (let i = 1; i < rail.length; i++) ctx.lineTo(rail[i].x, rail[i].y);
+          ctx.stroke();
+
+          ctx.strokeStyle = wr.flash > 0.1 ? '#ffffff' : '#e8f1f8';
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(rail[0].x, rail[0].y);
+          for (let i = 1; i < rail.length; i++) ctx.lineTo(rail[i].x, rail[i].y);
+          ctx.stroke();
+        }
+
+        // 4. Illuminated ramp mouth gate arch at entry
+        ctx.strokeStyle = wr.flash > 0.1 ? '#ffffff' : '#ffcf54';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(leftPts[0].x, leftPts[0].y);
+        ctx.lineTo(rightPts[0].x, rightPts[0].y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // If ball is currently riding an elevated wireform ramp, draw it ABOVE the rails with 3D height!
+    if (physics.ball.active && physics.ball.onRamp) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.beginPath();
+      ctx.arc(physics.ball.x + 6, physics.ball.y + 9, g.BALL_R * 1.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawSteelBall(physics.ball.x, physics.ball.y, g.BALL_R * 1.14);
+    }
+
 
     for (let i = fxSparks.length - 1; i >= 0; i--) {
       const sp = fxSparks[i];
