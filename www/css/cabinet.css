@@ -975,3 +975,139 @@ html, body {
     padding-bottom: 5px !important;
   }
 }
+
+/* === v3.9.4 Full-Height Side-Docked Edit Workbench with Live Backglass Peek === */
+@media (min-width: 1024px) {
+  /* Shift main cabinet grid into: [Backglass Peek] [Side Workbench Tools] [HUGE Playfield] */
+  body.edit-workbench-open main,
+  body.edit-workbench-open .cabinet-grid-host {
+    display: grid !important;
+    grid-template-columns: minmax(150px, 19%) minmax(280px, 304px) 1fr !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+  }
+
+  /* Column 1: Live Backglass Peek (shows real-time glass art & theme updates!) */
+  body.edit-workbench-open #backglassPanel {
+    grid-column: 1 / 2 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    opacity: 0.92;
+    position: relative;
+  }
+  body.edit-workbench-open #backglassPanel .bingo-card-sizer {
+    max-width: 100% !important;
+  }
+  body.edit-workbench-open #backglassPanel #oddsLeftWing,
+  body.edit-workbench-open #backglassPanel #oddsRightWing,
+  body.edit-workbench-open #backglassPanel #bingoShowtimePanel,
+  body.edit-workbench-open #backglassPanel #bottomActionRow {
+    display: none !important;
+  }
+
+  /* Column 2: Side-Docked Logical Tool Workbench */
+  body.edit-workbench-open #tableEditorBar {
+    grid-column: 2 / 3 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    height: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 8px !important;
+    scrollbar-width: thin;
+  }
+
+  /* Row 1 inside sidebar: stack Save/Undo/Reset/Close on TOP, then 3-col Add/Mode Tool Grid */
+  body.edit-workbench-open #tableEditorBar > div:nth-child(1) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body.edit-workbench-open #tableEditorBar > div:nth-child(1) > div:nth-child(2) {
+    order: -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(56, 232, 255, 0.28);
+  }
+  body.edit-workbench-open #tableEditorBar > div:nth-child(1) > div:nth-child(2) #edCloseBtn {
+    grid-column: span 2 / span 2;
+  }
+  body.edit-workbench-open #tableEditorBar > div:nth-child(1) > div:nth-child(1) {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  body.edit-workbench-open #tableEditorBar .ed-tool-btn {
+    padding: 5px 4px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+  }
+
+  /* Row 2 inside sidebar: Selected Part Inspector block, then Layout & Artwork block */
+  body.edit-workbench-open #tableEditorBar > div:nth-child(2) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body.edit-workbench-open #tableEditorBar > div:nth-child(2) > div:nth-child(1) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(56, 232, 255, 0.22);
+    border-radius: 8px;
+    padding: 6px;
+  }
+  body.edit-workbench-open #tableEditorBar > div:nth-child(2) > div:nth-child(2) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(192, 132, 252, 0.24);
+    border-radius: 8px;
+    padding: 6px;
+  }
+  body.edit-workbench-open #tableEditorBar #edLabelText {
+    width: 100% !important;
+    min-width: 110px;
+  }
+
+  /* Contextual sub-bars (Align, Same-Size, Spring Log) fit cleanly inside sidebar */
+  body.edit-workbench-open #edAlignBar,
+  body.edit-workbench-open #edSizeBar,
+  body.edit-workbench-open #edSpringLogBar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+
+  /* Column 3: HUGE Full-Height Playfield Section */
+  body.edit-workbench-open section:has(#playfieldCanvas),
+  body.edit-workbench-open div:has(> #playfieldWrapper) {
+    grid-column: 3 / 4 !important;
+    height: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+    min-height: 0 !important;
+    padding: 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Hide gameplay-only bottom controls while editing so the table fills 100% height! */
+  body.edit-workbench-open #flipperBar,
+  body.edit-workbench-open section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar) {
+    display: none !important;
+  }
+
+  body.edit-workbench-open #playfieldWrapper {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+}

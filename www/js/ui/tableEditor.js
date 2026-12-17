@@ -1424,6 +1424,46 @@ export function createTableEditor({
     backglass.setStatus(`🛠️ EDIT — ${labels[tool] || ''}`);
   }
 
+  // v3.9.4 Side-Docked Full-Height Workbench Portal (moves #tableEditorBar beside the huge playfield)
+  let editorOrigParent = null;
+  let editorOrigNext = null;
+
+  function applyWorkbenchDock(isOpen) {
+    const bgPanel = document.getElementById('backglassPanel');
+    const gridHost = bgPanel ? bgPanel.parentElement : null;
+    if (gridHost) gridHost.classList.add('cabinet-grid-host');
+
+    if (barEl && gridHost) {
+      if (isOpen) {
+        if (!editorOrigParent) {
+          editorOrigParent = barEl.parentElement;
+          editorOrigNext = barEl.nextSibling;
+        }
+        if (barEl.parentElement !== gridHost) {
+          gridHost.insertBefore(barEl, bgPanel.nextSibling);
+        }
+      } else if (editorOrigParent && barEl.parentElement !== editorOrigParent) {
+        if (editorOrigNext && editorOrigNext.parentElement === editorOrigParent) {
+          editorOrigParent.insertBefore(barEl, editorOrigNext);
+        } else {
+          editorOrigParent.appendChild(barEl);
+        }
+      }
+    }
+
+    document.body.classList.toggle('edit-workbench-open', Boolean(isOpen));
+    requestAnimationFrame(() => {
+      if (renderer && renderer.resize) renderer.resize();
+      const t = resolveTable();
+      if (t && backglass && backglass.renderMatchingBackglassArt) {
+        backglass.renderMatchingBackglassArt(t);
+      }
+    });
+    setTimeout(() => {
+      if (renderer && renderer.resize) renderer.resize();
+    }, 80);
+  }
+
   function toggle(forceState = null) {
     active = forceState === null ? !active : Boolean(forceState);
     if (state) {
@@ -1469,6 +1509,7 @@ export function createTableEditor({
       backglass.setStatus('TABLE EDITOR CLOSED — NORMAL PLAY RESUMED.');
     }
     backglass.updateUI();
+    applyWorkbenchDock(active);
     renderer.resize();
   }
 
