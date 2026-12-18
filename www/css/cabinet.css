@@ -1368,14 +1368,12 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.55 Exact Table-Sized Edit Glass, Playable Edit Lockdown Bar & Authentic 2D/3D Hardware === */
+/* === v3.9.56 Locked Edit Size, Clean Glass (Start on Lockdown Bar, Coin/Collect in Menu) === */
 
-/* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
-#btnExtraBall {
-  display: none !important;
-}
+/* Remove EXTRA BALL, START/BET, COLLECT WIN & +10 CREDITS from the Backglass (moved to Lockdown Bar & ☰ MENU) */
+#btnExtraBall,
 #bottomActionRow {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  display: none !important;
 }
 
 /* Squeezed Top Marquee + Clean Left-Corner Compact 4-Digit Credit Counter */
@@ -1440,9 +1438,6 @@ body.edit-workbench-open #machineInfoPlaque {
   body.edit-workbench-open #backglassPanel #oddsLeftWing,
   body.edit-workbench-open #backglassPanel #oddsRightWing {
     display: flex !important;
-  }
-  body.edit-workbench-open #backglassPanel #bottomActionRow {
-    display: grid !important;
   }
   /* Keep the Brushed-Metal Lockdown Bar visible & playable edge-to-edge at the bottom in Edit Mode! */
   body.edit-workbench-open section:has(#playfieldWrapper) {
@@ -1590,6 +1585,12 @@ section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not
 }
 #btnLockdownStart:active {
   transform: scale(0.92) !important;
+}
+#btnLockdownStart:disabled {
+  opacity: 0.45 !important;
+  filter: grayscale(0.45) !important;
+  box-shadow: 0 0 0 1.5px #334155, 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+  cursor: not-allowed !important;
 }
 
 /* Recessed Metal Socket Housing for 1st/2nd/3rd Line & A B C D — Slightly Off-Center Left (Bingo Only) */
@@ -1771,12 +1772,12 @@ body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #cabSideFlipRight {
   background: linear-gradient(90deg, #fca5a5 0%, #ef4444 50%, #7f1d1d 100%);
 }
 
-/* Fixed Edge-to-Edge Brushed-Metal Lockdown Bar in 3D Cabinet (right above Coin Door) */
+/* Fixed Edge-to-Edge Brushed-Metal Lockdown Bar in 3D Cabinet (seated cleanly at bottom) */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
   left: 50% !important;
-  bottom: 42px !important;
+  bottom: 8px !important;
   transform: translateX(-50%) !important;
   width: min(94vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.48)) !important;
   min-width: 460px !important;
@@ -1784,80 +1785,9 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
   margin: 0 !important;
 }
 
-/* Vintage Front Coin Door Strip directly below the Lockdown Bar in 3D Cabinet */
+/* Coin Door strip hidden (START is on Lockdown Bar; +10 CREDITS & COLLECT WIN are in ☰ MENU) */
 #cabApronCoinPad {
-  display: none;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
-  position: fixed;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  width: min(92vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.40));
-  min-width: 420px;
-  height: 36px;
-  z-index: 64;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 2px 12px;
-  border-radius: 4px 4px 10px 10px;
-  background: linear-gradient(180deg, #1c1917 0%, #0c0a09 65%, #292524 100%);
-  border: 1.5px solid #44403c;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 6px 18px rgba(0, 0, 0, 0.9);
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  position: static !important;
-  width: auto !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow button {
-  padding: 3px 10px !important;
-  font-size: 10px !important;
-  height: 26px !important;
-}
-/* Vintage Chrome Coin Slot + Round Glossy Red Plastic +10 CREDITS Button */
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  padding: 0 !important;
-  border-radius: 9999px !important;
-  font-size: 7.5px !important;
-  line-height: 1 !important;
-  color: #fff7ed !important;
-  background: radial-gradient(circle at 35% 30%, #fb7185 0%, #dc2626 55%, #7f1d1d 100%) !important;
-  border: 2px solid #e2e8f0 !important;
-  box-shadow: 0 0 0 1.5px #1c1917, 0 2px 5px rgba(0, 0, 0, 0.8) !important;
-}
-.cab-coin-slot {
-  display: none;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) .cab-coin-slot {
-  display: inline-block;
-  width: 10px;
-  height: 22px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
-  border: 1px solid #1e293b;
-  position: relative;
-  flex-shrink: 0;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) .cab-coin-slot::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 3px;
-  width: 2px;
-  height: 12px;
-  background: #020617;
+  display: none !important;
 }
 
 /* Flat Top-Left Portaled 3D Bar when in 3D Cabinet */

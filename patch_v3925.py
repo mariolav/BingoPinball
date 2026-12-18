@@ -1,31 +1,24 @@
 #!/usr/bin/env python3
 """
-v3.9.55 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.56 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Verifies HTML tag balance and JS delimiter balance before writing
-     www/index.html so a SyntaxError can never slip into #view3dToggleScript.
-  2. Exact Table-Sized Edit Mode Backglass + Visible Edge-to-Edge Lockdown Bar:
-     - Matches #backglassPanel width 1:1 to #playfieldWrapper in Edit Mode,
-       restores normal Bingo Card & 1X-8X wing proportions (fixes v3.9.4
-       100% blow-up), and centers [Glass | Tools | Table] cleanly.
-     - Overrides v3.9.4's high-specificity hide rule so the Brushed-Metal
-       Lockdown Bar (#cabLockdownBar) is visible & playable edge-to-edge right
-       under the table in Edit Mode.
-  3. Authentic Edge-to-Edge Brushed-Metal Lockdown Bar (2D, Edit & 3D):
-     - Glowing round green START / CREDIT button on the far left (works for
-       both Bingo Bet/Advance and Pinball Start alongside the Bet button).
-     - A B C D (Magic Squares) and 1st/2nd/3rd ▲▼ (Magic Lines) recessed into
-       the Lockdown Bar slightly off-center to the left (hidden on Pinball).
-     - Dark round stationary Plunger knob in a chrome cover on the far right.
-  4. Zero 2D/Edit bottom bleed + exact 468/780 native playfield ratio (slim 1-in
-     scaled wood side rails only, zero extra wood slabs) + compact apron decals.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.55.
+  1. Edit Mode sizing & layout LOCKED DOWN from v3.9.55 (exact table-sized
+     Backglass + visible edge-to-edge playable Lockdown Bar).
+  2. Properly wires the Lockdown Bar's green START button to the real
+     BET / ADVANCE / NEW GAME button (works for both Bingo and Pinball) and
+     syncs its active glow state.
+  3. Removes BET/ADVANCE, COLLECT WIN & +10 CREDITS from the Backglass, and
+     places 🪙 +10 CREDITS and 💰 COLLECT WIN cleanly inside ☰ MENU.
+  4. Automatic End-of-Game Win Collection: automatically pays out wins with
+     the mechanical "toc" counter ~0.9s after the last ball finishes (just
+     like a real machine), with 💰 COLLECT WIN still in ☰ MENU as a backup.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.56.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.55: Exact table-sized Edit glass & visible edge-to-edge Edit Lockdown Bar"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.56: Wire Lockdown Start, move +10 CR & Collect Win to Menu, auto-collect wins (Edit locked)"
 """
 
 import re
@@ -60,14 +53,12 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: 2D/3D AUTHENTIC LOCKDOWN BAR, 1-IN WOOD RAILS, COIN DOOR & 3D CABINET
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.55 Exact Table-Sized Edit Glass, Playable Edit Lockdown Bar & Authentic 2D/3D Hardware === */
+/* === v3.9.56 Locked Edit Size, Clean Glass (Start on Lockdown Bar, Coin/Collect in Menu) === */
 
-/* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
-#btnExtraBall {
-  display: none !important;
-}
+/* Remove EXTRA BALL, START/BET, COLLECT WIN & +10 CREDITS from the Backglass (moved to Lockdown Bar & ☰ MENU) */
+#btnExtraBall,
 #bottomActionRow {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  display: none !important;
 }
 
 /* Squeezed Top Marquee + Clean Left-Corner Compact 4-Digit Credit Counter */
@@ -132,9 +123,6 @@ body.edit-workbench-open #machineInfoPlaque {
   body.edit-workbench-open #backglassPanel #oddsLeftWing,
   body.edit-workbench-open #backglassPanel #oddsRightWing {
     display: flex !important;
-  }
-  body.edit-workbench-open #backglassPanel #bottomActionRow {
-    display: grid !important;
   }
   /* Keep the Brushed-Metal Lockdown Bar visible & playable edge-to-edge at the bottom in Edit Mode! */
   body.edit-workbench-open section:has(#playfieldWrapper) {
@@ -282,6 +270,12 @@ section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not
 }
 #btnLockdownStart:active {
   transform: scale(0.92) !important;
+}
+#btnLockdownStart:disabled {
+  opacity: 0.45 !important;
+  filter: grayscale(0.45) !important;
+  box-shadow: 0 0 0 1.5px #334155, 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+  cursor: not-allowed !important;
 }
 
 /* Recessed Metal Socket Housing for 1st/2nd/3rd Line & A B C D — Slightly Off-Center Left (Bingo Only) */
@@ -463,12 +457,12 @@ body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #cabSideFlipRight {
   background: linear-gradient(90deg, #fca5a5 0%, #ef4444 50%, #7f1d1d 100%);
 }
 
-/* Fixed Edge-to-Edge Brushed-Metal Lockdown Bar in 3D Cabinet (right above Coin Door) */
+/* Fixed Edge-to-Edge Brushed-Metal Lockdown Bar in 3D Cabinet (seated cleanly at bottom) */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
   left: 50% !important;
-  bottom: 42px !important;
+  bottom: 8px !important;
   transform: translateX(-50%) !important;
   width: min(94vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.48)) !important;
   min-width: 460px !important;
@@ -476,80 +470,9 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
   margin: 0 !important;
 }
 
-/* Vintage Front Coin Door Strip directly below the Lockdown Bar in 3D Cabinet */
+/* Coin Door strip hidden (START is on Lockdown Bar; +10 CREDITS & COLLECT WIN are in ☰ MENU) */
 #cabApronCoinPad {
-  display: none;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
-  position: fixed;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  width: min(92vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.40));
-  min-width: 420px;
-  height: 36px;
-  z-index: 64;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 2px 12px;
-  border-radius: 4px 4px 10px 10px;
-  background: linear-gradient(180deg, #1c1917 0%, #0c0a09 65%, #292524 100%);
-  border: 1.5px solid #44403c;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 6px 18px rgba(0, 0, 0, 0.9);
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  position: static !important;
-  width: auto !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow button {
-  padding: 3px 10px !important;
-  font-size: 10px !important;
-  height: 26px !important;
-}
-/* Vintage Chrome Coin Slot + Round Glossy Red Plastic +10 CREDITS Button */
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  padding: 0 !important;
-  border-radius: 9999px !important;
-  font-size: 7.5px !important;
-  line-height: 1 !important;
-  color: #fff7ed !important;
-  background: radial-gradient(circle at 35% 30%, #fb7185 0%, #dc2626 55%, #7f1d1d 100%) !important;
-  border: 2px solid #e2e8f0 !important;
-  box-shadow: 0 0 0 1.5px #1c1917, 0 2px 5px rgba(0, 0, 0, 0.8) !important;
-}
-.cab-coin-slot {
-  display: none;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) .cab-coin-slot {
-  display: inline-block;
-  width: 10px;
-  height: 22px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
-  border: 1px solid #1e293b;
-  position: relative;
-  flex-shrink: 0;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) .cab-coin-slot::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 3px;
-  width: 2px;
-  height: 12px;
-  background: #020617;
+  display: none !important;
 }
 
 /* Flat Top-Left Portaled 3D Bar when in 3D Cabinet */
@@ -617,12 +540,13 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.55 Exact Table-Sized Edit Glass & Lockdown Bar CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.56 Locked Edit Size & Clean Glass CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.55 3D CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.56 3D CSS block before appending
     for marker in [
+        "/* === v3.9.56 Locked Edit Size",
         "/* === v3.9.55 Exact Table-Sized Edit Glass",
         "/* === v3.9.54 Full-Size Edit Glass",
         "/* === v3.9.53 Authentic Lockdown Bar",
@@ -657,7 +581,7 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.55 Exact Table-Sized Edit Glass & Visible Edit Lockdown Bar CSS in cabinet.css")
+    print("  [OK] Updated v3.9.56 Locked Edit Size & Clean Glass CSS in cabinet.css")
 
 
 # =============================================================================
@@ -968,6 +892,86 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
         return Array.from(dd.querySelectorAll('button')).find(b => /TEST|GLASS/i.test(b.textContent || '')) || null;
       }
 
+      // Smart lookup for real Backglass action buttons (works regardless of exact DOM ID)
+      function findActionBtn(preferredIds, textRegex, fallbackIndex = -1) {
+        for (const id of preferredIds) {
+          const el = document.getElementById(id);
+          if (el) return el;
+        }
+        const row = document.getElementById('bottomActionRow');
+        if (row) {
+          const btns = Array.from(row.querySelectorAll('button'));
+          const byText = btns.find(b => textRegex.test(b.textContent || ''));
+          if (byText) return byText;
+          if (fallbackIndex >= 0 && btns[fallbackIndex]) return btns[fallbackIndex];
+        }
+        return null;
+      }
+
+      function getRealStartBtn() {
+        return findActionBtn(
+          ['btnBet', 'btnStart', 'btnStartGame', 'btnNewGame', 'btnAdvance'],
+          /BET|ADVANCE|NEW\s*GAME|START/i,
+          0
+        );
+      }
+
+      function getRealCollectBtn() {
+        return findActionBtn(
+          ['btnCollect', 'btnCollectWin'],
+          /COLLECT/i
+        );
+      }
+
+      function getRealInsertCoinBtn() {
+        return findActionBtn(
+          ['btnInsertCoin', 'btnAddCredits', 'btnCoin'],
+          /\+10|CREDIT|COIN/i
+        );
+      }
+
+      let autoCollectTimer = null;
+      function syncActionProxiesAndAutoCollect() {
+        const realStart = getRealStartBtn();
+        const lockStart = document.getElementById('btnLockdownStart');
+        if (lockStart && realStart) {
+          lockStart.disabled = Boolean(realStart.disabled);
+          const lbl = (realStart.textContent || '').trim();
+          lockStart.title = lbl || 'Start / Bet / Advance (1 CR)';
+        }
+
+        const realCollect = getRealCollectBtn();
+        const menuCollect = document.getElementById('btnMenuCollectWin');
+        const canCollect = Boolean(realCollect && !realCollect.disabled);
+        if (menuCollect) {
+          menuCollect.disabled = !canCollect;
+          menuCollect.style.opacity = canCollect ? '1' : '0.42';
+        }
+
+        // Auto-collect win at the end of the game (just like a real machine!)
+        const isEdit = document.body.classList.contains('edit-workbench-open');
+        const ballsEl = document.getElementById('ballsDisplay');
+        const ballsNum = ballsEl ? parseInt(String(ballsEl.textContent || '').replace(/\D/g, ''), 10) : 0;
+        const winEl = document.getElementById('winDisplay');
+        const winNum = winEl ? parseInt(String(winEl.textContent || '').replace(/\D/g, ''), 10) : 1;
+        const gameEndedWithWin = canCollect && !isEdit && (!ballsEl || ballsNum === 0) && (!winEl || winNum > 0);
+
+        if (gameEndedWithWin) {
+          if (!autoCollectTimer) {
+            autoCollectTimer = setTimeout(() => {
+              autoCollectTimer = null;
+              const btnNow = getRealCollectBtn();
+              if (btnNow && !btnNow.disabled && !document.body.classList.contains('edit-workbench-open')) {
+                btnNow.click();
+              }
+            }, 900);
+          }
+        } else if (autoCollectTimer) {
+          clearTimeout(autoCollectTimer);
+          autoCollectTimer = null;
+        }
+      }
+
       function syncTableModeAndPlaque() {
         const flipperBar = document.getElementById('flipperBar');
         const bingoGrid = document.getElementById('bingoGrid');
@@ -1188,11 +1192,29 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           startBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const origStart = document.getElementById('btnStartGame');
-            if (origStart) origStart.click();
+            const origStart = getRealStartBtn();
+            if (origStart && !origStart.disabled) origStart.click();
           });
           lockdownBar.insertBefore(startBtn, lockdownBar.firstChild);
         }
+
+        // Wire 🪙 +10 CREDITS & 💰 COLLECT WIN inside ☰ MENU
+        document.getElementById('btnMenuInsertCoin')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const origCoin = getRealInsertCoinBtn();
+          if (origCoin) origCoin.click();
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
+        });
+        document.getElementById('btnMenuCollectWin')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const origCollect = getRealCollectBtn();
+          if (origCollect && !origCollect.disabled) origCollect.click();
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
+        });
 
         // Allow the Lockdown Bar's dark round Plunger button to fire live test balls in Edit Mode!
         if (plungerBtn && !plungerBtn.dataset.editLaunchWired) {
@@ -1305,13 +1327,16 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           syncCabinetLayout();
           syncLockdownBarWidth();
           setTimeout(syncLockdownBarWidth, 120);
-          setTimeout(syncLockdownBarWidth, 380);
         });
         bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
-        // Periodically keep Pinball vs Bingo mode & Machine Plaque synced on table switches
+        // Periodically keep Pinball vs Bingo mode, Machine Plaque, Start sync & Auto-Collect synced
         syncTableModeAndPlaque();
-        setInterval(syncTableModeAndPlaque, 600);
+        syncActionProxiesAndAutoCollect();
+        setInterval(() => {
+          syncTableModeAndPlaque();
+          syncActionProxiesAndAutoCollect();
+        }, 450);
       }
 
       if (document.readyState === 'loading') {
@@ -1432,7 +1457,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.55 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.56 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1440,12 +1465,12 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.55", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.55", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.56", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.56", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
-    html = re.sub(r'\s*<button\b[^>]*\bid="(?:btnToggle3DView|btnCabFullscreen|btnCab3dTuner|cabSideFlipLeft|cabSideFlipRight)"[^>]*>[\s\S]*?</button>\s*', "\n", html)
+    html = re.sub(r'\s*<button\b[^>]*\bid="(?:btnToggle3DView|btnCabFullscreen|btnCab3dTuner|cabSideFlipLeft|cabSideFlipRight|btnMenuInsertCoin|btnMenuCollectWin)"[^>]*>[\s\S]*?</button>\s*', "\n", html)
     html = re.sub(r'\s*<!--[^>]*Coin Door[^>]*-->\s*<div id="cabApronCoinPad"[\s\S]*?</div>\s*', "\n", html)
     html = re.sub(r'\s*<div id="cabApronCoinPad"[\s\S]*?</div>\s*', "\n", html)
     html = re.sub(r'\s*<!--[^>]*3D Cabinet[^>]*Tuner[^>]*-->\s*<div id="cab3dTuner"[\s\S]*?↺ RESET</button>\s*</div>\s*</div>\s*', "\n", html)
@@ -1461,20 +1486,23 @@ def patch_index_html() -> None:
             1,
         )
         print("  [OK] Installed clean #cab3dTopControls (📐 3D & ⛶) and 3D side flippers in index.html")
-    else:
-        print("  [ERROR] Could not locate #playfieldCanvas in index.html", file=sys.stderr)
-        sys.exit(1)
 
-    # 3. Add 📐 3D VIEW & 🎛️ 3D TUNER inside #cabMenuDropdown (idempotent)
-    if 'id="btnMenuToggle3D"' not in html and 'id="cabMenuDropdown"' in html:
+    # 3. Add 🪙 +10 CREDITS, 💰 COLLECT WIN, 📐 3D VIEW & 🎛️ 3D TUNER inside #cabMenuDropdown (idempotent)
+    if 'id="cabMenuDropdown"' in html:
         dd_idx = html.find('id="cabMenuDropdown"')
         dd_open_end = html.find(">", dd_idx) + 1
-        menu_items = (
-            '\n          <button type="button" id="btnMenuToggle3D" class="px-2 py-1 rounded text-xs font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/50 hover:brightness-110">📐 3D: OFF</button>'
-            '\n          <button type="button" id="btnMenuCabTuner" disabled class="px-2 py-1 rounded text-xs font-oswald font-bold bg-stone-800 text-cyan-200 border border-cyan-400/50 hover:brightness-110">🎛️ 3D TUNER</button>'
-        )
-        html = html[:dd_open_end] + menu_items + html[dd_open_end:]
-        print("  [OK] Added 📐 3D VIEW & 🎛️ 3D TUNER buttons inside #cabMenuDropdown")
+        menu_items = ""
+        if 'id="btnMenuInsertCoin"' not in html:
+            menu_items += '\n          <button type="button" id="btnMenuInsertCoin" class="px-2 py-1 rounded text-xs font-oswald font-bold bg-amber-500 text-stone-950 border border-amber-200 hover:brightness-110">🪙 +10 CREDITS</button>'
+        if 'id="btnMenuCollectWin"' not in html:
+            menu_items += '\n          <button type="button" id="btnMenuCollectWin" class="px-2 py-1 rounded text-xs font-oswald font-bold bg-emerald-800 text-emerald-100 border border-emerald-400/60 hover:brightness-110">💰 COLLECT WIN</button>'
+        if 'id="btnMenuToggle3D"' not in html:
+            menu_items += '\n          <button type="button" id="btnMenuToggle3D" class="px-2 py-1 rounded text-xs font-oswald font-bold bg-stone-800 text-amber-200 border border-amber-400/50 hover:brightness-110">📐 3D: OFF</button>'
+        if 'id="btnMenuCabTuner"' not in html:
+            menu_items += '\n          <button type="button" id="btnMenuCabTuner" disabled class="px-2 py-1 rounded text-xs font-oswald font-bold bg-stone-800 text-cyan-200 border border-cyan-400/50 hover:brightness-110">🎛️ 3D TUNER</button>'
+        if menu_items:
+            html = html[:dd_open_end] + menu_items + html[dd_open_end:]
+            print("  [OK] Updated #cabMenuDropdown with 🪙 +10 CREDITS, 💰 COLLECT WIN, 📐 3D VIEW & 🎛️ 3D TUNER")
 
     # 4. Ensure compact #machineInfoPlaque sits safely inside #backglassPanel (right after #bottomActionRow)
     if 'id="machineInfoPlaque"' not in html and 'id="bottomActionRow"' in html:
@@ -1523,14 +1551,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.55 — Exact Table-Sized Edit Glass & Visible Edge-to-Edge Edit Lockdown Bar...")
+    print("Applying v3.9.56 — Lock Edit Size, Wire Lockdown Start, Move Coin/Collect to Menu & Auto-Collect Wins...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.55! Now run:")
-    print('  ./Deploy.sh push "v3.9.55: Exact table-sized Edit glass & visible edge-to-edge Edit Lockdown Bar"')
+    print("\n✅ Updated to v3.9.56! Now run:")
+    print('  ./Deploy.sh push "v3.9.56: Wire Lockdown Start, move +10 CR & Collect Win to Menu, auto-collect wins (Edit locked)"')
 
 
 if __name__ == "__main__":
