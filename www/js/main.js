@@ -1,4 +1,4 @@
-import { applyTableOrder, getStartupTableId, attachTableRankingUI } from './ui/tablePrefs.js';
+import { applyTableOrder, getStartupTableId, attachTableRankingUI, initTablePrefsWatcher } from './ui/tablePrefs.js';
 import { TABLES, DEFAULT_TABLE_ID, getTableById } from '../tables/registry.js';
 import { VintageAudioEngine } from './engine/audio.js';
 import { createGameState, generateBingoCard, evaluateWins } from './engine/bingoRules.js';
@@ -511,6 +511,7 @@ async function boot() {
   backglass.applyLeftRubber(Math.round(state.leftArchRubber * 100));
   await tableEditor.loadSavedTables();
   applyTableOrder(TABLES);
+  initTablePrefsWatcher(TABLES);
   loadActiveTable(getStartupTableId(TABLES) || activeTable.id);
 
   if (typeof ResizeObserver !== 'undefined') {

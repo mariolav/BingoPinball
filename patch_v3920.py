@@ -199,202 +199,242 @@ function getFreshnessBadge(stars) {
   };
 }
 
-// Enhance #tablesModal & #tablesList with 5-star ratings, freshness %, and ▲/▼ startup ordering
-export function attachTableRankingUI(tablesArray, onRerender) {
-  const listEl = document.getElementById('tablesList');
-  if (!listEl || !Array.isArray(tablesArray)) return;
+let prefsObserver = null;
+let isApplyingPrefs = false;
 
-  // 1. Ensure top Ranking/Order toolbar exists once right above #tablesList
-  let bar = document.getElementById('tableRankToolbar');
-  if (!bar && listEl.parentElement) {
-    bar = document.createElement('div');
-    bar.id = 'tableRankToolbar';
-    bar.className = 'mb-2.5 flex flex-wrap items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-black/45 border border-amber-400/35';
-    bar.innerHTML = `
-      <span class="font-oswald text-[10px] tracking-wider text-amber-200/90">
-        🏆 #1 TABLE LOADS ON STARTUP • USE ▲/▼ OR ★ STARS
-      </span>
-      <div class="flex items-center gap-1.5">
-        <button type="button" id="btnSortByStars"
-          class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100 hover:brightness-110">
-          ⭐ SORT BY STARS
-        </button>
-        <button type="button" id="btnResetTableOrder"
-          class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600 hover:brightness-110">
-          ↺ DEFAULT ORDER
-        </button>
-      </div>
-    `;
-    listEl.parentElement.insertBefore(bar, listEl);
-
-    bar.querySelector('#btnSortByStars')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sortTablesByRating(tablesArray);
-      if (typeof onRerender === 'function') onRerender();
-    });
-    bar.querySelector('#btnResetTableOrder')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      resetTableOrder(tablesArray);
-      if (typeof onRerender === 'function') onRerender();
-    });
+function resolveCardTableId(cardEl, idx, tablesArray) {
+  if (cardEl.dataset && cardEl.dataset.tableId) return cardEl.dataset.tableId;
+  const txt = (cardEl.textContent || '').toUpperCase();
+  // Prefer longest matching table name so "MAGIC LINES MOD1" matches before "MAGIC LINES"
+  const byLen = [...tablesArray].sort((a, b) => (b.name || '').length - (a.name || '').length);
+  for (const t of byLen) {
+    if (t.name && txt.includes(t.name.toUpperCase())) return t.id;
   }
+  return tablesArray[idx]?.id || null;
+}
 
-  // 2. Inject rating + ▲/▼ reorder controls onto each table card in #tablesList
-  const cards = Array.from(listEl.children);
-  cards.forEach((cardEl, idx) => {
-    const tbl = tablesArray[idx];
-    if (!tbl || cardEl.querySelector('.tbl-rank-controls')) return;
+// Enhance #tablesModal & #tablesList with 5-star favorites, freshness %, and ▲/▼ startup ordering
+export function attachTableRankingUI(tablesArray) {
+  const listEl = document.getElementById('tablesList');
+  if (!listEl || !Array.isArray(tablesArray) || tablesArray.length === 0) return;
+  if (isApplyingPrefs) return;
+  isApplyingPrefs = true;
 
-    const stars = getTableRating(tbl.id);
-    const badge = getFreshnessBadge(stars);
+  try {
+    applyTableOrder(tablesArray);
 
-    const ctrlRow = document.createElement('div');
-    ctrlRow.className = 'tbl-rank-controls mt-2 pt-1.5 border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-2';
+    // 1. Ensure top Ranking/Order toolbar exists once right above #tablesList
+    let bar = document.getElementById('tableRankToolbar');
+    if (!bar && listEl.parentElement) {
+      bar = document.createElement('div');
+      bar.id = 'tableRankToolbar';
+      bar.className = 'mb-2.5 flex flex-wrap items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-black/45 border border-amber-400/35';
+      bar.innerHTML = `
+        <span class="font-oswald text-[10px] tracking-wider text-amber-200/90">
+          🏆 #1 TABLE LOADS ON STARTUP • USE ▲/▼ OR ★ FAVORITES
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnSortByStars"
+            class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100 hover:brightness-110">
+            ⭐ SORT BY STARS
+          </button>
+          <button type="button" id="btnResetTableOrder"
+            class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600 hover:brightness-110">
+            ↺ DEFAULT ORDER
+          </button>
+        </div>
+      `;
+      listEl.parentElement.insertBefore(bar, listEl);
 
-    // Left: #1 STARTUP tag (or #N rank) + ▲ / ▼ order buttons
-    const orderGroup = document.createElement('div');
-    orderGroup.className = 'flex items-center gap-1';
-
-    const rankTag = document.createElement('span');
-    rankTag.className = idx === 0
-      ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100'
-      : 'px-1.5 py-0.5 rounded text-[10px] font-mono-retro bg-stone-900 text-stone-300 border border-stone-700';
-    rankTag.textContent = idx === 0 ? '★ #1 STARTUP' : `#${idx + 1}`;
-    orderGroup.appendChild(rankTag);
-
-    const upBtn = document.createElement('button');
-    upBtn.type = 'button';
-    upBtn.title = 'Move Table Up in Startup List';
-    upBtn.disabled = idx === 0;
-    upBtn.textContent = '▲';
-    upBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
-    upBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (moveTableInOrder(tablesArray, tbl.id, -1) && typeof onRerender === 'function') {
-        onRerender();
-      }
-    });
-    orderGroup.appendChild(upBtn);
-
-    const downBtn = document.createElement('button');
-    downBtn.type = 'button';
-    downBtn.title = 'Move Table Down in Startup List';
-    downBtn.disabled = idx === tablesArray.length - 1;
-    downBtn.textContent = '▼';
-    downBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
-    downBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (moveTableInOrder(tablesArray, tbl.id, 1) && typeof onRerender === 'function') {
-        onRerender();
-      }
-    });
-    orderGroup.appendChild(downBtn);
-
-    // Right: Clickable 5-Star bar + Rotten-Tomatoes-style % freshness badge
-    const starGroup = document.createElement('div');
-    starGroup.className = 'flex items-center gap-1';
-
-    for (let s = 1; s <= 5; s++) {
-      const sBtn = document.createElement('button');
-      sBtn.type = 'button';
-      sBtn.title = `Rate ${s} Star${s > 1 ? 's' : ''} (${s * 20}%)`;
-      sBtn.textContent = '★';
-      sBtn.className = s <= stars
-        ? 'text-sm leading-none text-amber-300 hover:scale-125 transition-transform drop-shadow'
-        : 'text-sm leading-none text-stone-600 hover:text-amber-200 hover:scale-125 transition-transform';
-      sBtn.addEventListener('click', (e) => {
+      bar.querySelector('#btnSortByStars')?.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const nextVal = stars === s ? 0 : s;
-        setTableRating(tbl.id, nextVal);
-        if (typeof onRerender === 'function') onRerender();
+        sortTablesByRating(tablesArray);
+        attachTableRankingUI(tablesArray);
       });
-      starGroup.appendChild(sBtn);
+      bar.querySelector('#btnResetTableOrder')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        resetTableOrder(tablesArray);
+        attachTableRankingUI(tablesArray);
+      });
     }
 
-    const pctBadge = document.createElement('span');
-    pctBadge.className = `ml-1 px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold border ${badge.cls}`;
-    pctBadge.textContent = badge.text;
-    starGroup.appendChild(pctBadge);
+    // 2. Map existing DOM cards to their table IDs and reorder the DOM to match tablesArray
+    const rawCards = Array.from(listEl.children);
+    const cardById = new Map();
+    rawCards.forEach((cardEl, idx) => {
+      const tid = resolveCardTableId(cardEl, idx, tablesArray);
+      if (tid && !cardById.has(tid)) {
+        cardEl.dataset.tableId = tid;
+        cardById.set(tid, cardEl);
+      }
+    });
 
-    ctrlRow.appendChild(orderGroup);
-    ctrlRow.appendChild(starGroup);
-    cardEl.appendChild(ctrlRow);
+    const orderedCards = [];
+    for (const tbl of tablesArray) {
+      const cEl = cardById.get(tbl.id);
+      if (cEl) orderedCards.push({ tbl, cardEl: cEl });
+    }
+    // Keep any unmatched cards at the end so nothing ever disappears
+    for (const cEl of rawCards) {
+      if (!orderedCards.some(x => x.cardEl === cEl)) {
+        orderedCards.push({ tbl: null, cardEl: cEl });
+      }
+    }
+
+    orderedCards.forEach(({ cardEl }) => listEl.appendChild(cardEl));
+
+    // 3. Rebuild the favorite stars + ▲/▼ startup order strip cleanly on every card
+    orderedCards.forEach(({ tbl, cardEl }, idx) => {
+      cardEl.querySelectorAll('.tbl-rank-controls').forEach(el => el.remove());
+      if (!tbl) return;
+
+      const stars = getTableRating(tbl.id);
+      const badge = getFreshnessBadge(stars);
+
+      const ctrlRow = document.createElement('div');
+      ctrlRow.className = 'tbl-rank-controls mt-2 pt-1.5 border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-2';
+
+      const orderGroup = document.createElement('div');
+      orderGroup.className = 'flex items-center gap-1';
+
+      const rankTag = document.createElement('span');
+      rankTag.className = idx === 0
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-mono-retro bg-stone-900 text-stone-300 border border-stone-700';
+      rankTag.textContent = idx === 0 ? '★ #1 STARTUP' : `#${idx + 1}`;
+      orderGroup.appendChild(rankTag);
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.title = 'Move Table Up in Startup List';
+      upBtn.disabled = idx === 0;
+      upBtn.textContent = '▲';
+      upBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
+      upBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (moveTableInOrder(tablesArray, tbl.id, -1)) {
+          attachTableRankingUI(tablesArray);
+        }
+      });
+      orderGroup.appendChild(upBtn);
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.title = 'Move Table Down in Startup List';
+      downBtn.disabled = idx === orderedCards.length - 1;
+      downBtn.textContent = '▼';
+      downBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
+      downBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (moveTableInOrder(tablesArray, tbl.id, 1)) {
+          attachTableRankingUI(tablesArray);
+        }
+      });
+      orderGroup.appendChild(downBtn);
+
+      const starGroup = document.createElement('div');
+      starGroup.className = 'flex items-center gap-1';
+
+      for (let s = 1; s <= 5; s++) {
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button';
+        sBtn.title = `Rate ${s} Star${s > 1 ? 's' : ''} (${s * 20}%)`;
+        sBtn.textContent = '★';
+        sBtn.className = s <= stars
+          ? 'text-sm leading-none text-amber-300 hover:scale-125 transition-transform drop-shadow'
+          : 'text-sm leading-none text-stone-600 hover:text-amber-200 hover:scale-125 transition-transform';
+        sBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const nextVal = stars === s ? 0 : s;
+          setTableRating(tbl.id, nextVal);
+          attachTableRankingUI(tablesArray);
+        });
+        starGroup.appendChild(sBtn);
+      }
+
+      const pctBadge = document.createElement('span');
+      pctBadge.className = `ml-1 px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold border ${badge.cls}`;
+      pctBadge.textContent = badge.text;
+      starGroup.appendChild(pctBadge);
+
+      ctrlRow.appendChild(orderGroup);
+      ctrlRow.appendChild(starGroup);
+      cardEl.appendChild(ctrlRow);
+    });
+  } finally {
+    isApplyingPrefs = false;
+  }
+}
+
+// Auto-watch #tablesList so favorites & ▲/▼ controls ALWAYS appear whenever TABLES modal opens!
+export function initTablePrefsWatcher(tablesArray) {
+  const listEl = document.getElementById('tablesList');
+  if (!listEl) return;
+  if (prefsObserver) prefsObserver.disconnect();
+  prefsObserver = new MutationObserver(() => {
+    if (!isApplyingPrefs && listEl.children.length > 0) {
+      attachTableRankingUI(tablesArray);
+    }
   });
+  prefsObserver.observe(listEl, { childList: true });
+  if (listEl.children.length > 0) {
+    attachTableRankingUI(tablesArray);
+  }
 }
 '''
 
 
 # =============================================================================
-# 2. PATCH main.js: BOOT INTO #1 TABLE & ENHANCE TABLES MODAL LIST
+# 2. PATCH main.js: BOOT INTO #1 TABLE & AUTO-WATCH #tablesList
 # =============================================================================
 def patch_main_js() -> None:
-    """Wire tablePrefs.js into www/js/main.js for startup ordering & 5-star ranking UI."""
+    """Wire tablePrefs.js into www/js/main.js for startup ordering & live #tablesList watcher."""
     rel = "js/main.js"
     code = read_text(rel)
 
-    # 1. Import tablePrefs helpers at top of main.js
-    imp_line = "import { applyTableOrder, getStartupTableId, attachTableRankingUI } from './ui/tablePrefs.js';\n"
-    if "from './ui/tablePrefs.js'" not in code:
+    # 1. Import (or upgrade existing import of) tablePrefs helpers at top of main.js
+    imp_line = "import { applyTableOrder, getStartupTableId, attachTableRankingUI, initTablePrefsWatcher } from './ui/tablePrefs.js';\n"
+    if "from './ui/tablePrefs.js'" in code:
+        code = re.sub(r"import\s*\{[^}]*\}\s*from\s*'\./ui/tablePrefs\.js';\n?", imp_line, code, count=1)
+        print("  [OK] Updated tablePrefs.js import in main.js")
+    else:
         code = imp_line + code
         print("  [OK] Imported tablePrefs.js into main.js")
 
-    # 2. Sort TABLES by saved order right before rendering #tablesList & attach ranking controls after
-    list_fn_m = re.search(r"function\s+(renderTablesList|populateTablesModal|buildTablesList)\s*\([^)]*\)\s*\{", code)
-    if list_fn_m:
-        fn_name = list_fn_m.group(1)
-        fn_start = list_fn_m.start()
-        brace_open = code.find("{", fn_start)
-        # Find balanced closing brace of this render function
-        depth = 0
-        pos = brace_open
-        while pos < len(code):
-            if code[pos] == "{":
-                depth += 1
-            elif code[pos] == "}":
-                depth -= 1
-                if depth == 0:
-                    break
-            pos += 1
-        fn_body = code[brace_open:pos + 1]
-        if "attachTableRankingUI(" not in fn_body:
-            updated_body = (
-                "{\n  applyTableOrder(TABLES);"
-                + fn_body[1:-1]
-                + f"\n  attachTableRankingUI(TABLES, () => {fn_name}());\n}}"
-            )
-            code = code[:brace_open] + updated_body + code[pos + 1:]
-            print(f"  [OK] Hooked applyTableOrder & attachTableRankingUI into {fn_name}() in main.js")
-        else:
-            print(f"  [OK] {fn_name}() in main.js already attaches table ranking UI")
-    else:
-        print("  [WARN] Could not auto-locate renderTablesList() in main.js", file=sys.stderr)
-
-    # 3. Boot into the user's #1 ranked table on startup inside boot()
+    # 2. Boot into the user's #1 ranked table & start the live #tablesList MutationObserver inside boot()
     boot_idx = code.find("async function boot(")
     if boot_idx == -1:
         boot_idx = code.find("function boot(")
     if boot_idx != -1:
         boot_tail = code[boot_idx:]
-        if "getStartupTableId(TABLES)" not in boot_tail:
-            # Replace loadActiveTable(activeTable.id) or loadActiveTable(TABLES[0].id) inside boot()
-            boot_tail, replaced = re.subn(
-                r"loadActiveTable\((?:activeTable\.id|TABLES\[0\]\.id|['\"][^'\"]+['\"])\);",
-                "applyTableOrder(TABLES);\n  loadActiveTable(getStartupTableId(TABLES) || activeTable.id);",
-                boot_tail,
-                count=1,
-            )
-            if replaced:
+        if "initTablePrefsWatcher(TABLES);" not in boot_tail:
+            if "getStartupTableId(TABLES)" in boot_tail:
+                boot_tail = boot_tail.replace(
+                    "applyTableOrder(TABLES);",
+                    "applyTableOrder(TABLES);\n  initTablePrefsWatcher(TABLES);",
+                    1,
+                )
                 code = code[:boot_idx] + boot_tail
-                print("  [OK] Wired boot() in main.js to launch the #1 ranked table on startup")
+                print("  [OK] Added initTablePrefsWatcher(TABLES) inside boot() in main.js")
             else:
-                print("  [WARN] Could not locate initial loadActiveTable() inside boot() in main.js", file=sys.stderr)
+                boot_tail, replaced = re.subn(
+                    r"loadActiveTable\((?:activeTable\.id|TABLES\[0\]\.id|['\"][^'\"]+['\"])\);",
+                    "applyTableOrder(TABLES);\n  initTablePrefsWatcher(TABLES);\n  loadActiveTable(getStartupTableId(TABLES) || activeTable.id);",
+                    boot_tail,
+                    count=1,
+                )
+                if replaced:
+                    code = code[:boot_idx] + boot_tail
+                    print("  [OK] Wired boot() in main.js to launch #1 ranked table & watch #tablesList")
+                else:
+                    print("  [WARN] Could not locate initial loadActiveTable() inside boot() in main.js", file=sys.stderr)
         else:
-            print("  [OK] boot() in main.js already launches the #1 ranked table on startup")
+            print("  [OK] boot() in main.js already initializes tablePrefs watcher & #1 startup table")
 
     write_text(rel, code)
 
@@ -446,10 +486,10 @@ def bundle_standard_tables() -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version badge and asset cache-busters in www/index.html to v3.9.20."""
+    """Bump version badge and asset cache-busters in www/index.html to v3.9.21."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.20", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.20", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.21", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.21", html)
     write_text("index.html", html)
 
 
@@ -458,14 +498,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.20 — Table 5-Star Ranking, Custom Startup Order & Bundle Galactic Ramp...")
+    print("Applying v3.9.21 — Bulletproof 5-Star Favorites, Custom Startup Order & Bundle Galactic Ramp...")
     write_text("js/ui/tablePrefs.js", TABLE_PREFS_JS)
     patch_main_js()
     bundle_standard_tables()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.20! Now run:")
-    print('  ./Deploy.sh push "v3.9.20: Add 5-star table ranking, custom startup order & bundle Galactic Ramp"')
+    print("\n✅ Updated to v3.9.21! Now run:")
+    print('  ./Deploy.sh push "v3.9.21: Fix 5-star favorites & startup order watcher in TABLES modal"')
 
 
 if __name__ == "__main__":

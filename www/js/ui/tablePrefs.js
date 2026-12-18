@@ -141,130 +141,190 @@ function getFreshnessBadge(stars) {
   };
 }
 
-// Enhance #tablesModal & #tablesList with 5-star ratings, freshness %, and ▲/▼ startup ordering
-export function attachTableRankingUI(tablesArray, onRerender) {
-  const listEl = document.getElementById('tablesList');
-  if (!listEl || !Array.isArray(tablesArray)) return;
+let prefsObserver = null;
+let isApplyingPrefs = false;
 
-  // 1. Ensure top Ranking/Order toolbar exists once right above #tablesList
-  let bar = document.getElementById('tableRankToolbar');
-  if (!bar && listEl.parentElement) {
-    bar = document.createElement('div');
-    bar.id = 'tableRankToolbar';
-    bar.className = 'mb-2.5 flex flex-wrap items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-black/45 border border-amber-400/35';
-    bar.innerHTML = `
-      <span class="font-oswald text-[10px] tracking-wider text-amber-200/90">
-        🏆 #1 TABLE LOADS ON STARTUP • USE ▲/▼ OR ★ STARS
-      </span>
-      <div class="flex items-center gap-1.5">
-        <button type="button" id="btnSortByStars"
-          class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100 hover:brightness-110">
-          ⭐ SORT BY STARS
-        </button>
-        <button type="button" id="btnResetTableOrder"
-          class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600 hover:brightness-110">
-          ↺ DEFAULT ORDER
-        </button>
-      </div>
-    `;
-    listEl.parentElement.insertBefore(bar, listEl);
-
-    bar.querySelector('#btnSortByStars')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sortTablesByRating(tablesArray);
-      if (typeof onRerender === 'function') onRerender();
-    });
-    bar.querySelector('#btnResetTableOrder')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      resetTableOrder(tablesArray);
-      if (typeof onRerender === 'function') onRerender();
-    });
+function resolveCardTableId(cardEl, idx, tablesArray) {
+  if (cardEl.dataset && cardEl.dataset.tableId) return cardEl.dataset.tableId;
+  const txt = (cardEl.textContent || '').toUpperCase();
+  // Prefer longest matching table name so "MAGIC LINES MOD1" matches before "MAGIC LINES"
+  const byLen = [...tablesArray].sort((a, b) => (b.name || '').length - (a.name || '').length);
+  for (const t of byLen) {
+    if (t.name && txt.includes(t.name.toUpperCase())) return t.id;
   }
+  return tablesArray[idx]?.id || null;
+}
 
-  // 2. Inject rating + ▲/▼ reorder controls onto each table card in #tablesList
-  const cards = Array.from(listEl.children);
-  cards.forEach((cardEl, idx) => {
-    const tbl = tablesArray[idx];
-    if (!tbl || cardEl.querySelector('.tbl-rank-controls')) return;
+// Enhance #tablesModal & #tablesList with 5-star favorites, freshness %, and ▲/▼ startup ordering
+export function attachTableRankingUI(tablesArray) {
+  const listEl = document.getElementById('tablesList');
+  if (!listEl || !Array.isArray(tablesArray) || tablesArray.length === 0) return;
+  if (isApplyingPrefs) return;
+  isApplyingPrefs = true;
 
-    const stars = getTableRating(tbl.id);
-    const badge = getFreshnessBadge(stars);
+  try {
+    applyTableOrder(tablesArray);
 
-    const ctrlRow = document.createElement('div');
-    ctrlRow.className = 'tbl-rank-controls mt-2 pt-1.5 border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-2';
+    // 1. Ensure top Ranking/Order toolbar exists once right above #tablesList
+    let bar = document.getElementById('tableRankToolbar');
+    if (!bar && listEl.parentElement) {
+      bar = document.createElement('div');
+      bar.id = 'tableRankToolbar';
+      bar.className = 'mb-2.5 flex flex-wrap items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-black/45 border border-amber-400/35';
+      bar.innerHTML = `
+        <span class="font-oswald text-[10px] tracking-wider text-amber-200/90">
+          🏆 #1 TABLE LOADS ON STARTUP • USE ▲/▼ OR ★ FAVORITES
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnSortByStars"
+            class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100 hover:brightness-110">
+            ⭐ SORT BY STARS
+          </button>
+          <button type="button" id="btnResetTableOrder"
+            class="px-2 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600 hover:brightness-110">
+            ↺ DEFAULT ORDER
+          </button>
+        </div>
+      `;
+      listEl.parentElement.insertBefore(bar, listEl);
 
-    // Left: #1 STARTUP tag (or #N rank) + ▲ / ▼ order buttons
-    const orderGroup = document.createElement('div');
-    orderGroup.className = 'flex items-center gap-1';
-
-    const rankTag = document.createElement('span');
-    rankTag.className = idx === 0
-      ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100'
-      : 'px-1.5 py-0.5 rounded text-[10px] font-mono-retro bg-stone-900 text-stone-300 border border-stone-700';
-    rankTag.textContent = idx === 0 ? '★ #1 STARTUP' : `#${idx + 1}`;
-    orderGroup.appendChild(rankTag);
-
-    const upBtn = document.createElement('button');
-    upBtn.type = 'button';
-    upBtn.title = 'Move Table Up in Startup List';
-    upBtn.disabled = idx === 0;
-    upBtn.textContent = '▲';
-    upBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
-    upBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (moveTableInOrder(tablesArray, tbl.id, -1) && typeof onRerender === 'function') {
-        onRerender();
-      }
-    });
-    orderGroup.appendChild(upBtn);
-
-    const downBtn = document.createElement('button');
-    downBtn.type = 'button';
-    downBtn.title = 'Move Table Down in Startup List';
-    downBtn.disabled = idx === tablesArray.length - 1;
-    downBtn.textContent = '▼';
-    downBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
-    downBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (moveTableInOrder(tablesArray, tbl.id, 1) && typeof onRerender === 'function') {
-        onRerender();
-      }
-    });
-    orderGroup.appendChild(downBtn);
-
-    // Right: Clickable 5-Star bar + Rotten-Tomatoes-style % freshness badge
-    const starGroup = document.createElement('div');
-    starGroup.className = 'flex items-center gap-1';
-
-    for (let s = 1; s <= 5; s++) {
-      const sBtn = document.createElement('button');
-      sBtn.type = 'button';
-      sBtn.title = `Rate ${s} Star${s > 1 ? 's' : ''} (${s * 20}%)`;
-      sBtn.textContent = '★';
-      sBtn.className = s <= stars
-        ? 'text-sm leading-none text-amber-300 hover:scale-125 transition-transform drop-shadow'
-        : 'text-sm leading-none text-stone-600 hover:text-amber-200 hover:scale-125 transition-transform';
-      sBtn.addEventListener('click', (e) => {
+      bar.querySelector('#btnSortByStars')?.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const nextVal = stars === s ? 0 : s;
-        setTableRating(tbl.id, nextVal);
-        if (typeof onRerender === 'function') onRerender();
+        sortTablesByRating(tablesArray);
+        attachTableRankingUI(tablesArray);
       });
-      starGroup.appendChild(sBtn);
+      bar.querySelector('#btnResetTableOrder')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        resetTableOrder(tablesArray);
+        attachTableRankingUI(tablesArray);
+      });
     }
 
-    const pctBadge = document.createElement('span');
-    pctBadge.className = `ml-1 px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold border ${badge.cls}`;
-    pctBadge.textContent = badge.text;
-    starGroup.appendChild(pctBadge);
+    // 2. Map existing DOM cards to their table IDs and reorder the DOM to match tablesArray
+    const rawCards = Array.from(listEl.children);
+    const cardById = new Map();
+    rawCards.forEach((cardEl, idx) => {
+      const tid = resolveCardTableId(cardEl, idx, tablesArray);
+      if (tid && !cardById.has(tid)) {
+        cardEl.dataset.tableId = tid;
+        cardById.set(tid, cardEl);
+      }
+    });
 
-    ctrlRow.appendChild(orderGroup);
-    ctrlRow.appendChild(starGroup);
-    cardEl.appendChild(ctrlRow);
+    const orderedCards = [];
+    for (const tbl of tablesArray) {
+      const cEl = cardById.get(tbl.id);
+      if (cEl) orderedCards.push({ tbl, cardEl: cEl });
+    }
+    // Keep any unmatched cards at the end so nothing ever disappears
+    for (const cEl of rawCards) {
+      if (!orderedCards.some(x => x.cardEl === cEl)) {
+        orderedCards.push({ tbl: null, cardEl: cEl });
+      }
+    }
+
+    orderedCards.forEach(({ cardEl }) => listEl.appendChild(cardEl));
+
+    // 3. Rebuild the favorite stars + ▲/▼ startup order strip cleanly on every card
+    orderedCards.forEach(({ tbl, cardEl }, idx) => {
+      cardEl.querySelectorAll('.tbl-rank-controls').forEach(el => el.remove());
+      if (!tbl) return;
+
+      const stars = getTableRating(tbl.id);
+      const badge = getFreshnessBadge(stars);
+
+      const ctrlRow = document.createElement('div');
+      ctrlRow.className = 'tbl-rank-controls mt-2 pt-1.5 border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-2';
+
+      const orderGroup = document.createElement('div');
+      orderGroup.className = 'flex items-center gap-1';
+
+      const rankTag = document.createElement('span');
+      rankTag.className = idx === 0
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 border border-amber-100'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-mono-retro bg-stone-900 text-stone-300 border border-stone-700';
+      rankTag.textContent = idx === 0 ? '★ #1 STARTUP' : `#${idx + 1}`;
+      orderGroup.appendChild(rankTag);
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.title = 'Move Table Up in Startup List';
+      upBtn.disabled = idx === 0;
+      upBtn.textContent = '▲';
+      upBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
+      upBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (moveTableInOrder(tablesArray, tbl.id, -1)) {
+          attachTableRankingUI(tablesArray);
+        }
+      });
+      orderGroup.appendChild(upBtn);
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.title = 'Move Table Down in Startup List';
+      downBtn.disabled = idx === orderedCards.length - 1;
+      downBtn.textContent = '▼';
+      downBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-400/40 disabled:opacity-30';
+      downBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (moveTableInOrder(tablesArray, tbl.id, 1)) {
+          attachTableRankingUI(tablesArray);
+        }
+      });
+      orderGroup.appendChild(downBtn);
+
+      const starGroup = document.createElement('div');
+      starGroup.className = 'flex items-center gap-1';
+
+      for (let s = 1; s <= 5; s++) {
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button';
+        sBtn.title = `Rate ${s} Star${s > 1 ? 's' : ''} (${s * 20}%)`;
+        sBtn.textContent = '★';
+        sBtn.className = s <= stars
+          ? 'text-sm leading-none text-amber-300 hover:scale-125 transition-transform drop-shadow'
+          : 'text-sm leading-none text-stone-600 hover:text-amber-200 hover:scale-125 transition-transform';
+        sBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const nextVal = stars === s ? 0 : s;
+          setTableRating(tbl.id, nextVal);
+          attachTableRankingUI(tablesArray);
+        });
+        starGroup.appendChild(sBtn);
+      }
+
+      const pctBadge = document.createElement('span');
+      pctBadge.className = `ml-1 px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold border ${badge.cls}`;
+      pctBadge.textContent = badge.text;
+      starGroup.appendChild(pctBadge);
+
+      ctrlRow.appendChild(orderGroup);
+      ctrlRow.appendChild(starGroup);
+      cardEl.appendChild(ctrlRow);
+    });
+  } finally {
+    isApplyingPrefs = false;
+  }
+}
+
+// Auto-watch #tablesList so favorites & ▲/▼ controls ALWAYS appear whenever TABLES modal opens!
+export function initTablePrefsWatcher(tablesArray) {
+  const listEl = document.getElementById('tablesList');
+  if (!listEl) return;
+  if (prefsObserver) prefsObserver.disconnect();
+  prefsObserver = new MutationObserver(() => {
+    if (!isApplyingPrefs && listEl.children.length > 0) {
+      attachTableRankingUI(tablesArray);
+    }
   });
+  prefsObserver.observe(listEl, { childList: true });
+  if (listEl.children.length > 0) {
+    attachTableRankingUI(tablesArray);
+  }
 }
