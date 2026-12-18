@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """
-v3.9.57 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.58 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
   1. Preserves all v3.9.56 locked Edit Mode sizing, Lockdown Bar START/Plunger
      wiring, ☰ MENU Coin/Collect items, and automatic end-of-game payout.
-  2. Authentic Bingo Credit-Fed Extra Balls (before Ball 1 is launched):
-     - Auto-detects the exact 3 Extra Ball lamp IDs inside #bingoExtraStrip
-       and wires them into the coin-feed light show so 1ST / 2ND / 3RD EXTRA
-       BALL flash together with 1X-8X, Magic, and Spots.
-     - Awards 1ST -> 2ND -> 3RD Extra Ball in strict ascending order during
-       BETTING as credits are fed (higher odds the more credits fed),
-       immediately lighting the lamp and adding +1 to BALLS (6, 7, or 8)
-       before Ball 1 is thrown.
-     - Plays all 5, 6, 7, or 8 balls and auto-pays when the last ball ends.
-  3. Bumps version badge and cache-busters in www/index.html to v3.9.57.
+  2. Authentic Bingo Credit-Fed Extra Balls directly inside handleBetAdvance():
+     - Adds 'extraBall' directly into the live coin-feed upgrades pool so
+       1ST -> 2ND -> 3RD Extra Ball can be awarded at any point while feeding
+       credits before Ball 1 (always ascending), immediately lighting
+       lampExtra1..3 and incrementing BALLS to 06 / 07 / 08.
+     - Includes lampExtra1..3 in handleBetAdvance()'s scanPool and styles
+       .lamp-flash-step so Extra Ball lamps visibly flash with 1X-8X, Magic,
+       and Spots on every credit fed.
+  3. Bumps version badge and cache-busters in www/index.html to v3.9.58.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.57: Authentic Bingo credit-fed Extra Balls before Ball 1 & light-show flash"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.58: Wire pre-Ball-1 Extra Balls & light flash directly into handleBetAdvance()"
 """
 
 import re
@@ -54,11 +53,13 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: 2D/3D AUTHENTIC LOCKDOWN BAR, 1-IN WOOD RAILS, COIN DOOR & 3D CABINET
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.57 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
+/* === v3.9.58 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
 
 /* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
 #bingoExtraStrip > *.bet-flash,
-#bingoExtraStrip .bet-flash {
+#bingoExtraStrip .bet-flash,
+#bingoExtraStrip > *.lamp-flash-step,
+#bingoExtraStrip .lamp-flash-step {
   background: linear-gradient(180deg, #fff7c2 0%, #f59e0b 55%, #b45309 100%) !important;
   color: #1c1917 !important;
   border-color: #ffffff !important;
@@ -66,7 +67,9 @@ CABINET_3D_CSS = r'''
   text-shadow: none !important;
 }
 #bingoExtraStrip > *.eb-awarded,
-#bingoExtraStrip .eb-awarded {
+#bingoExtraStrip .eb-awarded,
+#bingoExtraStrip > *.lamp-amber-lit,
+#bingoExtraStrip .lamp-amber-lit {
   background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #b45309 100%) !important;
   color: #1c1917 !important;
   border-color: #fef9c3 !important;
@@ -560,12 +563,13 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.57 CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.58 CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.57 3D CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.58 3D CSS block before appending
     for marker in [
+        "/* === v3.9.58 Credit-Fed Extra Ball",
         "/* === v3.9.57 Credit-Fed Extra Ball",
         "/* === v3.9.56 Locked Edit Size",
         "/* === v3.9.55 Exact Table-Sized Edit Glass",
@@ -602,7 +606,7 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.57 Extra Ball lamp & cabinet CSS in cabinet.css")
+    print("  [OK] Updated v3.9.58 Extra Ball lamp & cabinet CSS in cabinet.css")
 
 
 # =============================================================================
@@ -690,14 +694,14 @@ def _detect_extra_ball_lamp_ids(html: str) -> list[str]:
 
 
 def patch_credit_fed_extra_balls() -> None:
-    """Wire flashing Extra Ball lamps & pre-Ball-1 ascending Extra Ball awards in backglass.js."""
+    """Wire flashing Extra Ball lamps & pre-Ball-1 ascending Extra Ball awards directly into handleBetAdvance()."""
     rel = "js/ui/backglass.js"
     code = read_text(rel)
     html = read_text("index.html")
     eb_ids = _detect_extra_ball_lamp_ids(html)
     print(f"  [INFO] Detected #bingoExtraStrip lamp IDs: {eb_ids}")
 
-    # 1. Strip any prior v3.9.45 / v3.9.48 / v3.9.57 Extra Ball blocks cleanly for idempotency
+    # 1. Strip any prior v3.9.45 / v3.9.48 / v3.9.57 / v3.9.58 Extra Ball blocks cleanly for idempotency
     code = re.sub(
         r"\n?\s*// === v3\.9\.57 START Credit-Fed Extra Ball Helper ===[\s\S]*?"
         r"// === v3\.9\.57 END Credit-Fed Extra Ball Helper ===\n?",
@@ -707,6 +711,16 @@ def patch_credit_fed_extra_balls() -> None:
     code = re.sub(
         r"\n?\s*// === v3\.9\.57 START Pre-Ball-1 Extra Ball ===[\s\S]*?"
         r"// === v3\.9\.57 END Pre-Ball-1 Extra Ball ===\n?",
+        "\n",
+        code,
+    )
+    code = re.sub(
+        r"\n?\s*// v3\.9\.58 Pre-Ball-1 Extra Ball Pool\n[^\n]*\n[^\n]*\n?",
+        "\n",
+        code,
+    )
+    code = re.sub(
+        r"\n?\s*\} else if \(pick === 'extraBall'\) \{[\s\S]*?// END v3\.9\.58 extraBall\n?",
         "\n",
         code,
     )
@@ -722,8 +736,12 @@ def patch_credit_fed_extra_balls() -> None:
     )
     code = code.replace("\n    syncCreditFedExtraBallLamps();", "")
     code = code.replace("\n    maybeAwardCreditFedExtraBall();", "")
+    code = code.replace(
+        "const scanPool = [...BET_SCAN_IDS, 'lampExtra1', 'lampExtra2', 'lampExtra3'];",
+        "const scanPool = [...BET_SCAN_IDS];",
+    )
 
-    # 2. Guarantee the exact 3 Extra Ball lamp IDs are inside RANDOM_FEATURE_IDS so they flash during coin feed!
+    # 2. Guarantee the exact 3 Extra Ball lamp IDs are inside RANDOM_FEATURE_IDS too
     rf_re = re.compile(r"(const\s+RANDOM_FEATURE_IDS\s*=\s*\[)([\s\S]*?)(\];)")
     rf_m = rf_re.search(code)
     if rf_m:
@@ -738,97 +756,58 @@ def patch_credit_fed_extra_balls() -> None:
             new_rf = rf_m.group(1) + ", ".join(f"'{x}'" for x in existing) + rf_m.group(3)
             code = code[:rf_m.start()] + new_rf + code[rf_m.end():]
             print(f"  [OK] Added {eb_ids} to RANDOM_FEATURE_IDS in backglass.js")
-        else:
-            print(f"  [OK] RANDOM_FEATURE_IDS already includes {eb_ids} in backglass.js")
 
-    # 3. Sync eb-awarded styling with the real state.extraBallsAwarded property in applyRestingShowtimeState()
-    eb_ids_js = ", ".join(f"'{x}'" for x in eb_ids)
-    helper_js = f"""
-  // === v3.9.57 START Credit-Fed Extra Ball Helper ===
-  const EXTRA_BALL_LAMP_IDS_V3957 = [{eb_ids_js}];
-
-  function syncCreditFedExtraBallLamps() {{
-    const tbl = getTable();
-    const isBingo = Boolean(tbl && tbl.mode !== 'pinball');
-    const awarded = isBingo && !state.tilted ? Math.max(0, Math.min(3, Number(state.extraBallsAwarded) || 0)) : 0;
-    EXTRA_BALL_LAMP_IDS_V3957.forEach((id, idx) => {{
-      const el = document.getElementById(id);
-      if (!el) return;
-      const isLit = idx < awarded;
-      el.classList.toggle('eb-awarded', isLit);
-      el.classList.toggle('lamp-amber-lit', isLit);
-    }});
-  }}
-  // === v3.9.57 END Credit-Fed Extra Ball Helper ===
-"""
-
-    anchor_apply = "  function applyRestingShowtimeState()"
-    if anchor_apply in code:
-        code = code.replace(anchor_apply, helper_js + "\n" + anchor_apply, 1)
+    # 3. Add 'extraBall' into handleBetAdvance()'s live upgrades pool (can hit at ANY time in ascending order!)
+    pool_anchor = "if (!state.spot10Lit) upgrades.push('spot10');"
+    if pool_anchor in code:
+        pool_addon = (
+            pool_anchor + "\n"
+            "      // v3.9.58 Pre-Ball-1 Extra Ball Pool\n"
+            "      const maxEB = table.features?.extraBallsMax ?? 3;\n"
+            "      if ((state.extraBallsAwarded || 0) < maxEB) upgrades.push('extraBall');"
+        )
+        code = code.replace(pool_anchor, pool_addon, 1)
+        print("  [OK] Added 'extraBall' directly into handleBetAdvance() upgrades pool in backglass.js")
     else:
-        print("  [ERROR] Could not locate applyRestingShowtimeState() in backglass.js", file=sys.stderr)
+        print("  [ERROR] Could not locate upgrades pool in handleBetAdvance() in backglass.js", file=sys.stderr)
         sys.exit(1)
 
-    sync_anchor = "    SHOW_MED_IDS.forEach((id, idx) => {"
-    if sync_anchor in code:
-        code = code.replace(sync_anchor, "    syncCreditFedExtraBallLamps();\n" + sync_anchor, 1)
-        print("  [OK] Wired syncCreditFedExtraBallLamps() into applyRestingShowtimeState() in backglass.js")
-
-    # 4. Inject authentic pre-Ball-1 ascending Extra Ball logic inside runSequentialPayoutAndShowtimeShow()
-    #    (uses real state.extraBallsAwarded & state.ballsRemaining; skips 16-step +10 CREDITS coin insert!)
-    pre_ball1_eb_js = r"""    // === v3.9.57 START Pre-Ball-1 Extra Ball ===
-    if (totalSteps !== 16 && !state.tilted && state.phase === 'BETTING' && (state.ballsShot || 0) === 0) {
-      const curGameNum = Number(state.gamesPlayed) || 0;
-      if (state._ebTrackedGame !== curGameNum) {
-        state._ebTrackedGame = curGameNum;
-        state._ebCreditsFed = 0;
-      }
-      state._ebCreditsFed = (state._ebCreditsFed || 0) + 1;
-      const fed = state._ebCreditsFed;
-      const maxEB = Math.max(0, Math.min(3, tbl.features?.extraBallsMax ?? 3));
-      const curEB = Math.max(0, Number(state.extraBallsAwarded) || 0);
-
-      // Ascending 1ST -> 2ND -> 3RD Extra Ball chance (grows higher as more credits are fed!)
-      if (curEB < maxEB) {
-        const tierBase = [0.16, 0.10, 0.06][curEB] ?? 0.06;
-        const tierSlope = [0.06, 0.05, 0.04][curEB] ?? 0.04;
-        const tierCap = [0.62, 0.50, 0.38][curEB] ?? 0.38;
-        const ebChance = Math.min(tierCap, tierBase + fed * tierSlope);
-        if (Math.random() < ebChance) {
-          const nextEB = curEB + 1;
-          const baseBalls = tbl.features?.ballsPerGame || 5;
-          state.extraBallsAwarded = nextEB;
-          state.ballsRemaining = baseBalls + nextEB;
-          const ord = nextEB === 1 ? '1st' : (nextEB === 2 ? '2nd' : '3rd');
-          setTimeout(() => {
-            if (audio && audio.playStepperDing) audio.playStepperDing(1.12 + nextEB * 0.08);
-            else if (audio && audio.playWinChime) audio.playWinChime();
-            syncCreditFedExtraBallLamps();
-            updateUI();
-            if (typeof setStatus === 'function') {
-              setStatus(`★ ${ord} Extra Ball lit! (${state.ballsRemaining} balls ready before Ball 1)`);
-            }
-          }, totalSteps * stepMs + 35);
-        }
-      }
-    }
-    // === v3.9.57 END Pre-Ball-1 Extra Ball ===
-"""
-
-    show_anchor = "    if (!tbl || tbl.mode === 'pinball') return;"
-    show_fn_idx = code.find("function runSequentialPayoutAndShowtimeShow(")
-    if show_fn_idx != -1:
-        anchor_idx = code.find(show_anchor, show_fn_idx)
-        if anchor_idx != -1:
-            insert_at = anchor_idx + len(show_anchor)
-            code = code[:insert_at] + "\n" + pre_ball1_eb_js + code[insert_at:]
-            print("  [OK] Hooked pre-Ball-1 ascending Extra Balls (state.extraBallsAwarded & state.ballsRemaining) in backglass.js")
+    # 4. Handle pick === 'extraBall' inside commitAward() (ascending 1ST -> 2ND -> 3RD, +1 ball before Ball 1!)
+    commit_anchor = "setStatus('★ SPOTS 10 LIT! ROLL OVER RIGHT STAR TO SPOT #10 FREE!');"
+    commit_idx = code.find(commit_anchor)
+    if commit_idx != -1:
+        close_brace_idx = code.find("}", commit_idx)
+        if close_brace_idx != -1:
+            eb_branch = (
+                " else if (pick === 'extraBall') {\n"
+                "          const baseBalls = table.features?.ballsPerGame || 5;\n"
+                "          state.extraBallsAwarded = Math.min(3, (state.extraBallsAwarded || 0) + 1);\n"
+                "          state.ballsRemaining = baseBalls + state.extraBallsAwarded;\n"
+                "          const ord = state.extraBallsAwarded === 1 ? '1ST' : (state.extraBallsAwarded === 2 ? '2ND' : '3RD');\n"
+                "          awardLampIds = [`lampExtra${state.extraBallsAwarded}`];\n"
+                "          dingPitch = 1.14 + state.extraBallsAwarded * 0.08;\n"
+                "          setStatus(`★ ${ord} EXTRA BALL LIT! (${state.ballsRemaining} BALLS READY BEFORE BALL 1)`);\n"
+                "        } // END v3.9.58 extraBall"
+            )
+            code = code[:close_brace_idx + 1] + eb_branch + code[close_brace_idx + 1:]
+            print("  [OK] Wired ascending 1ST->2ND->3RD Extra Ball commitAward() branch in backglass.js")
         else:
-            print("  [ERROR] Could not locate pinball guard inside runSequentialPayoutAndShowtimeShow()", file=sys.stderr)
+            print("  [ERROR] Could not locate closing brace of spot10 branch in backglass.js", file=sys.stderr)
             sys.exit(1)
     else:
-        print("  [ERROR] Could not locate runSequentialPayoutAndShowtimeShow() in backglass.js", file=sys.stderr)
+        print("  [ERROR] Could not locate spot10 commitAward() branch in backglass.js", file=sys.stderr)
         sys.exit(1)
+
+    # 5. Include lampExtra1..3 in handleBetAdvance()'s scanPool so they visibly flash on every credit fed!
+    scan_anchor = "const scanPool = [...BET_SCAN_IDS];"
+    if scan_anchor in code:
+        eb_ids_js = ", ".join(f"'{x}'" for x in eb_ids)
+        code = code.replace(
+            scan_anchor,
+            f"const scanPool = [...BET_SCAN_IDS, {eb_ids_js}];",
+            1,
+        )
+        print(f"  [OK] Added {eb_ids} to handleBetAdvance() scanPool for relay-step flashing")
 
     write_text(rel, code)
 
@@ -1599,7 +1578,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.57 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.58 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1607,8 +1586,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.57", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.57", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.58", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.58", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1693,14 +1672,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.57 — Authentic Bingo Credit-Fed Extra Balls (Before Ball 1) & Light-Show Flash...")
+    print("Applying v3.9.58 — Wire Pre-Ball-1 Extra Balls & Light Flash Directly Into handleBetAdvance()...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.57! Now run:")
-    print('  ./Deploy.sh push "v3.9.57: Authentic Bingo credit-fed Extra Balls before Ball 1 & light-show flash"')
+    print("\n✅ Updated to v3.9.58! Now run:")
+    print('  ./Deploy.sh push "v3.9.58: Wire pre-Ball-1 Extra Balls & light flash directly into handleBetAdvance()"')
 
 
 if __name__ == "__main__":

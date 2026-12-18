@@ -1368,11 +1368,13 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.57 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
+/* === v3.9.58 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
 
 /* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
 #bingoExtraStrip > *.bet-flash,
-#bingoExtraStrip .bet-flash {
+#bingoExtraStrip .bet-flash,
+#bingoExtraStrip > *.lamp-flash-step,
+#bingoExtraStrip .lamp-flash-step {
   background: linear-gradient(180deg, #fff7c2 0%, #f59e0b 55%, #b45309 100%) !important;
   color: #1c1917 !important;
   border-color: #ffffff !important;
@@ -1380,7 +1382,9 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   text-shadow: none !important;
 }
 #bingoExtraStrip > *.eb-awarded,
-#bingoExtraStrip .eb-awarded {
+#bingoExtraStrip .eb-awarded,
+#bingoExtraStrip > *.lamp-amber-lit,
+#bingoExtraStrip .lamp-amber-lit {
   background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #b45309 100%) !important;
   color: #1c1917 !important;
   border-color: #fef9c3 !important;

@@ -652,7 +652,6 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const b = document.getElementById(`showBulb${i}`);
       if (b) b?.classList.remove('bulb-lit');
     }
-    syncCreditFedExtraBallLamps();
     SHOW_MED_IDS.forEach((id, idx) => {
       const m = document.getElementById(id);
       if (m) m?.classList.remove(SHOW_MED_CLASSES[idx]);
@@ -726,24 +725,6 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
     return best;
   }
-
-
-  // === v3.9.57 START Credit-Fed Extra Ball Helper ===
-  const EXTRA_BALL_LAMP_IDS_V3957 = ['lampExtra1', 'lampExtra2', 'lampExtra3'];
-
-  function syncCreditFedExtraBallLamps() {
-    const tbl = getTable();
-    const isBingo = Boolean(tbl && tbl.mode !== 'pinball');
-    const awarded = isBingo && !state.tilted ? Math.max(0, Math.min(3, Number(state.extraBallsAwarded) || 0)) : 0;
-    EXTRA_BALL_LAMP_IDS_V3957.forEach((id, idx) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const isLit = idx < awarded;
-      el.classList.toggle('eb-awarded', isLit);
-      el.classList.toggle('lamp-amber-lit', isLit);
-    });
-  }
-  // === v3.9.57 END Credit-Fed Extra Ball Helper ===
 
   function applyRestingShowtimeState() {
     const tbl = getTable();
@@ -840,43 +821,6 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
     const tbl = getTable();
     if (!tbl || tbl.mode === 'pinball') return;
-    // === v3.9.57 START Pre-Ball-1 Extra Ball ===
-    if (totalSteps !== 16 && !state.tilted && state.phase === 'BETTING' && (state.ballsShot || 0) === 0) {
-      const curGameNum = Number(state.gamesPlayed) || 0;
-      if (state._ebTrackedGame !== curGameNum) {
-        state._ebTrackedGame = curGameNum;
-        state._ebCreditsFed = 0;
-      }
-      state._ebCreditsFed = (state._ebCreditsFed || 0) + 1;
-      const fed = state._ebCreditsFed;
-      const maxEB = Math.max(0, Math.min(3, tbl.features?.extraBallsMax ?? 3));
-      const curEB = Math.max(0, Number(state.extraBallsAwarded) || 0);
-
-      // Ascending 1ST -> 2ND -> 3RD Extra Ball chance (grows higher as more credits are fed!)
-      if (curEB < maxEB) {
-        const tierBase = [0.16, 0.10, 0.06][curEB] ?? 0.06;
-        const tierSlope = [0.06, 0.05, 0.04][curEB] ?? 0.04;
-        const tierCap = [0.62, 0.50, 0.38][curEB] ?? 0.38;
-        const ebChance = Math.min(tierCap, tierBase + fed * tierSlope);
-        if (Math.random() < ebChance) {
-          const nextEB = curEB + 1;
-          const baseBalls = tbl.features?.ballsPerGame || 5;
-          state.extraBallsAwarded = nextEB;
-          state.ballsRemaining = baseBalls + nextEB;
-          const ord = nextEB === 1 ? '1st' : (nextEB === 2 ? '2nd' : '3rd');
-          setTimeout(() => {
-            if (audio && audio.playStepperDing) audio.playStepperDing(1.12 + nextEB * 0.08);
-            else if (audio && audio.playWinChime) audio.playWinChime();
-            syncCreditFedExtraBallLamps();
-            updateUI();
-            if (typeof setStatus === 'function') {
-              setStatus(`★ ${ord} Extra Ball lit! (${state.ballsRemaining} balls ready before Ball 1)`);
-            }
-          }, totalSteps * stepMs + 35);
-        }
-      }
-    }
-    // === v3.9.57 END Pre-Ball-1 Extra Ball ===
 
 
 
@@ -1127,6 +1071,9 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     if ((table.features.magicLines || table.features.magicSquares) && state.magicLinesLevel < 2) upgrades.push('magic');
     if (!state.spot25Lit) upgrades.push('spot25');
     if (!state.spot10Lit) upgrades.push('spot10');
+      // v3.9.58 Pre-Ball-1 Extra Ball Pool
+      const maxEB = table.features?.extraBallsMax ?? 3;
+      if ((state.extraBallsAwarded || 0) < maxEB) upgrades.push('extraBall');
 
     if (upgrades.length === 0) {
       setStatus('ALL FEATURES MAXED! SHOOT BALL 1!');
@@ -1179,7 +1126,15 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         awardLampIds = ['lampSpot10'];
         dingPitch = 1.22;
         setStatus('★ SPOTS 10 LIT! ROLL OVER RIGHT STAR TO SPOT #10 FREE!');
-      }
+      } else if (pick === 'extraBall') {
+          const baseBalls = table.features?.ballsPerGame || 5;
+          state.extraBallsAwarded = Math.min(3, (state.extraBallsAwarded || 0) + 1);
+          state.ballsRemaining = baseBalls + state.extraBallsAwarded;
+          const ord = state.extraBallsAwarded === 1 ? '1ST' : (state.extraBallsAwarded === 2 ? '2ND' : '3RD');
+          awardLampIds = [`lampExtra${state.extraBallsAwarded}`];
+          dingPitch = 1.14 + state.extraBallsAwarded * 0.08;
+          setStatus(`★ ${ord} EXTRA BALL LIT! (${state.ballsRemaining} BALLS READY BEFORE BALL 1)`);
+        } // END v3.9.58 extraBall
 
       updateUI();
       triggerAwardBurst(awardLampIds);
@@ -1189,7 +1144,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     pendingBetCommit = commitAward;
     let step = 0;
     const totalSteps = 5;
-    const scanPool = [...BET_SCAN_IDS];
+    const scanPool = [...BET_SCAN_IDS, 'lampExtra1', 'lampExtra2', 'lampExtra3'];
     setStatus('STEPPING RELAY...');
 
     const flashOneStep = () => {
