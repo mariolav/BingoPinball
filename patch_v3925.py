@@ -76,8 +76,8 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 
 /* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached behind sloped playfield!) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-top-w: min(560px, 92vw);
-  --cab-bot-w: min(670px, 98vw);
+  --cab-top-w: min(490px, 52dvh, 92vw);
+  --cab-bot-w: min(740px, 98vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -104,7 +104,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
   max-width: var(--cab-top-w) !important;
   height: auto !important;
   min-height: 0 !important;
-  max-height: 42dvh !important;
+  max-height: 36dvh !important;
   flex: 0 0 auto !important;
   padding: 5px 8px 6px !important;
   gap: 2px !important;
@@ -188,13 +188,14 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  perspective: 680px !important;
+  perspective: 74dvh !important;
   perspective-origin: 50% 0% !important;
 }
 
-/* Hinged flush at the Backglass seam (var(--cab-top-w)), flaring wider toward the flippers (24° incline!) */
+/* Hinged flush at Backglass seam, tilted 35° so it flares 55% wider & shows 100% of the bottom apron/holes! */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
-  flex: 1 1 auto !important;
+  flex: 0 0 46dvh !important;
+  height: 46dvh !important;
   min-height: 0 !important;
   width: var(--cab-top-w) !important;
   max-width: var(--cab-top-w) !important;
@@ -203,7 +204,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   border-left: 3px solid #2b1307 !important;
   border-right: 3px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(24deg) !important;
+  transform: rotateX(35deg) !important;
   border-radius: 3px 3px 16px 16px;
   box-shadow:
     0 14px 0 #472511,
@@ -215,7 +216,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
 .cab-side-flip-btn {
   display: none;
   position: absolute;
-  bottom: 18%;
+  bottom: 14%;
   width: 26px;
   height: 58px;
   z-index: 35;
@@ -311,7 +312,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
   flex-shrink: 0 !important;
   position: relative;
   z-index: 35;
-  margin-top: 2px !important;
+  margin-top: auto !important;
   padding: 4px 10px !important;
   border-radius: 10px !important;
   background: linear-gradient(180deg, rgba(36, 20, 10, 0.76) 0%, rgba(16, 9, 5, 0.88) 100%) !important;
@@ -564,10 +565,10 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.28, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
+    """Bump to v3.9.29, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.28", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.28", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.29", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.29", html)
 
     # 1. Ensure #btnToggle3DView exists and add compact ⛶ Fullscreen button right beside it
     if 'id="btnToggle3DView"' not in html:
@@ -650,12 +651,12 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.28 — Translucent Apron Coin Pad, Full Backglass & 24° Cabinet Incline...")
+    print("Applying v3.9.29 — Steeper 35° Cabinet Incline & Full Bottom Playfield View...")
     patch_cabinet_css()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.28! Now run:")
-    print('  ./Deploy.sh push "v3.9.28: Translucent front apron Coin/Bet pad, full backglass & 24-deg 3D incline"')
+    print("\n✅ Updated to v3.9.29! Now run:")
+    print('  ./Deploy.sh push "v3.9.29: Steeper 35-deg 3D cabinet incline showing full bottom playfield & apron"')
 
 
 if __name__ == "__main__":
