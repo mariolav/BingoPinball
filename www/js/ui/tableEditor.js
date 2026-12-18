@@ -480,6 +480,224 @@ export function createTableEditor({
       || pointInTriangle(px, py, pts[0].x, pts[0].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y);
   }
 
+
+  // === v3.9.15 Persistent Item Lock & Unified Item Searcher (Pills + ◀/▶) ===
+  function isRefLocked(ref) {
+    if (!ref) return false;
+    const g = getGeom();
+    if (!g) return false;
+    if (ref.kind === 'coverPt' || ref.kind === 'bgBottom' || ref.kind === 'coverCurve') {
+      return Boolean(g.bottomCover && g.bottomCover.locked);
+    }
+    const obj = getItemByRef(ref);
+    return Boolean(obj && obj.locked);
+  }
+
+  function setRefLocked(ref, lockedVal) {
+    if (!ref) return false;
+    const g = getGeom();
+    if (!g) return false;
+    if (ref.kind === 'coverPt' || ref.kind === 'bgBottom' || ref.kind === 'coverCurve') {
+      const bc = ensureBottomCover();
+      if (bc) bc.locked = Boolean(lockedVal);
+      return true;
+    }
+    const obj = getItemByRef(ref);
+    if (!obj) return false;
+    obj.locked = Boolean(lockedVal);
+    return true;
+  }
+
+  function setAllItemsLocked(lockedVal) {
+    const g = getGeom();
+    if (!g) return 0;
+    pushUndo();
+    let count = 0;
+    const arrays = [
+      g.standupTargets, g.slingshots, g.textItems, g.flippers,
+      g.popBumpers, g.dropTargets, g.rolloverStars, g.rolloverLanes,
+      g.outlanes, g.starTargets, g.apronCards, g.wallSegments, g.posts, g.holes
+    ];
+    for (const arr of arrays) {
+      if (!Array.isArray(arr)) continue;
+      for (const it of arr) {
+        if (it && typeof it === 'object') {
+          it.locked = Boolean(lockedVal);
+          count++;
+        }
+      }
+    }
+    if (g.saucer) { g.saucer.locked = Boolean(lockedVal); count++; }
+    if (g.spinner) { g.spinner.locked = Boolean(lockedVal); count++; }
+    if (g.returnHole) { g.returnHole.locked = Boolean(lockedVal); count++; }
+    if (g.bottomCover) { g.bottomCover.locked = Boolean(lockedVal); count++; }
+    syncLiveTable(false);
+    backglass.setStatus(
+      lockedVal
+        ? `🔒 Locked all ${count} items on table — click Save to keep!`
+        : `🔓 Unlocked all ${count} items on table!`
+    );
+    return count;
+  }
+
+  // Build unified list of all table objects (Slingshot = 1 item, Standup Bank = 1 item)
+  function getUnifiedTableItems() {
+    const g = getGeom();
+    if (!g) return [];
+    const list = [];
+    const shortTxt = (s) => {
+      const clean = String(s || '').replace(/\/n|\\n/gi, ' ').trim();
+      return clean.length > 12 ? clean.slice(0, 11) + '…' : clean;
+    };
+
+    (g.standupTargets || []).forEach((su, i) => {
+      const lbl = shortTxt(su.label);
+      list.push({
+        kind: 'standupTarget', index: i, locked: Boolean(su.locked),
+        pill: `🧱 SU${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'standup'
+      });
+    });
+    (g.textItems || []).forEach((ti, i) => {
+      const lbl = shortTxt(ti.text);
+      list.push({
+        kind: 'textItem', index: i, locked: Boolean(ti.locked),
+        pill: `🔤 T${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'text'
+      });
+    });
+    (g.slingshots || []).forEach((sl, i) => {
+      const lbl = shortTxt(sl.label);
+      list.push({
+        kind: 'slingBody', index: i, locked: Boolean(sl.locked),
+        pill: `📐 SL${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'sling'
+      });
+    });
+    (g.flippers || []).forEach((fl, i) => {
+      list.push({
+        kind: 'flipper', index: i, locked: Boolean(fl.locked),
+        pill: `⚡ FL${i + 1}`,
+        cat: 'flipper'
+      });
+    });
+    (g.popBumpers || []).forEach((pb, i) => {
+      const lbl = shortTxt(pb.label);
+      list.push({
+        kind: 'popBumper', index: i, locked: Boolean(pb.locked),
+        pill: `💥 P${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'pop'
+      });
+    });
+    (g.dropTargets || []).forEach((dt, i) => {
+      const lbl = shortTxt(dt.label);
+      list.push({
+        kind: 'dropTarget', index: i, locked: Boolean(dt.locked),
+        pill: `🎯 D${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'drop'
+      });
+    });
+    if (g.saucer) {
+      const lbl = shortTxt(g.saucer.label);
+      list.push({
+        kind: 'saucer', index: 0, locked: Boolean(g.saucer.locked),
+        pill: `🕳️ SAUCER${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'saucer'
+      });
+    }
+    if (g.spinner) {
+      list.push({ kind: 'spinner', index: 0, locked: Boolean(g.spinner.locked), pill: '🌀 SPIN', cat: 'spinner' });
+    }
+    (g.rolloverStars || []).forEach((rs, i) => {
+      list.push({ kind: 'rolloverStar', index: i, locked: Boolean(rs.locked), pill: `⭐ ST${i + 1}`, cat: 'star' });
+    });
+    (g.rolloverLanes || []).forEach((rl, i) => {
+      list.push({ kind: 'rollover', index: i, locked: Boolean(rl.locked), pill: `🅰️ ${rl.label || (i + 1)}`, cat: 'lane' });
+    });
+    (g.outlanes || []).forEach((ol, i) => {
+      list.push({ kind: 'outlane', index: i, locked: Boolean(ol.locked), pill: `⚡ OUT${i + 1}`, cat: 'lane' });
+    });
+    (g.apronCards || []).forEach((card, i) => {
+      list.push({ kind: 'helpCard', index: i, locked: Boolean(card.locked), pill: `📋 HELP${i + 1}`, cat: 'card' });
+    });
+    (g.wallSegments || []).forEach((w, i) => {
+      const lbl = shortTxt(w.label);
+      list.push({
+        kind: 'wallLine', index: i, locked: Boolean(w.locked),
+        pill: `${w.isSpring ? '〰️' : '📏'} W${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'wall'
+      });
+    });
+    (g.posts || []).forEach((p, i) => {
+      const lbl = shortTxt(p.label);
+      list.push({
+        kind: 'post', index: i, locked: Boolean(p.locked),
+        pill: `${p.color === 'red' ? '🔴' : '🟡'} PIN${i + 1}${lbl ? ` "${lbl}"` : ''}`,
+        cat: 'post'
+      });
+    });
+    return list;
+  }
+
+  function normSelectedForSearch(sel) {
+    if (!sel) return null;
+    if (sel.kind === 'standupCorner') return { kind: 'standupTarget', index: sel.index };
+    if (sel.kind === 'slingCorner') return { kind: 'slingBody', index: sel.index };
+    if (sel.kind === 'wallEnd' || sel.kind === 'wallCurve') return { kind: 'wallLine', index: sel.index };
+    return sel;
+  }
+
+  function renderItemSearcherUI() {
+    const host = document.getElementById('edItemPills');
+    const counterEl = document.getElementById('edItemSearchCounter');
+    if (!host) return;
+    const list = getUnifiedTableItems();
+    const normSel = normSelectedForSearch(selected);
+    const curIdx = normSel ? list.findIndex(x => x.kind === normSel.kind && x.index === normSel.index) : -1;
+
+    if (counterEl) {
+      counterEl.textContent = curIdx >= 0 ? `${curIdx + 1}/${list.length}` : `0/${list.length}`;
+    }
+
+    host.innerHTML = '';
+    list.forEach((entry, i) => {
+      const isActive = i === curIdx;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = `${entry.locked ? '🔒 ' : ''}${entry.pill}`;
+      btn.className = isActive
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-cyan-400 text-stone-950 border border-white shadow'
+        : (entry.locked
+          ? 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-amber-950/80 text-amber-200 border border-amber-500/60 hover:brightness-110'
+          : 'px-1.5 py-0.5 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600 hover:border-cyan-400');
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        selected = { kind: entry.kind, index: entry.index };
+        if (activeTool !== 'move') setTool('move');
+        updateInspectorUI();
+        backglass.setStatus(`Selected ${entry.pill}${entry.locked ? ' (🔒 LOCKED)' : ''}`);
+      });
+      host.appendChild(btn);
+      if (isActive && typeof btn.scrollIntoView === 'function') {
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
+  }
+
+  function stepItemSearch(delta) {
+    const list = getUnifiedTableItems();
+    if (list.length === 0) return;
+    const normSel = normSelectedForSearch(selected);
+    let idx = normSel ? list.findIndex(x => x.kind === normSel.kind && x.index === normSel.index) : -1;
+    idx = idx < 0 ? (delta > 0 ? 0 : list.length - 1) : (idx + delta + list.length) % list.length;
+    const pick = list[idx];
+    selected = { kind: pick.kind, index: pick.index };
+    if (activeTool !== 'move') setTool('move');
+    updateInspectorUI();
+    backglass.setStatus(`Item ${idx + 1}/${list.length}: ${pick.pill}${pick.locked ? ' (🔒 LOCKED)' : ''}`);
+  }
+
   function ensureBottomCover() {
     const g = getGeom();
     if (!g) return null;
@@ -608,7 +826,7 @@ export function createTableEditor({
   function moveItemByDelta(ref, dx, dy) {
     const g = getGeom();
     const item = getItemByRef(ref);
-    if (!g || !item) return;
+    if (!g || !item || isRefLocked(ref)) return;
     if (ref.kind === 'wallLine' || ref.kind === 'wallEnd') {
       item.x1 = Math.round(item.x1 + dx);
       item.y1 = Math.round(item.y1 + dy);
@@ -1178,7 +1396,7 @@ export function createTableEditor({
     } else if (ref.kind === 'flipper') {
       item.length = Math.round(Math.max(36, Math.min(100, targetVal)));
     } else if (ref.kind === 'textItem') {
-      item.size = Math.round(Math.max(8, Math.min(28, targetVal)));
+      item.size = Math.round(Math.max(5, Math.min(34, targetVal)));
     } else if (typeof item.r === 'number' || ['post', 'popBumper', 'dropTarget', 'standupTarget', 'rolloverStar', 'saucer', 'rollover', 'outlane'].includes(ref.kind)) {
       item.r = Math.round(Math.max(3.5, Math.min(34, targetVal)) * 10) / 10;
     }
@@ -1279,6 +1497,16 @@ export function createTableEditor({
     const isSu = hasSel && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner');
     const canRot = isSu || (hasSel && selected.kind === 'textItem');
     if (_rotBtn) _rotBtn.disabled = !canRot;
+    const _lockBtn = document.getElementById('edLockBtn');
+    const isLockedSel = hasSel && isRefLocked(selected);
+    if (_lockBtn) {
+      _lockBtn.disabled = !hasSel;
+      _lockBtn.textContent = isLockedSel ? '🔒 LOCKED' : '🔓 UNLOCKED';
+      _lockBtn.className = isLockedSel
+        ? 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-amber-400 text-stone-950 border border-white hover:brightness-110'
+        : 'px-2 py-0.5 rounded text-[11px] font-oswald font-bold bg-stone-800 text-stone-300 border border-stone-500 disabled:opacity-35 hover:brightness-110';
+    }
+    if (!dragging) renderItemSearcherUI();
     const _cntBtn = document.getElementById('edStandupCountBtn');
     if (_cntBtn) {
       _cntBtn.disabled = !isSu;
@@ -1890,6 +2118,7 @@ export function createTableEditor({
     const g = getGeom();
     const item = getSelectedItem();
     if (!g || !item || !selected) return;
+    if (isRefLocked(selected)) { backglass.setStatus('🔒 Item is LOCKED — unlock to resize.'); return; }
 
     pushUndo();
     if (selected.kind === 'post') {
@@ -1901,7 +2130,7 @@ export function createTableEditor({
     } else if (selected.kind === 'rolloverStar') {
       item.r = Math.round(Math.max(9, Math.min(28, (item.r || 16) * factor)) * 10) / 10;
     } else if (selected.kind === 'textItem') {
-      item.size = Math.round(Math.max(8, Math.min(28, (item.size || 13) * factor)));
+      item.size = Math.round(Math.max(5, Math.min(34, (item.size || 13) + (factor > 1 ? 1 : -1))));
     } else if (selected.kind === 'helpCard') {
       const oldW = item.w || 122;
       const oldH = item.h || 58;
@@ -2218,6 +2447,10 @@ export function createTableEditor({
 
     if (activeTool === 'delete') {
       if (!hit || hit.kind === 'bgBottom' || hit.kind === 'coverPt' || hit.kind === 'coverCurve') return true;
+      if (isRefLocked(hit)) {
+        backglass.setStatus('🔒 Item is LOCKED — unlock it first to delete.');
+        return true;
+      }
       pushUndo();
       if (hit.kind === 'post') g.posts.splice(hit.index, 1);
       else if (hit.kind === 'popBumper') g.popBumpers.splice(hit.index, 1);
@@ -2251,6 +2484,11 @@ export function createTableEditor({
     updateInspectorUI();
     if (!hit) return true;
 
+    if (isRefLocked(hit)) {
+      dragging = null;
+      backglass.setStatus('🔒 Item is LOCKED — click 🔒 LOCKED to unlock before moving or editing.');
+      return true;
+    }
     window.__tableEditorDraggingItem = getSelectedItem();
     preDragSnapshot = captureTableSnapshot();
 
@@ -2835,6 +3073,52 @@ export function createTableEditor({
       ctx.fillText(`${deg}°${snapKeyHeld ? '🔒' : ''} ${lenPx}px`, mx, my);
     }
 
+    // v3.9.15 Pulsing Target Highlight & Lock Badge for Selected Item (great for finding hidden items!)
+    const hlItem = getSelectedItem();
+    if (!alignMode && !sizeMode && hlItem && selected) {
+      const cPos = getItemCenter(selected);
+      if (cPos && Number.isFinite(cPos.x) && Number.isFinite(cPos.y)) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.008);
+        const hr = Math.max(16, (cPos.r || 14) + 8 + pulse * 4);
+        const lockedNow = isRefLocked(selected);
+        ctx.save();
+        ctx.strokeStyle = lockedNow ? '#facc15' : '#38e8ff';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cPos.x, cPos.y, hr, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Short crosshair ticks at N/S/E/W so even tiny or hidden items jump right out!
+        for (const [tx1, ty1, tx2, ty2] of [
+          [cPos.x - hr - 5, cPos.y, cPos.x - hr + 2, cPos.y],
+          [cPos.x + hr - 2, cPos.y, cPos.x + hr + 5, cPos.y],
+          [cPos.x, cPos.y - hr - 5, cPos.x, cPos.y - hr + 2],
+          [cPos.x, cPos.y + hr - 2, cPos.x, cPos.y + hr + 5]
+        ]) {
+          ctx.beginPath();
+          ctx.moveTo(tx1, ty1);
+          ctx.lineTo(tx2, ty2);
+          ctx.stroke();
+        }
+
+        if (lockedNow) {
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(cPos.x - 10, cPos.y - hr - 15, 20, 14, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#1c1917';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', cPos.x, cPos.y - hr - 8);
+        }
+        ctx.restore();
+      }
+    }
+
     // High Crown Info Banner (y = -30..0, stays clear of working playfield)
     const selItem = getSelectedItem();
     if (!alignMode && !sizeMode && holdingTestBall) {
@@ -3349,6 +3633,7 @@ export function createTableEditor({
     labelTextInput.addEventListener('input', () => {
       const item = getSelectedItem();
       if (!item || !selected) return;
+      if (isRefLocked(selected)) { updateInspectorUI(); backglass.setStatus('🔒 Item is LOCKED — unlock to edit text.'); return; }
       const val = labelTextInput.value.toUpperCase();
       if (selected.kind === 'textItem') item.text = val;
       else if (selected.kind === 'helpCard') item.title = val;
@@ -3696,6 +3981,7 @@ export function createTableEditor({
   function rotateSelectedStandup(stepDeg = 15) {
     const item = getSelectedItem();
     if (!item || !selected) return false;
+    if (isRefLocked(selected)) { backglass.setStatus('🔒 Item is LOCKED — unlock to rotate.'); return false; }
 
     if (selected.kind === 'textItem') {
       pushUndo();
@@ -3782,6 +4068,34 @@ export function createTableEditor({
     }
   });
 
+
+  // v3.9.15 Bind Lock/Unlock & Item Searcher (◀ / ▶) Buttons
+  document.getElementById('edLockBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!selected) return;
+    pushUndo();
+    const nextLocked = !isRefLocked(selected);
+    setRefLocked(selected, nextLocked);
+    syncLiveTable(false);
+    backglass.setStatus(nextLocked ? '🔒 Locked selected item (click Save to persist).' : '🔓 Unlocked selected item.');
+  });
+  document.getElementById('edLockAllBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    setAllItemsLocked(true);
+  });
+  document.getElementById('edUnlockAllBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    setAllItemsLocked(false);
+  });
+  document.getElementById('edPrevItemBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    stepItemSearch(-1);
+  });
+  document.getElementById('edNextItemBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    stepItemSearch(1);
+  });
+
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));
 
   // Precision Keyboard Controls in 🛠️ EDIT mode:
@@ -3793,6 +4107,7 @@ export function createTableEditor({
     const g = getGeom();
     const item = getSelectedItem();
     if (!g || !item || !selected) return false;
+    if (isRefLocked(selected)) { backglass.setStatus('🔒 Item is LOCKED — unlock to move.'); return false; }
     if (Date.now() - lastKeyUndoTs > 700) { pushUndo(); }
     lastKeyUndoTs = Date.now();
 
@@ -3878,6 +4193,7 @@ export function createTableEditor({
     const g = getGeom();
     const item = getSelectedItem();
     if (!g || !item || !selected) return false;
+    if (isRefLocked(selected)) { backglass.setStatus('🔒 Item is LOCKED — unlock to resize.'); return false; }
     if (Date.now() - lastKeyUndoTs > 700) { pushUndo(); }
     lastKeyUndoTs = Date.now();
 
@@ -3912,7 +4228,7 @@ export function createTableEditor({
     }
 
     if (selected.kind === 'textItem') {
-      item.size = Math.round(Math.max(8, Math.min(28, (item.size || 13) + delta)));
+      item.size = Math.round(Math.max(5, Math.min(34, (item.size || 13) + delta)));
       syncLiveTable();
       backglass.setStatus(`🛠️ TEXT SIZE: ${item.size}px`);
       return true;
