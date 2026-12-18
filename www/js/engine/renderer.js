@@ -906,6 +906,13 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     // Deflection Posts (skip upper-left stopper since it is drawn dynamically with tension screw)
     for (const p of physics.posts) {
+      // v3.9.36 3D item drop shadow under Post/Pin
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.arc(p.x + 2.4, p.y + 3.6, (p.r || 6) + 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       if (p.x < 50 && p.y < 200) continue;
       sctx.save();
       sctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -970,7 +977,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ? { width: __el.clientWidth, height: __el.clientHeight }
       : __el.getBoundingClientRect();
     const isTouchDev = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    const dpr = Math.min(window.devicePixelRatio || 1, isTouchDev ? 1.5 : 2);
+    const __inCab3d = document.body.classList.contains('view-3d-cabinet') && !document.body.classList.contains('edit-workbench-open');
+    const __cabSharpDpr = __inCab3d ? Math.min(Math.max(window.devicePixelRatio || 1, 1.5) * 1.85, 3.25) : Math.min(window.devicePixelRatio || 1, isTouchDev ? 1.5 : 2);
+    const dpr = __cabSharpDpr;
     canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     canvas.height = Math.max(1, Math.floor(rect.height * dpr));
   }
@@ -1549,6 +1558,13 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     for (const pb of physics.popBumpers) {
+      // v3.9.36 3D item drop shadow under Pop Bumper
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.arc(pb.x + 3.5, pb.y + 5.5, pb.r + 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       const r = pb.r + pb.flash * 3.0;
       ctx.save();
       if (pb.flash > 0.05) {
