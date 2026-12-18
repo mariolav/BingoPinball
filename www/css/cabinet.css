@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.50 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed 3D Perspective === */
+/* === v3.9.51 1-in Wood Rails, Edge-to-Edge Metal Bar, Smaller Apron & Always-Visible 3D Switch === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1376,6 +1376,17 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
 }
 #bottomActionRow {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Always keep top-left 3D & Fullscreen controls visible above the canvas in 2D / Tilt */
+#cab3dTopControls {
+  position: absolute !important;
+  top: 8px !important;
+  left: 8px !important;
+  z-index: 45 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
 }
 
 /* Bright incandescent flicker on 1ST / 2ND / 3RD EXTRA BALL lamps when feeding credits */
@@ -1398,46 +1409,54 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   cursor: not-allowed !important;
 }
 
-/* === 2D Mode: Widen Playfield to Native Ratio (~1-in Scaled Wood Rails) & Snug Metal Apron === */
+/* === 2D Mode: Exact 468/780 Ratio (Thin 1-in Wood Rails Only) + Smaller Apron + Edge-to-Edge Metal Bar === */
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) {
+  --pf2d-h: calc(100dvh - 58px);
+  --pf2d-w: min(100%, calc(var(--pf2d-h) * 0.60));
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
 }
 body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
-  aspect-ratio: 468 / 780 !important;
-  width: auto !important;
+  width: var(--pf2d-w) !important;
   max-width: 100% !important;
-  height: calc(100% - 46px) !important;
+  height: var(--pf2d-h) !important;
+  flex: 0 0 auto !important;
   margin: 0 auto !important;
-  border-radius: 12px 12px 2px 2px !important;
+  border-radius: 12px 12px 0 0 !important;
+  overflow: hidden !important;
 }
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  width: min(100%, calc((100dvh - 58px) * 0.625)) !important;
-  margin: -6px auto 0 auto !important;
+  width: var(--pf2d-w) !important;
+  max-width: 100% !important;
+  margin: -16px auto 0 auto !important;
   position: relative !important;
-  z-index: 25 !important;
+  z-index: 30 !important;
 }
 
-/* === Authentic Brushed-Metal Front Lockdown Bezel in BOTH 2D & 3D Modes === */
+/* === Roomy Edge-to-Edge Brushed-Metal Front Lockdown Bar in BOTH 2D & 3D Modes === */
 section:has(#playfieldWrapper) > div:has(#btnPlunger),
 section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  border-radius: 6px 6px 10px 10px !important;
-  padding: 5px 10px !important;
-  min-height: 46px !important;
+  border-radius: 5px 5px 10px 10px !important;
+  padding: 7px 12px !important;
+  min-height: 54px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 6px !important;
+  gap: 8px !important;
   background:
-    linear-gradient(180deg, #eef3f7 0%, #c6d0d9 16%, #95a2ae 52%, #b8c3cd 82%, #67727d 100%) !important;
-  border: 2px solid #3f4952 !important;
+    linear-gradient(180deg, #f5f8fb 0%, #d4dce4 12%, #a2aeb9 46%, #c6d0d9 78%, #6d7883 100%) !important;
+  border: 2px solid #3c4650 !important;
+  border-top: 2px solid #f8fafc !important;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
-    0 4px 12px rgba(0, 0, 0, 0.6) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.48),
+    0 -3px 10px rgba(0, 0, 0, 0.55),
+    0 5px 14px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* Machined Brushed-Metal Embedded Buttons (Nudge ←L ↑UP R→, 1st/2nd/3rd ▲▼, A B C D) */
@@ -1604,14 +1623,14 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 /* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
   --cab-pf-h: 46.5dvh;
-  --cab-pf-w: 26.2dvh;
+  --cab-pf-w: 28.0dvh;
   --cab-top-w: 43.0dvh;
   --cab-glass-h: 51dvh;
   --cab-persp: 128dvh;
   --cab-tilt: 48deg;
-  --cab-sx: 1.68;
+  --cab-sx: 1.48;
   --cab-ty: 0px;
-  --cab-bot-w: min(860px, 98vw);
+  --cab-bot-w: min(760px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -1753,7 +1772,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow 
   display: none !important;
 }
 
-/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position) === */
+/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Edge-to-Edge Position) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
@@ -1762,19 +1781,19 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 98vw !important;
-  min-height: 46px !important;
+  min-height: 54px !important;
   margin: 0 !important;
-  padding: 5px 14px !important;
+  padding: 7px 16px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 8px !important;
-  border-radius: 10px 10px 0 0 !important;
+  border-radius: 8px 8px 0 0 !important;
   border-bottom: 2px solid #23292f !important;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
-    0 -4px 16px rgba(0, 0, 0, 0.75) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
+    0 -5px 18px rgba(0, 0, 0, 0.78) !important;
   z-index: 60 !important;
 }
 
@@ -2040,9 +2059,14 @@ body.view-3d-cabinet:not(.edit-workbench-open) #btnTableHistory {
     overflow-y: auto !important;
     overflow-x: visible !important;
   }
+  body.edit-workbench-open #tableEditorBar {
+    grid-column: 2 / 3 !important;
+    display: flex !important;
+    visibility: visible !important;
+  }
 }
 
-/* Always stay 100% flat 2D & hide 3D buttons while inside 🛠️ EDIT Mode */
+/* Always stay 100% flat 2D & hide gameplay/3D controls while inside 🛠️ EDIT Mode */
 body.edit-workbench-open #playfieldWrapper {
   transform: none !important;
   box-shadow: none !important;
@@ -2051,6 +2075,8 @@ body.edit-workbench-open #playfieldWrapper {
   max-width: none !important;
   border: none !important;
 }
+body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnLaunch),
 body.edit-workbench-open #cab3dTopControls,
 body.edit-workbench-open #btnToggle3DView,
 body.edit-workbench-open #btnFullscreenCab,

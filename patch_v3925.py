@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """
-v3.9.50 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.51 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Automatically recovers a clean, tag-balanced www/index.html baseline from
-     local .git history (pre-3D-tuner v3.9.24) if any prior run left stray TUNE
-     buttons or unbalanced tags, and verifies <div>/<section> balance on save.
-  2. Moves perspective(var(--cab-persp)) directly onto #playfieldWrapper's own
-     transform so position:fixed on the Brushed-Metal Lockdown Bezel is never
-     trapped in the middle of the screen.
-  3. Places #machineInfoPlaque cleanly INSIDE #backglassPanel (below buttons in
-     2D mode) so it never breaks the 2-column 2D grid.
-  4. Keeps wider Backglass in Edit (2D) Mode with ☰ MENU visible, 🎛️ 3D TUNER
-     strictly inside ☰ MENU (ghosted in 2D), 🔧 TEST ghosted in 3D, working ⛶
-     Fullscreen, and credit-fed ascending 1ST->2ND->3RD Extra Balls.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.50.
+  1. Guarantees 3D View switching is always accessible: locks #cab3dTopControls
+     visible above the playfield in 2D (z-index: 45) AND adds a 📐 3D VIEW
+     toggle button directly inside ☰ MENU.
+  2. Eliminates excess side wood: locks the playfield to its exact 468/780
+     (0.60) native aspect ratio so only a thin ~1-inch (scaled) wood rail
+     shows on each side of the working table.
+  3. Compacts the lower apron and seats a roomy 54px brushed-metal lockdown
+     bar edge-to-edge across the wood frame with embedded metal controls
+     (←L ↑UP R→, 1st-3rd ▲▼ / A B C D, and dark round Plunger), while keeping
+     gameplay controls cleanly hidden in 🛠️ EDIT Mode.
+  4. Bumps version badge and cache-busters in www/index.html to v3.9.51.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.50: Recover clean index.html, fix 3D metal bezel positioning & 2D/3D/Edit layout"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.51: 1-in wood rails, edge-to-edge metal bar, smaller apron & 3D menu toggle"
 """
 
 import re
@@ -54,7 +53,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.50 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed 3D Perspective === */
+/* === v3.9.51 1-in Wood Rails, Edge-to-Edge Metal Bar, Smaller Apron & Always-Visible 3D Switch === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -62,6 +61,17 @@ CABINET_3D_CSS = r'''
 }
 #bottomActionRow {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Always keep top-left 3D & Fullscreen controls visible above the canvas in 2D / Tilt */
+#cab3dTopControls {
+  position: absolute !important;
+  top: 8px !important;
+  left: 8px !important;
+  z-index: 45 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
 }
 
 /* Bright incandescent flicker on 1ST / 2ND / 3RD EXTRA BALL lamps when feeding credits */
@@ -84,46 +94,54 @@ CABINET_3D_CSS = r'''
   cursor: not-allowed !important;
 }
 
-/* === 2D Mode: Widen Playfield to Native Ratio (~1-in Scaled Wood Rails) & Snug Metal Apron === */
+/* === 2D Mode: Exact 468/780 Ratio (Thin 1-in Wood Rails Only) + Smaller Apron + Edge-to-Edge Metal Bar === */
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) {
+  --pf2d-h: calc(100dvh - 58px);
+  --pf2d-w: min(100%, calc(var(--pf2d-h) * 0.60));
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
 }
 body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
-  aspect-ratio: 468 / 780 !important;
-  width: auto !important;
+  width: var(--pf2d-w) !important;
   max-width: 100% !important;
-  height: calc(100% - 46px) !important;
+  height: var(--pf2d-h) !important;
+  flex: 0 0 auto !important;
   margin: 0 auto !important;
-  border-radius: 12px 12px 2px 2px !important;
+  border-radius: 12px 12px 0 0 !important;
+  overflow: hidden !important;
 }
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  width: min(100%, calc((100dvh - 58px) * 0.625)) !important;
-  margin: -6px auto 0 auto !important;
+  width: var(--pf2d-w) !important;
+  max-width: 100% !important;
+  margin: -16px auto 0 auto !important;
   position: relative !important;
-  z-index: 25 !important;
+  z-index: 30 !important;
 }
 
-/* === Authentic Brushed-Metal Front Lockdown Bezel in BOTH 2D & 3D Modes === */
+/* === Roomy Edge-to-Edge Brushed-Metal Front Lockdown Bar in BOTH 2D & 3D Modes === */
 section:has(#playfieldWrapper) > div:has(#btnPlunger),
 section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  border-radius: 6px 6px 10px 10px !important;
-  padding: 5px 10px !important;
-  min-height: 46px !important;
+  border-radius: 5px 5px 10px 10px !important;
+  padding: 7px 12px !important;
+  min-height: 54px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 6px !important;
+  gap: 8px !important;
   background:
-    linear-gradient(180deg, #eef3f7 0%, #c6d0d9 16%, #95a2ae 52%, #b8c3cd 82%, #67727d 100%) !important;
-  border: 2px solid #3f4952 !important;
+    linear-gradient(180deg, #f5f8fb 0%, #d4dce4 12%, #a2aeb9 46%, #c6d0d9 78%, #6d7883 100%) !important;
+  border: 2px solid #3c4650 !important;
+  border-top: 2px solid #f8fafc !important;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
-    0 4px 12px rgba(0, 0, 0, 0.6) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.48),
+    0 -3px 10px rgba(0, 0, 0, 0.55),
+    0 5px 14px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* Machined Brushed-Metal Embedded Buttons (Nudge ←L ↑UP R→, 1st/2nd/3rd ▲▼, A B C D) */
@@ -290,14 +308,14 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 /* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
   --cab-pf-h: 46.5dvh;
-  --cab-pf-w: 26.2dvh;
+  --cab-pf-w: 28.0dvh;
   --cab-top-w: 43.0dvh;
   --cab-glass-h: 51dvh;
   --cab-persp: 128dvh;
   --cab-tilt: 48deg;
-  --cab-sx: 1.68;
+  --cab-sx: 1.48;
   --cab-ty: 0px;
-  --cab-bot-w: min(860px, 98vw);
+  --cab-bot-w: min(760px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -439,7 +457,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow 
   display: none !important;
 }
 
-/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position) === */
+/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Edge-to-Edge Position) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
@@ -448,19 +466,19 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 98vw !important;
-  min-height: 46px !important;
+  min-height: 54px !important;
   margin: 0 !important;
-  padding: 5px 14px !important;
+  padding: 7px 16px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 8px !important;
-  border-radius: 10px 10px 0 0 !important;
+  border-radius: 8px 8px 0 0 !important;
   border-bottom: 2px solid #23292f !important;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
-    0 -4px 16px rgba(0, 0, 0, 0.75) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
+    0 -5px 18px rgba(0, 0, 0, 0.78) !important;
   z-index: 60 !important;
 }
 
@@ -726,9 +744,14 @@ body.view-3d-cabinet:not(.edit-workbench-open) #btnTableHistory {
     overflow-y: auto !important;
     overflow-x: visible !important;
   }
+  body.edit-workbench-open #tableEditorBar {
+    grid-column: 2 / 3 !important;
+    display: flex !important;
+    visibility: visible !important;
+  }
 }
 
-/* Always stay 100% flat 2D & hide 3D buttons while inside 🛠️ EDIT Mode */
+/* Always stay 100% flat 2D & hide gameplay/3D controls while inside 🛠️ EDIT Mode */
 body.edit-workbench-open #playfieldWrapper {
   transform: none !important;
   box-shadow: none !important;
@@ -737,6 +760,8 @@ body.edit-workbench-open #playfieldWrapper {
   max-width: none !important;
   border: none !important;
 }
+body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnLaunch),
 body.edit-workbench-open #cab3dTopControls,
 body.edit-workbench-open #btnToggle3DView,
 body.edit-workbench-open #btnFullscreenCab,
@@ -750,12 +775,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.50 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.51 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.50 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.51 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.51 1-in Wood Rails",
         "/* === v3.9.50 2D/3D Metal Bezel",
         "/* === v3.9.49 2D/3D Metal Bezel",
         "/* === v3.9.48 2D/3D Metal Bezel",
@@ -785,23 +811,23 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.50 2D/3D Metal Bezel, Wider Edit Glass & Fixed 3D Perspective CSS in cabinet.css")
+    print("  [OK] Updated v3.9.51 1-in Wood Rails, Edge-to-Edge Metal Bar & 3D Access CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.50 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.51 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
-      const TUNE_KEY = 'bingoPinball_cab3dTune_v3';
+      const TUNE_KEY = 'bingoPinball_cab3dTune_v4';
       const TUNE_DEFAULTS = {
         tilt: 48,
         ty: 0,
-        pfW: 26.2,
-        sx: 1.68,
+        pfW: 28.0,
+        sx: 1.48,
         pfH: 46.5,
         persp: 128,
         topW: 43.0,
@@ -1067,6 +1093,10 @@ VIEW_3D_SCRIPT_HTML = r'''
             btn.classList.add('from-amber-100', 'to-amber-300');
           }
         }
+        const menu3dBtn = document.getElementById('btnMenuToggle3D');
+        if (menu3dBtn) {
+          menu3dBtn.textContent = active.label;
+        }
 
         try { localStorage.setItem(STORAGE_KEY, active.id); } catch (_) {}
         applyTuneVars(false);
@@ -1251,20 +1281,20 @@ VIEW_3D_SCRIPT_HTML = r'''
         if (pinPanel) {
           const pinObs = new MutationObserver(() => syncTableModeClasses());
           pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
-        }
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 350);
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 1200);
+        const cycle3DMode = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const curIdx = MODES.findIndex(m => m.id === current);
+          const next = MODES[(curIdx + 1) % MODES.length];
+          current = applyMode(next.id, true);
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
+        };
 
         const btn = document.getElementById('btnToggle3DView');
-        if (btn) {
-          btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const curIdx = MODES.findIndex(m => m.id === current);
-            const next = MODES[(curIdx + 1) % MODES.length];
-            current = applyMode(next.id, true);
-          });
-        }
+        if (btn) btn.addEventListener('click', cycle3DMode);
+        const menu3dBtn = document.getElementById('btnMenuToggle3D');
+        if (menu3dBtn) menu3dBtn.addEventListener('click', cycle3DMode);
 
         const fsBtn = document.getElementById('btnFullscreenCab');
         if (fsBtn) {
@@ -1548,7 +1578,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Recover clean baseline if corrupted, bump to v3.9.50, wire Menu Tuner & safe Machine Info Plaque."""
+    """Recover clean baseline if corrupted, bump to v3.9.51, wire Menu 3D/Tuner & safe Machine Info Plaque."""
     html = read_text("index.html")
     if not _is_html_balanced(html) or re.search(r'<button\b[^>]*>(?:(?!</button>)[\s\S])*?\bTUNE\b(?:(?!</button>)[\s\S])*?</button>', html, re.IGNORECASE):
         print("  [INFO] Detected unbalanced tags or legacy TUNE button in index.html — restoring clean Git baseline...")
@@ -1556,12 +1586,12 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.50", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.50", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.51", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.51", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D/TUNE buttons safely (never crossing </button>!)
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
-    for btn_id in ("btnToggle3DView", "btnFullscreenCab", "btnCab3dTuner"):
+    for btn_id in ("btnToggle3DView", "btnFullscreenCab", "btnCab3dTuner", "btnMenuToggle3D"):
         html = re.sub(
             rf'\s*<button\b[^>]*\bid="{btn_id}"[^>]*>(?:(?!</button>)[\s\S])*?</button>\s*',
             "\n",
@@ -1592,13 +1622,13 @@ def patch_index_html() -> None:
     canvas_anchor = '<canvas id="playfieldCanvas"></canvas>'
     if canvas_anchor in html:
         html = html.replace(canvas_anchor, canvas_anchor + controls_3d, 1)
-        print("  [OK] Installed clean #cab3dTopControls (📐 3D & ⛶) in index.html")
-    else:
-        print("  [ERROR] Could not locate #playfieldCanvas in index.html", file=sys.stderr)
-        sys.exit(1)
-
-    # 1b. Inject 🎛️ 3D TUNER button inside #cabMenuDropdown (ghosted in 2D, active in 3D Cabinet!)
-    menu_tuner_btn = (
+    # 1b. Inject 📐 3D VIEW + 🎛️ 3D TUNER buttons inside #cabMenuDropdown
+    menu_3d_btns = (
+        '\n            <button type="button" id="btnMenuToggle3D" '
+        'title="Cycle 3D View: OFF / 3D TILT (11°) / FULL-SCREEN 3D CABINET" '
+        'class="px-2 py-1 rounded text-[11px] font-oswald font-bold '
+        'bg-stone-800 hover:bg-stone-700 text-cyan-300 border border-cyan-400/50">'
+        '📐 3D: OFF</button>'
         '\n            <button type="button" id="btnCab3dTuner" disabled '
         'title="Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner" '
         'class="cab-ghosted-btn px-2 py-1 rounded text-[11px] font-oswald font-bold '
@@ -1607,8 +1637,8 @@ def patch_index_html() -> None:
     )
     dd_m = re.search(r'<div\b[^>]*\bid="cabMenuDropdown"[^>]*>', html)
     if dd_m:
-        html = html[:dd_m.end()] + menu_tuner_btn + html[dd_m.end():]
-        print("  [OK] Added 🎛️ 3D TUNER button inside #cabMenuDropdown (ghosted in 2D)")
+        html = html[:dd_m.end()] + menu_3d_btns + html[dd_m.end():]
+        print("  [OK] Added 📐 3D VIEW & 🎛️ 3D TUNER buttons inside #cabMenuDropdown")
 
     # 1c. Add compact Machine Info Plaque cleanly INSIDE #backglassPanel at the bottom (never breaks 2-col 2D grid!)
     html = strip_balanced_div_by_id(html, "machineInfoPlaque")
@@ -1932,14 +1962,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.50 — Recover Clean index.html, Fix 3D Metal Bezel Positioning & 2D/3D/Edit Layout...")
+    print("Applying v3.9.51 — 1-in Wood Rails, Edge-to-Edge Metal Bar, Smaller Apron & Always-Visible 3D Switch...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.50! Now run:")
-    print('  ./Deploy.sh push "v3.9.50: Recover clean index.html, fix 3D metal bezel positioning & 2D/3D/Edit layout"')
+    print("\n✅ Updated to v3.9.51! Now run:")
+    print('  ./Deploy.sh push "v3.9.51: 1-in wood rails, edge-to-edge metal bar, smaller apron & 3D menu toggle"')
 
 
 if __name__ == "__main__":

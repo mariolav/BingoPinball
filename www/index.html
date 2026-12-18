@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.50" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.51" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.50 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.51 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -107,8 +107,9 @@
               ☰ MENU
             </button>
             <div id="cabMenuDropdown" class="hidden absolute right-0 mt-1.5 w-40 rounded-xl bg-stone-950/95 border-2 border-amber-400/85 p-1.5 flex-col gap-1.5 z-50">
+            <button type="button" id="btnMenuToggle3D" title="Cycle 3D View: OFF / 3D TILT (11°) / FULL-SCREEN 3D CABINET" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 hover:bg-stone-700 text-cyan-300 border border-cyan-400/50">📐 3D: OFF</button>
             <button type="button" id="btnCab3dTuner" disabled title="Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner" class="cab-ghosted-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-400/50">🎛️ 3D TUNER</button>
-              <button type="button" id="menuItemHistory" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 border border-amber-50 hover:brightness-105">📜 HISTORY</button>
+<button type="button" id="menuItemHistory" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 border border-amber-50 hover:brightness-105">📜 HISTORY</button>
             </div>
           </div>
           <button id="btnEditMode" title="Visual Table Editor (Move Pins, Bumpers & Lines + Save to SQLite)"
@@ -174,7 +175,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.50
+              v3.9.51
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -290,7 +291,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.50 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.51 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -487,6 +488,8 @@
         </div>
       </div>
     
+      
+
       <div id="machineInfoPlaque" aria-label="Machine Info Plaque">
         <span id="machinePlaqueName" class="font-oswald font-bold text-xs tracking-widest text-amber-300">BINGO PINBALL</span>
         <span id="machinePlaqueSub" class="font-mono-retro text-[10px] text-amber-200/75">VINTAGE ARCADE CABINET</span>
@@ -534,7 +537,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.50) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.51) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -689,7 +692,7 @@
           </div>
         </div>
 
-        <!-- v3.9.50 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.51 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1049,9 +1052,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.50"></script>
+  <script type="module" src="./js/main.js?v=3.9.51"></script>
 
-  <!-- v3.9.50 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.51 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1179,16 +1182,16 @@
     <div id="cab3dTunerMsg" class="text-center font-mono text-[9px] text-amber-200/80">LIVE TUNER • AUTO-SAVED</div>
   </div>
 
-  <!-- v3.9.50 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.51 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
-      const TUNE_KEY = 'bingoPinball_cab3dTune_v3';
+      const TUNE_KEY = 'bingoPinball_cab3dTune_v4';
       const TUNE_DEFAULTS = {
         tilt: 48,
         ty: 0,
-        pfW: 26.2,
-        sx: 1.68,
+        pfW: 28.0,
+        sx: 1.48,
         pfH: 46.5,
         persp: 128,
         topW: 43.0,
@@ -1454,6 +1457,10 @@
             btn.classList.add('from-amber-100', 'to-amber-300');
           }
         }
+        const menu3dBtn = document.getElementById('btnMenuToggle3D');
+        if (menu3dBtn) {
+          menu3dBtn.textContent = active.label;
+        }
 
         try { localStorage.setItem(STORAGE_KEY, active.id); } catch (_) {}
         applyTuneVars(false);
@@ -1638,20 +1645,20 @@
         if (pinPanel) {
           const pinObs = new MutationObserver(() => syncTableModeClasses());
           pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
-        }
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 350);
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 1200);
+        const cycle3DMode = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const curIdx = MODES.findIndex(m => m.id === current);
+          const next = MODES[(curIdx + 1) % MODES.length];
+          current = applyMode(next.id, true);
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
+        };
 
         const btn = document.getElementById('btnToggle3DView');
-        if (btn) {
-          btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const curIdx = MODES.findIndex(m => m.id === current);
-            const next = MODES[(curIdx + 1) % MODES.length];
-            current = applyMode(next.id, true);
-          });
-        }
+        if (btn) btn.addEventListener('click', cycle3DMode);
+        const menu3dBtn = document.getElementById('btnMenuToggle3D');
+        if (menu3dBtn) menu3dBtn.addEventListener('click', cycle3DMode);
 
         const fsBtn = document.getElementById('btnFullscreenCab');
         if (fsBtn) {
