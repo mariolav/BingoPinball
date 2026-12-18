@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """
-v3.9.46 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.47 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Fixes the Chrome "Page Unresponsive" infinite MutationObserver loop when
-     entering 🛠️ EDIT from 3D (or loading in 2D) via re-entrancy + state-key
-     guards and guarded classList mutations.
+  1. Fixes the SyntaxError in #view3dToggleScript and restores all helper
+     functions (findTestButton, rememberSlot/restoreSlot, wireLiveTuner slider
+     bindings, and guarded MutationObserver sync so Edit in 3D never freezes).
   2. Ghosts 🔧 TEST (Glass Off) in 3D modes and moves 🎛️ 3D TUNER into ☰ MENU
      (ghosted in 2D, active in 3D Cabinet).
   3. Embeds Nudge (←L ↑UP R→) and Magic Lines (▲▼) / Magic Squares (A B C D)
      inside the brushed-metal lockdown bezel in BOTH 2D and 3D Cabinet modes.
   4. Removes the separate EXTRA BALL button & manual buy flow, and hooks
      1ST -> 2ND -> 3RD EXTRA BALL in ascending order into BET / ADVANCE.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.46.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.47.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.46: Fix Chrome Page Unresponsive loop when opening Edit in 3D"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.47: Fix 3D script SyntaxError & restore complete Tuner + safe Edit sync"
 """
 
 import re
@@ -48,7 +48,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.46 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.47 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -644,12 +644,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.46 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.47 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.46 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.47 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.47 Minimal Backglass",
         "/* === v3.9.46 Minimal Backglass",
         "/* === v3.9.45 Minimal Backglass",
         "/* === v3.9.44 Minimal Backglass",
@@ -675,14 +676,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.46 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
+    print("  [OK] Updated v3.9.47 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.46 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.47 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -780,6 +781,37 @@ VIEW_3D_SCRIPT_HTML = r'''
         }
       }
 
+      function rememberSlot(el) {
+        if (!el || origSlots.has(el) || !el.parentElement) return;
+        origSlots.set(el, { parent: el.parentElement, next: el.nextSibling });
+      }
+
+      function restoreSlot(el) {
+        if (!el || !origSlots.has(el)) return;
+        const slot = origSlots.get(el);
+        if (!slot || !slot.parent || el.parentElement === slot.parent) return;
+        if (slot.next && slot.next.parentElement === slot.parent) {
+          slot.parent.insertBefore(el, slot.next);
+        } else {
+          slot.parent.appendChild(el);
+        }
+      }
+
+      function findTestButton() {
+        const direct = document.getElementById('btnTestMode')
+          || document.getElementById('btnGlassOff')
+          || document.getElementById('btnToggleTest');
+        if (direct) return direct;
+        const dd = document.getElementById('cabMenuDropdown');
+        if (dd) {
+          for (const b of dd.querySelectorAll('button')) {
+            const t = (b.textContent || '').toUpperCase();
+            if (t.includes('TEST') || t.includes('GLASS')) return b;
+          }
+        }
+        return null;
+      }
+
       function findActionButtons() {
         const byId = (id) => document.getElementById(id);
         let btnBet = byId('btnStartGame');
@@ -797,6 +829,7 @@ VIEW_3D_SCRIPT_HTML = r'''
         }
         return { btnBet, btnCollect, btnCoin };
       }
+
       function syncMenuAndTestControls(allowAutoExitTest = false) {
         const in3dAny = document.body.classList.contains('view-3d-tilt')
           || document.body.classList.contains('view-3d-cabinet');
@@ -833,7 +866,6 @@ VIEW_3D_SCRIPT_HTML = r'''
             ? 'Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)'
             : 'Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner';
         }
-        // Only remove tuner-open if actually present (prevents Chrome MutationObserver loop!)
         if (!inCab && document.body.classList.contains('tuner-open')) {
           document.body.classList.remove('tuner-open');
         }
@@ -1005,37 +1037,40 @@ VIEW_3D_SCRIPT_HTML = r'''
         });
 
         const bindings = [
-        current = applyMode(current, false);
-        wireSideFlippers();
-        wireLiveTuner();
+          { key: 'tilt',   id: 'tuneTilt',   min: 0,    max: 55,   step: 1,    resize: false },
+          { key: 'ty',     id: 'tuneTy',     min: -120, max: 160,  step: 4,    resize: false },
+          { key: 'pfW',    id: 'tunePfW',    min: 16,   max: 65,   step: 0.5,  resize: true  },
+          { key: 'sx',     id: 'tuneSx',     min: 0.80, max: 1.85, step: 0.02, resize: false },
+          { key: 'pfH',    id: 'tunePfH',    min: 30,   max: 75,   step: 0.5,  resize: true  },
+          { key: 'persp',  id: 'tunePersp',  min: 35,   max: 130,  step: 2,    resize: false },
+          { key: 'topW',   id: 'tuneTopW',   min: 25,   max: 75,   step: 0.5,  resize: false },
+          { key: 'glassH', id: 'tuneGlassH', min: 18,   max: 58,   step: 1,    resize: false }
+        ];
 
-        // Watch body class (Edit Mode) safely with re-entrancy & state-key protection
-        bodyObs = new MutationObserver(() => syncCoinPadDock(false, false));
-        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        const updateVal = (b, nextVal) => {
+          const clamped = Math.max(b.min, Math.min(b.max, nextVal));
+          tuneState[b.key] = Math.round(clamped * 100) / 100;
+          applyTuneVars(b.resize);
+          saveTuneState();
+        };
 
-        const flipBar = document.getElementById('flipperBar');
-        if (flipBar) {
-          const flipObs = new MutationObserver(() => syncTableModeClasses());
-          flipObs.observe(flipBar, { attributes: true, attributeFilter: ['class'] });
+        for (const b of bindings) {
+          const inp = document.getElementById(b.id);
+          if (inp) {
+            inp.addEventListener('input', () => updateVal(b, parseFloat(inp.value)));
+          }
         }
-        const pinPanel = document.getElementById('pinballGlassPanel');
-        if (pinPanel) {
-          const pinObs = new MutationObserver(() => syncTableModeClasses());
-          pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
-        }
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 350);
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 1200);
 
-        const btn = document.getElementById('btnToggle3DView');
-        if (btn) {
-          btn.addEventListener('click', (e) => {
+        document.querySelectorAll('#cab3dTuner .tuner-step').forEach((stepBtn) => {
+          stepBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            e.stopPropagation();
-            const curIdx = MODES.findIndex(m => m.id === current);
-            const next = MODES[(curIdx + 1) % MODES.length];
-            current = applyMode(next.id, true);
+            const key = stepBtn.dataset.tunestep;
+            const dir = parseFloat(stepBtn.dataset.dir || '0');
+            const b = bindings.find(x => x.key === key);
+            if (!b || !dir) return;
+            updateVal(b, Number(tuneState[b.key]) + dir * b.step);
           });
-        }
+        });
 
         saveBtn?.addEventListener('click', (e) => {
           e.preventDefault();
@@ -1088,12 +1123,12 @@ VIEW_3D_SCRIPT_HTML = r'''
           if (current === 'deep') current = 'cabinet';
         } catch (_) {}
 
-        current = applyMode(current);
+        current = applyMode(current, false);
         wireSideFlippers();
         wireLiveTuner();
 
-        // Watch body class (Edit Mode) & #flipperBar / #pinballGlassPanel (table switches)
-        const bodyObs = new MutationObserver(() => syncCoinPadDock());
+        // Watch body class (Edit Mode) safely with re-entrancy & state-key protection
+        bodyObs = new MutationObserver(() => syncCoinPadDock(false, false));
         bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
         const flipBar = document.getElementById('flipperBar');
@@ -1106,9 +1141,8 @@ VIEW_3D_SCRIPT_HTML = r'''
           const pinObs = new MutationObserver(() => syncTableModeClasses());
           pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
         }
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 250);
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 900);
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 1800);
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 350);
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 1200);
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
@@ -1117,7 +1151,7 @@ VIEW_3D_SCRIPT_HTML = r'''
             e.stopPropagation();
             const curIdx = MODES.findIndex(m => m.id === current);
             const next = MODES[(curIdx + 1) % MODES.length];
-            current = applyMode(next.id);
+            current = applyMode(next.id, true);
           });
         }
 
@@ -1260,10 +1294,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.46, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
+    """Bump to v3.9.47, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.46", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.46", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.47", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.47", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1603,14 +1637,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.46 — Fix Chrome Page Unresponsive Loop in 3D/Edit Mode...")
+    print("Applying v3.9.47 — Fix 3D Script SyntaxError & Restore Complete Tuner + Safe Edit Sync...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.46! Now run:")
-    print('  ./Deploy.sh push "v3.9.46: Fix Chrome Page Unresponsive loop when opening Edit in 3D"')
+    print("\n✅ Updated to v3.9.47! Now run:")
+    print('  ./Deploy.sh push "v3.9.47: Fix 3D script SyntaxError & restore complete Tuner + safe Edit sync"')
 
 
 if __name__ == "__main__":
