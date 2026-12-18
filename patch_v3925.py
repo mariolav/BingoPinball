@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-v3.9.42 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.43 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
   1. Bakes in user-tuned 3D Cabinet defaults:
@@ -14,12 +14,13 @@ v3.9.42 Complete Standalone Patcher for BingoPinball (Modular www/ version).
      next to the chrome coin slot (hiding the empty backglass row cleanly).
   4. Portals #cab3dTopControls to document.body in 3D Cabinet mode so 3D, ⛶,
      and 🎛️ TUNE stay flat, crisp, and clickable at top-left.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.42.
+  5. Fixes the v3.9.42 SyntaxError by restoring loadTuneState/saveTuneState/
+     applyTuneVars/triggerCanvasResize/syncTableModeClasses and bumps to v3.9.43.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.42: Bake tuned 3D defaults, metal bezel w/ Extra Ball & dark plunger, coin door & flat TUNE bar"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.43: Fix 3D script syntax error & restore live tuner helpers"
 """
 
 import re
@@ -426,70 +427,6 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnStartGame {
     0 2px 5px rgba(0, 0, 0, 0.75) !important;
 }
 
-/* Square / Rectangular Recessed Buttons embedded right into the Metal Lockdown Bezel */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
-  border-radius: 4px !important;
-  border: 2px solid #2f3740 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 2px 0 #1b2026,
-    0 3px 5px rgba(0, 0, 0, 0.55) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
-  transform: translateY(1px) !important;
-}
-
-/* === Vintage Front Coin-Door Strip (Directly Beneath Metal Bezel) w/ Round Red Plastic Feed Coin Button & Coin Slot === */
-#cabApronCoinPad {
-  display: none;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  position: fixed;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: var(--cab-bot-w);
-  max-width: 98vw;
-  min-height: 38px;
-  padding: 4px 14px;
-  border-radius: 0 0 10px 10px;
-  /* Hammered Dark-Steel Vintage Coin Door Panel */
-  background:
-    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
-    linear-gradient(180deg, #2b2f35 0%, #1a1d21 55%, #111316 100%);
-  border: 2px solid #434d56;
-  border-top: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 10px 24px rgba(0, 0, 0, 0.9);
-  z-index: 58;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow {
-  position: static !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow button {
-  flex: 1 1 0 !important;
-  padding: 4px 8px !important;
-  font-size: 10px !important;
-  line-height: 1.1 !important;
-  border-radius: 4px !important;
-  border: 1.5px solid #596570 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.65) !important;
-}
-
 /* Round Vintage Red Plastic Feed Coin Button (+10 CREDITS) right next to a recessed Chrome Coin Slot! */
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin {
   flex: 0 0 auto !important;
@@ -753,7 +690,7 @@ def patch_cabinet_css() -> None:
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.42 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Hardware Deck Sync -->
+  <!-- v3.9.43 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Hardware Deck Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -782,6 +719,68 @@ VIEW_3D_SCRIPT_HTML = r'''
 
       function loadTuneState() {
         try {
+          const raw = localStorage.getItem(TUNE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              tuneState = { ...TUNE_DEFAULTS, ...parsed };
+            }
+          }
+        } catch (_) {
+          tuneState = { ...TUNE_DEFAULTS };
+        }
+      }
+
+      function saveTuneState() {
+        try {
+          localStorage.setItem(TUNE_KEY, JSON.stringify(tuneState));
+        } catch (_) {}
+      }
+
+      function triggerCanvasResize() {
+        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      }
+
+      function applyTuneVars(shouldResize = false) {
+        const s = document.body.style;
+        s.setProperty('--cab-tilt', `${tuneState.tilt}deg`);
+        s.setProperty('--cab-ty', `${tuneState.ty}px`);
+        s.setProperty('--cab-pf-w', `${tuneState.pfW}dvh`);
+        s.setProperty('--cab-sx', String(tuneState.sx));
+        s.setProperty('--cab-pf-h', `${tuneState.pfH}dvh`);
+        s.setProperty('--cab-persp', `${tuneState.persp}dvh`);
+        s.setProperty('--cab-top-w', `${tuneState.topW}dvh`);
+        s.setProperty('--cab-glass-h', `${tuneState.glassH}dvh`);
+
+        const setEl = (id, val, txt) => {
+          const inp = document.getElementById(id);
+          if (inp && inp.value !== String(val)) inp.value = String(val);
+          const lbl = document.getElementById(`${id}Val`);
+          if (lbl) lbl.textContent = txt;
+        };
+        setEl('tuneTilt', tuneState.tilt, `${tuneState.tilt}°`);
+        setEl('tuneTy', tuneState.ty, `${tuneState.ty}px`);
+        setEl('tunePfW', tuneState.pfW, `${Number(tuneState.pfW).toFixed(1)}vh`);
+        setEl('tuneSx', tuneState.sx, `${Number(tuneState.sx).toFixed(2)}x`);
+        setEl('tunePfH', tuneState.pfH, `${Number(tuneState.pfH).toFixed(1)}vh`);
+        setEl('tunePersp', tuneState.persp, `${tuneState.persp}vh`);
+        setEl('tuneTopW', tuneState.topW, `${Number(tuneState.topW).toFixed(1)}vh`);
+        setEl('tuneGlassH', tuneState.glassH, `${tuneState.glassH}vh`);
+
+        if (shouldResize) triggerCanvasResize();
+      }
+
+      function syncTableModeClasses() {
+        const flipBar = document.getElementById('flipperBar');
+        const hasFlippers = Boolean(flipBar && !flipBar.classList.contains('hidden'));
+        document.body.classList.toggle('has-flippers', hasFlippers);
+
+        const pinPanel = document.getElementById('pinballGlassPanel');
+        const isPinball = Boolean(pinPanel && !pinPanel.classList.contains('hidden'));
+        document.body.classList.toggle('mode-pinball', isPinball);
+      }
+
       function rememberSlot(el) {
         if (!el || origSlots.has(el)) return;
         origSlots.set(el, { parent: el.parentElement, next: el.nextSibling });
@@ -1228,10 +1227,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.42, deduplicate 3D buttons/panels, and inject one clean copy of each."""
+    """Bump to v3.9.43, deduplicate 3D buttons/panels, and inject one clean copy of each."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.42", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.42", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.43", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.43", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1473,13 +1472,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.42 — Bake Tuned 3D Defaults, Metal Bezel w/ Extra Ball & Dark Plunger, Coin Door & Flat TUNE Bar...")
+    print("Applying v3.9.43 — Fix 3D Script Syntax Error & Restore Live Tuner Helpers...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.42! Now run:")
-    print('  ./Deploy.sh push "v3.9.42: Bake tuned 3D defaults, metal bezel w/ Extra Ball & dark plunger, coin door & flat TUNE bar"')
+    print("\n✅ Updated to v3.9.43! Now run:")
+    print('  ./Deploy.sh push "v3.9.43: Fix 3D script syntax error & restore live tuner helpers"')
 
 
 if __name__ == "__main__":
