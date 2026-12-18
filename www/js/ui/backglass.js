@@ -821,6 +821,38 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
     const tbl = getTable();
     if (!tbl || tbl.mode === 'pinball') return;
+    // v3.9.48 Ascending Credit-Fed Extra Ball (flickers with options, can award on ANY credit fed, higher odds with more credits!)
+    if (totalSteps === 12) {
+      const gameKey = `${state.gamesPlayed || 0}_${state.ballsShot || 0}`;
+      if (state._ebGameKey !== gameKey) {
+        state._ebGameKey = gameKey;
+        state._ebCreditsFed = 0;
+      }
+      state._ebCreditsFed = (state._ebCreditsFed || 0) + 1;
+      const curEB = Math.max(0, Math.min(3, state.extraBalls || 0));
+      if (curEB < 3) {
+        // Can happen on ANY credit fed (1st credit ~22%, climbing +11% per extra credit fed up to 88%!)
+        const ebChance = Math.min(0.88, 0.11 + state._ebCreditsFed * 0.11 - curEB * 0.08);
+        if (Math.random() < ebChance) {
+          const nextEB = curEB + 1;
+          state.extraBalls = nextEB;
+          if ('extraBalls' in state && ebPropFallback(state)) state.extraBalls = nextEB;
+          if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + nextEB);
+          if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + nextEB);
+          if (typeof state.ballsRemaining === 'number') state.ballsRemaining += 1;
+          if (typeof state.ballsLeft === 'number') state.ballsLeft += 1;
+          const ord = nextEB === 1 ? '1ST' : (nextEB === 2 ? '2ND' : '3RD');
+          setTimeout(() => {
+            if (audio && audio.playWinChime) audio.playWinChime();
+            setStatus(`★ ${ord} EXTRA BALL AWARDED!`);
+            updateUI();
+          }, totalSteps * stepMs + 40);
+        }
+      }
+    }
+    function ebPropFallback(st) { return typeof st.extraBalls === 'number'; }
+    // END v3.9.48 Extra Ball
+
 
     let step = 0;
     const targetOddsIdx = Math.max(0, Math.min(7, state.oddsIndex || 0));

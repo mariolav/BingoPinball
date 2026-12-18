@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.47 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.48 2D/3D Metal Bezel, 1-in Wood Rails, Slim Marquee & Credit-Fed Extra Ball Flicker === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1376,6 +1376,17 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
 }
 #bottomActionRow {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Bright incandescent flicker on 1ST / 2ND / 3RD EXTRA BALL lamps when feeding credits */
+#bingoExtraStrip .bet-flash,
+#lampExtra1.bet-flash,
+#lampExtra2.bet-flash,
+#lampExtra3.bet-flash {
+  background: linear-gradient(180deg, #fff6b8 0%, #fbbf24 55%, #d97706 100%) !important;
+  color: #1c1005 !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
 }
 
 /* Ghosted menu button state (used for 🔧 TEST in 3D & 🎛️ 3D TUNER in 2D) */
@@ -1387,34 +1398,122 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   cursor: not-allowed !important;
 }
 
+/* === 2D Mode: Widen Playfield to Native Ratio (~1-in Scaled Wood Rails) & Snug Metal Apron === */
+body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
+  aspect-ratio: 468 / 780 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: calc(100% - 46px) !important;
+  margin: 0 auto !important;
+  border-radius: 12px 12px 2px 2px !important;
+}
+body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  width: min(100%, calc((100dvh - 58px) * 0.625)) !important;
+  margin: -6px auto 0 auto !important;
+  position: relative !important;
+  z-index: 25 !important;
+}
+
 /* === Authentic Brushed-Metal Front Lockdown Bezel in BOTH 2D & 3D Modes === */
 section:has(#playfieldWrapper) > div:has(#btnPlunger),
 section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  border-radius: 8px !important;
+  border-radius: 6px 6px 10px 10px !important;
   padding: 5px 10px !important;
+  min-height: 46px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
   background:
-    linear-gradient(180deg, #e5ebf1 0%, #c1cbd4 16%, #94a1ad 52%, #b4bfc9 82%, #68737e 100%) !important;
-  border: 2px solid #434d56 !important;
+    linear-gradient(180deg, #eef3f7 0%, #c6d0d9 16%, #95a2ae 52%, #b8c3cd 82%, #67727d 100%) !important;
+  border: 2px solid #3f4952 !important;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
-    0 3px 10px rgba(0, 0, 0, 0.55) !important;
-}
-section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
-section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
-  border-radius: 4px !important;
-  border: 2px solid #2f3740 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 2px 0 #1b2026,
-    0 3px 5px rgba(0, 0, 0, 0.55) !important;
-}
-section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
-section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
-  transform: translateY(1px) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
+    0 4px 12px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* Compact, lower-profile Backglass in BOTH 2D (leaves space below for future widgets) & 3D */
+/* Machined Brushed-Metal Embedded Buttons (Nudge ←L ↑UP R→, 1st/2nd/3rd ▲▼, A B C D) */
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch),
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch) {
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 46%, #94a3b8 88%, #64748b 100%) !important;
+  color: #111827 !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  border: 1.5px solid #334155 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.35),
+    0 2px 0 #1e293b,
+    0 3px 4px rgba(0, 0, 0, 0.48) !important;
+}
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch):active,
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch):active {
+  transform: translateY(1px) !important;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.55) !important;
+}
+
+/* Recessed Metal Socket Housing around 1st/2nd/3rd Line & A B C D Buttons */
+#magicLinesControls,
+#magicSquaresControls {
+  background: linear-gradient(180deg, #475569 0%, #1e293b 100%) !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  padding: 2px 5px !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Dark Stationary Round Plunger Knob seated inside a Chrome Plunger Cover (BOTH 2D & 3D!) */
+#btnPlunger,
+#btnLaunch {
+  flex: 0 0 auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
+  border: 4px solid #dce4ec !important;
+  box-shadow:
+    0 0 0 2px #334155,
+    inset 0 2px 4px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.88),
+    0 3px 8px rgba(0, 0, 0, 0.82) !important;
+  position: relative !important;
+  cursor: pointer !important;
+}
+#btnPlunger::after,
+#btnLaunch::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+#btnPlunger:active,
+#btnLaunch:active {
+  transform: scale(0.92) !important;
+  border-color: #fbbf24 !important;
+  box-shadow:
+    0 0 0 2px #78350f,
+    inset 0 3px 6px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(251, 191, 36, 0.72) !important;
+}
+
+/* Compact, lower-profile Backglass in BOTH 2D (leaves space below for Machine Info Plaque) & 3D */
 #backglassPanel {
   height: auto !important;
   align-self: flex-start !important;
@@ -1422,10 +1521,35 @@ section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
 #backglassPanel .marquee-header {
   padding: 2px 6px !important;
   margin-bottom: 2px !important;
+  min-height: 26px !important;
 }
-#backglassPanel #tableTitle {
-  font-size: 0.98rem !important;
-  line-height: 1.05 !important;
+/* Squeeze top marquee: hide machine name & subtitle inside header (moved to plaque under Glass!) */
+#backglassPanel #tableTitle,
+#backglassPanel #tableSubtitle,
+#backglassPanel .marquee-header h1,
+#backglassPanel .marquee-header h2,
+#backglassPanel .marquee-header p {
+  display: none !important;
+}
+
+/* Compact Machine Info Plaque sitting directly under the Backglass in 2D mode */
+#machineInfoPlaque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(28, 20, 38, 0.92) 0%, rgba(14, 10, 22, 0.96) 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.16), 0 4px 12px rgba(0, 0, 0, 0.55);
+  color: #fde68a;
+}
+body.view-3d-cabinet #machineInfoPlaque,
+body.edit-workbench-open #machineInfoPlaque {
+  display: none !important;
 }
 
 /* Move credit counter to the left corner & scale cleanly (keeps digits centered inside reels!) */
@@ -1670,29 +1794,29 @@ body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
   background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
   border: 3px solid #cfd8e0 !important;
   box-shadow:
-    inset 0 2px 4px rgba(255, 255, 255, 0.25),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.85),
-    0 3px 8px rgba(0, 0, 0, 0.85) !important;
-  position: relative !important;
-  cursor: pointer !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger::after,
-body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger:active,
-body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch:active {
-  transform: scale(0.92) !important;
-  border-color: #fbbf24 !important;
+/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position) === */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  position: fixed !important;
+  bottom: 38px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: var(--cab-bot-w) !important;
+  max-width: 98vw !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 5px 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  border-radius: 10px 10px 0 0 !important;
+  border-bottom: 2px solid #23292f !important;
   box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.9),
-    0 0 12px rgba(251, 191, 36, 0.7) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
+    0 -4px 16px rgba(0, 0, 0, 0.75) !important;
+  z-index: 60 !important;
 }
 
 /* === Vintage Front Coin-Door Strip (Directly Beneath Metal Bezel) w/ Bet Button, Collect & Round Coin Button === */

@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 """
-v3.9.47 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.48 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Fixes the SyntaxError in #view3dToggleScript and restores all helper
-     functions (findTestButton, rememberSlot/restoreSlot, wireLiveTuner slider
-     bindings, and guarded MutationObserver sync so Edit in 3D never freezes).
-  2. Ghosts 🔧 TEST (Glass Off) in 3D modes and moves 🎛️ 3D TUNER into ☰ MENU
-     (ghosted in 2D, active in 3D Cabinet).
-  3. Embeds Nudge (←L ↑UP R→) and Magic Lines (▲▼) / Magic Squares (A B C D)
-     inside the brushed-metal lockdown bezel in BOTH 2D and 3D Cabinet modes.
-  4. Removes the separate EXTRA BALL button & manual buy flow, and hooks
-     1ST -> 2ND -> 3RD EXTRA BALL in ascending order into BET / ADVANCE.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.47.
+  1. 2D Cabinet Polish:
+       - Removes any TUNE decal from playfield (🎛️ 3D TUNER stays in ☰ MENU).
+       - Fixes Fullscreen button (⛶) across Chrome, Firefox & Safari/iPad.
+       - Widens 2D playfield to native aspect ratio (~1-in scaled wood rails).
+       - Snugs the brushed-metal apron bezel up to the table with embedded
+         machined metal 1-2-3 (▲▼) / A-B-C-D buttons and a dark round plunger
+         knob seated inside a chrome plunger cover.
+  2. Slimmer Backglass Marquee + Machine Info Plaque Under Glass:
+       - Hides the tall machine name in the top marquee bar and displays the
+         machine name & era in a compact plaque underneath the glass in 2D.
+  3. Credit-Fed Ascending Extra Balls + Lamp Flicker:
+       - Hooks directly into BET / ADVANCE in backglass.js so 1ST/2ND/3RD
+         EXTRA BALL flickers with the other options and awards in ascending
+         order on any credit fed (with rising odds as more credits are fed).
+  4. Bumps version badge and cache-busters in www/index.html to v3.9.48.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.47: Fix 3D script SyntaxError & restore complete Tuner + safe Edit sync"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.48: 2D metal bezel & 1-in wood, working Fullscreen, slim glass & credit-fed Extra Balls"
 """
 
 import re
@@ -48,7 +53,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.47 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.48 2D/3D Metal Bezel, 1-in Wood Rails, Slim Marquee & Credit-Fed Extra Ball Flicker === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -56,6 +61,17 @@ CABINET_3D_CSS = r'''
 }
 #bottomActionRow {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Bright incandescent flicker on 1ST / 2ND / 3RD EXTRA BALL lamps when feeding credits */
+#bingoExtraStrip .bet-flash,
+#lampExtra1.bet-flash,
+#lampExtra2.bet-flash,
+#lampExtra3.bet-flash {
+  background: linear-gradient(180deg, #fff6b8 0%, #fbbf24 55%, #d97706 100%) !important;
+  color: #1c1005 !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
 }
 
 /* Ghosted menu button state (used for 🔧 TEST in 3D & 🎛️ 3D TUNER in 2D) */
@@ -67,34 +83,122 @@ CABINET_3D_CSS = r'''
   cursor: not-allowed !important;
 }
 
+/* === 2D Mode: Widen Playfield to Native Ratio (~1-in Scaled Wood Rails) & Snug Metal Apron === */
+body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
+  aspect-ratio: 468 / 780 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: calc(100% - 46px) !important;
+  margin: 0 auto !important;
+  border-radius: 12px 12px 2px 2px !important;
+}
+body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  width: min(100%, calc((100dvh - 58px) * 0.625)) !important;
+  margin: -6px auto 0 auto !important;
+  position: relative !important;
+  z-index: 25 !important;
+}
+
 /* === Authentic Brushed-Metal Front Lockdown Bezel in BOTH 2D & 3D Modes === */
 section:has(#playfieldWrapper) > div:has(#btnPlunger),
 section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  border-radius: 8px !important;
+  border-radius: 6px 6px 10px 10px !important;
   padding: 5px 10px !important;
+  min-height: 46px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
   background:
-    linear-gradient(180deg, #e5ebf1 0%, #c1cbd4 16%, #94a1ad 52%, #b4bfc9 82%, #68737e 100%) !important;
-  border: 2px solid #434d56 !important;
+    linear-gradient(180deg, #eef3f7 0%, #c6d0d9 16%, #95a2ae 52%, #b8c3cd 82%, #67727d 100%) !important;
+  border: 2px solid #3f4952 !important;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
-    0 3px 10px rgba(0, 0, 0, 0.55) !important;
-}
-section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
-section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
-  border-radius: 4px !important;
-  border: 2px solid #2f3740 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 2px 0 #1b2026,
-    0 3px 5px rgba(0, 0, 0, 0.55) !important;
-}
-section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
-section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
-  transform: translateY(1px) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
+    0 4px 12px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* Compact, lower-profile Backglass in BOTH 2D (leaves space below for future widgets) & 3D */
+/* Machined Brushed-Metal Embedded Buttons (Nudge ←L ↑UP R→, 1st/2nd/3rd ▲▼, A B C D) */
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch),
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch) {
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 46%, #94a3b8 88%, #64748b 100%) !important;
+  color: #111827 !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  border: 1.5px solid #334155 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.35),
+    0 2px 0 #1e293b,
+    0 3px 4px rgba(0, 0, 0, 0.48) !important;
+}
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch):active,
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch):active {
+  transform: translateY(1px) !important;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.55) !important;
+}
+
+/* Recessed Metal Socket Housing around 1st/2nd/3rd Line & A B C D Buttons */
+#magicLinesControls,
+#magicSquaresControls {
+  background: linear-gradient(180deg, #475569 0%, #1e293b 100%) !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  padding: 2px 5px !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Dark Stationary Round Plunger Knob seated inside a Chrome Plunger Cover (BOTH 2D & 3D!) */
+#btnPlunger,
+#btnLaunch {
+  flex: 0 0 auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
+  border: 4px solid #dce4ec !important;
+  box-shadow:
+    0 0 0 2px #334155,
+    inset 0 2px 4px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.88),
+    0 3px 8px rgba(0, 0, 0, 0.82) !important;
+  position: relative !important;
+  cursor: pointer !important;
+}
+#btnPlunger::after,
+#btnLaunch::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+#btnPlunger:active,
+#btnLaunch:active {
+  transform: scale(0.92) !important;
+  border-color: #fbbf24 !important;
+  box-shadow:
+    0 0 0 2px #78350f,
+    inset 0 3px 6px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(251, 191, 36, 0.72) !important;
+}
+
+/* Compact, lower-profile Backglass in BOTH 2D (leaves space below for Machine Info Plaque) & 3D */
 #backglassPanel {
   height: auto !important;
   align-self: flex-start !important;
@@ -102,10 +206,35 @@ section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
 #backglassPanel .marquee-header {
   padding: 2px 6px !important;
   margin-bottom: 2px !important;
+  min-height: 26px !important;
 }
-#backglassPanel #tableTitle {
-  font-size: 0.98rem !important;
-  line-height: 1.05 !important;
+/* Squeeze top marquee: hide machine name & subtitle inside header (moved to plaque under Glass!) */
+#backglassPanel #tableTitle,
+#backglassPanel #tableSubtitle,
+#backglassPanel .marquee-header h1,
+#backglassPanel .marquee-header h2,
+#backglassPanel .marquee-header p {
+  display: none !important;
+}
+
+/* Compact Machine Info Plaque sitting directly under the Backglass in 2D mode */
+#machineInfoPlaque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(28, 20, 38, 0.92) 0%, rgba(14, 10, 22, 0.96) 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.16), 0 4px 12px rgba(0, 0, 0, 0.55);
+  color: #fde68a;
+}
+body.view-3d-cabinet #machineInfoPlaque,
+body.edit-workbench-open #machineInfoPlaque {
+  display: none !important;
 }
 
 /* Move credit counter to the left corner & scale cleanly (keeps digits centered inside reels!) */
@@ -350,29 +479,29 @@ body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
   background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
   border: 3px solid #cfd8e0 !important;
   box-shadow:
-    inset 0 2px 4px rgba(255, 255, 255, 0.25),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.85),
-    0 3px 8px rgba(0, 0, 0, 0.85) !important;
-  position: relative !important;
-  cursor: pointer !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger::after,
-body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger:active,
-body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch:active {
-  transform: scale(0.92) !important;
-  border-color: #fbbf24 !important;
+/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position) === */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  position: fixed !important;
+  bottom: 38px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: var(--cab-bot-w) !important;
+  max-width: 98vw !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 5px 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  border-radius: 10px 10px 0 0 !important;
+  border-bottom: 2px solid #23292f !important;
   box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.9),
-    0 0 12px rgba(251, 191, 36, 0.7) !important;
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
+    0 -4px 16px rgba(0, 0, 0, 0.75) !important;
+  z-index: 60 !important;
 }
 
 /* === Vintage Front Coin-Door Strip (Directly Beneath Metal Bezel) w/ Bet Button, Collect & Round Coin Button === */
@@ -644,12 +773,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.47 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.48 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.47 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.48 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.48 2D/3D Metal Bezel",
         "/* === v3.9.47 Minimal Backglass",
         "/* === v3.9.46 Minimal Backglass",
         "/* === v3.9.45 Minimal Backglass",
@@ -676,14 +806,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.47 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
+    print("  [OK] Updated v3.9.48 2D/3D Metal Bezel, 1-in Wood Rails & Slim Marquee CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.47 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.48 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -1157,21 +1287,55 @@ VIEW_3D_SCRIPT_HTML = r'''
 
         const fsBtn = document.getElementById('btnFullscreenCab');
         if (fsBtn) {
+          const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
           const syncFsIcon = () => {
-            fsBtn.textContent = document.fullscreenElement ? '🗗' : '⛶';
+            fsBtn.textContent = getFsEl() ? '🗗' : '⛶';
             triggerCanvasResize();
           };
           fsBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (!document.fullscreenElement) {
-              document.documentElement.requestFullscreen?.().catch(() => {});
+            const el = document.documentElement;
+            if (!getFsEl()) {
+              const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+              if (req) {
+                try {
+                  const p = req.call(el);
+                  if (p && p.catch) p.catch(() => {});
+                } catch (_) {}
+              }
             } else {
-              document.exitFullscreen?.().catch(() => {});
+              const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+              if (ex) {
+                try {
+                  const p = ex.call(document);
+                  if (p && p.catch) p.catch(() => {});
+                } catch (_) {}
+              }
             }
           });
           document.addEventListener('fullscreenchange', syncFsIcon);
+          document.addEventListener('webkitfullscreenchange', syncFsIcon);
         }
+
+        // Sync compact Machine Info Plaque under the Backglass in 2D mode
+        const syncMachinePlaque = () => {
+          const titleEl = document.getElementById('tableTitle');
+          const subEl = document.getElementById('tableSubtitle');
+          const nameOut = document.getElementById('machinePlaqueName');
+          const subOut = document.getElementById('machinePlaqueSub');
+          if (nameOut && titleEl) nameOut.textContent = (titleEl.textContent || 'BINGO PINBALL').trim();
+          if (subOut) {
+            const subTxt = subEl ? (subEl.textContent || '').trim() : '';
+            subOut.textContent = subTxt || 'VINTAGE ARCADE CABINET';
+          }
+        };
+        syncMachinePlaque();
+        const tTitle = document.getElementById('tableTitle');
+        if (tTitle) {
+          new MutationObserver(syncMachinePlaque).observe(tTitle, { childList: true, characterData: true, subtree: true });
+        }
+        setTimeout(syncMachinePlaque, 450);
       }
 
       if (document.readyState === 'loading') {
@@ -1294,10 +1458,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.47, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
+    """Bump to v3.9.48, move 🎛️ 3D TUNER into ☰ MENU, add Machine Info Plaque & deduplicate 3D buttons."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.47", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.47", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.48", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.48", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1351,6 +1515,32 @@ def patch_index_html() -> None:
         print("  [OK] Added 🎛️ 3D TUNER button inside #cabMenuDropdown (ghosted in 2D)")
     else:
         print("  [WARN] Could not locate #cabMenuDropdown in index.html", file=sys.stderr)
+
+    # 1c. Add compact Machine Info Plaque directly inside #backglassPanel's left column (below glass in 2D)
+    html = strip_balanced_div_by_id(html, "machineInfoPlaque")
+    plaque_html = (
+        '\n      <div id="machineInfoPlaque" aria-label="Machine Info Plaque">\n'
+        '        <span id="machinePlaqueName" class="font-oswald font-bold text-xs tracking-widest text-amber-300">BINGO PINBALL</span>\n'
+        '        <span id="machinePlaqueSub" class="font-mono-retro text-[10px] text-amber-200/75">VINTAGE ARCADE CABINET</span>\n'
+        '      </div>'
+    )
+    bg_m = re.search(r'<section\b[^>]*\bid="backglassPanel"[^>]*>|<div\b[^>]*\bid="backglassPanel"[^>]*>', html)
+    if bg_m:
+        # Place plaque right after closing tag of #backglassPanel using balanced tag matching
+        tag_name = "section" if bg_m.group(0).lower().startswith("<section") else "div"
+        tag_re = re.compile(rf"<{tag_name}\b|</{tag_name}>", re.IGNORECASE)
+        pos = bg_m.end()
+        depth = 1
+        while depth > 0:
+            tm = tag_re.search(html, pos)
+            if not tm:
+                break
+            depth += 1 if tm.group(0).lower().startswith(f"<{tag_name}") else -1
+            pos = tm.end()
+        if depth == 0:
+            # Wrap #backglassPanel + #machineInfoPlaque inside a flex-col left column if not already wrapped
+            html = html[:pos] + plaque_html + html[pos:]
+            print("  [OK] Added #machineInfoPlaque directly under #backglassPanel for 2D mode")
 
     # 2. Deduplicate & inject Left & Right 3D wooden-side cabinet flipper buttons inside #playfieldWrapper
     for side_id in ("cabSideFlipLeft", "cabSideFlipRight"):
@@ -1545,75 +1735,73 @@ def patch_renderer_js() -> None:
 
 
 def patch_credit_fed_extra_balls() -> None:
-    """Fold 1ST -> 2ND -> 3RD Extra Ball into BET / ADVANCE in ascending order & disable manual Extra Ball buy."""
+    """Fold 1ST -> 2ND -> 3RD Extra Ball into BET / ADVANCE inside backglass.js with rising credit odds."""
     bg_rel = "js/ui/backglass.js"
     bg_code = read_text(bg_rel)
+
+    # Detect exact Extra Ball state property used by lampExtra1 in backglass.js
     eb_prop = "extraBalls"
     m_prop = re.search(r"lampExtra1['\"][^\n]*?state\.([A-Za-z0-9_]+)", bg_code)
     if m_prop:
         eb_prop = m_prop.group(1)
     print(f"  [INFO] Detected Extra Ball state property: state.{eb_prop}")
 
-    eb_award_snippet = (
-        "\n    // v3.9.45 Ascending Credit-Fed Extra Ball (1ST -> 2ND -> 3RD as you feed credits!)\n"
-        f"    const curEB = Math.max(0, Math.min(3, state.{eb_prop} || 0));\n"
-        "    if (curEB < 3 && (state.betsCount || state.betCount || state.oddsIndex || 0) >= 2) {\n"
-        "      const ebChance = curEB === 0 ? 0.34 : (curEB === 1 ? 0.24 : 0.16);\n"
-        "      if (Math.random() < ebChance) {\n"
-        f"        state.{eb_prop} = curEB + 1;\n"
-        "        if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + curEB + 1);\n"
-        "        if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + curEB + 1);\n"
-        "        if (typeof backglass !== 'undefined' && backglass?.setStatus) {\n"
-        "          backglass.setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);\n"
-        "        } else if (typeof setStatus === 'function') {\n"
-        "          setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);\n"
+    # Strip any older v3.9.45/v3.9.48 Extra Ball hook before installing cleanly inside backglass.js
+    bg_code = re.sub(
+        r"\n?[ \t]*// v3\.9\.(?:45|48) Ascending Credit-Fed Extra Ball[\s\S]*?// END v3\.9\.48 Extra Ball\n?",
+        "\n",
+        bg_code,
+    )
+
+    eb_bet_hook = (
+        "\n    // v3.9.48 Ascending Credit-Fed Extra Ball (flickers with options, can award on ANY credit fed, higher odds with more credits!)\n"
+        "    if (totalSteps === 12) {\n"
+        "      const gameKey = `${state.gamesPlayed || 0}_${state.ballsShot || 0}`;\n"
+        "      if (state._ebGameKey !== gameKey) {\n"
+        "        state._ebGameKey = gameKey;\n"
+        "        state._ebCreditsFed = 0;\n"
+        "      }\n"
+        "      state._ebCreditsFed = (state._ebCreditsFed || 0) + 1;\n"
+        f"      const curEB = Math.max(0, Math.min(3, state.{eb_prop} || 0));\n"
+        "      if (curEB < 3) {\n"
+        "        // Can happen on ANY credit fed (1st credit ~22%, climbing +11% per extra credit fed up to 88%!)\n"
+        "        const ebChance = Math.min(0.88, 0.11 + state._ebCreditsFed * 0.11 - curEB * 0.08);\n"
+        "        if (Math.random() < ebChance) {\n"
+        "          const nextEB = curEB + 1;\n"
+        f"          state.{eb_prop} = nextEB;\n"
+        "          if ('extraBalls' in state && ebPropFallback(state)) state.extraBalls = nextEB;\n"
+        "          if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + nextEB);\n"
+        "          if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + nextEB);\n"
+        "          if (typeof state.ballsRemaining === 'number') state.ballsRemaining += 1;\n"
+        "          if (typeof state.ballsLeft === 'number') state.ballsLeft += 1;\n"
+        "          const ord = nextEB === 1 ? '1ST' : (nextEB === 2 ? '2ND' : '3RD');\n"
+        "          setTimeout(() => {\n"
+        "            if (audio && audio.playWinChime) audio.playWinChime();\n"
+        "            setStatus(`★ ${ord} EXTRA BALL AWARDED!`);\n"
+        "            updateUI();\n"
+        "          }, totalSteps * stepMs + 40);\n"
         "        }\n"
         "      }\n"
         "    }\n"
+        "    function ebPropFallback(st) { return typeof st.extraBalls === 'number'; }\n"
+        "    // END v3.9.48 Extra Ball\n"
     )
 
-    # Search across all JS modules for the Bet/Advance odds progression line
-    js_files = sorted(WWW_DIR.glob("js/**/*.js"))
-    hooked_file = None
-
-    # First check if already hooked in any file
-    for p in js_files:
-        txt = p.read_text(encoding="utf-8")
-        if "// v3.9.45 Ascending Credit-Fed Extra Ball" in txt or "// v3.9.44 Ascending Credit-Fed Extra Ball" in txt:
-            hooked_file = str(p.relative_to(WWW_DIR))
-            print(f"  [OK] Ascending credit-fed Extra Ball logic already active in {hooked_file}")
-            break
-
-    if not hooked_file:
-        # Try matching any oddsIndex increment or Bet/Advance credit-deduction progression
-        patterns = [
-            re.compile(r"([ \t]*state\.oddsIndex\s*=\s*Math\.min\([^\n;]+;\n)"),
-            re.compile(r"([ \t]*state\.oddsIndex\s*\+\+;\n)"),
-            re.compile(r"([ \t]*state\.oddsIndex\s*\+=\s*1;\n)"),
-            re.compile(r"([ \t]*state\.betsCount\s*\+\+;\n)"),
-            re.compile(r"([ \t]*state\.betCount\s*\+\+;\n)"),
-            re.compile(r"([ \t]*runSequentialPayoutAndShowtimeShow\(12[^\n;]*;\n)"),
-        ]
-        # Prioritize main.js and backglass.js first
-        priority = ["js/main.js", "js/ui/backglass.js", "js/engine/input.js"]
-        ordered_paths = [WWW_DIR / rel for rel in priority if (WWW_DIR / rel).is_file()]
-        ordered_paths += [p for p in js_files if p not in ordered_paths]
-
-        for pat in patterns:
-            for p in ordered_paths:
-                txt = p.read_text(encoding="utf-8")
-                if pat.search(txt):
-                    rel_p = str(p.relative_to(WWW_DIR))
-                    new_txt = pat.sub(r"\1" + eb_award_snippet, txt, count=1)
-                    write_text(rel_p, new_txt)
-                    hooked_file = rel_p
-                    print(f"  [OK] Hooked ascending 1ST->2ND->3RD Extra Ball awards into BET / ADVANCE in {rel_p}")
-                    break
-            if hooked_file:
-                break
-
-    if not hooked_file:
-        print("  [WARN] Could not auto-locate Bet/Advance odds progression across www/js/", file=sys.stderr)
+    anchor = "  function runSequentialPayoutAndShowtimeShow(totalSteps = 10, stepMs = 70) {"
+    if anchor in bg_code:
+        # Insert right after `if (!tbl || tbl.mode === 'pinball') return;` inside runSequentialPayoutAndShowtimeShow
+        sub_anchor = "if (!tbl || tbl.mode === 'pinball') return;"
+        idx_fn = bg_code.find(anchor)
+        idx_sub = bg_code.find(sub_anchor, idx_fn)
+        if idx_sub != -1:
+            insert_at = idx_sub + len(sub_anchor)
+            bg_code = bg_code[:insert_at] + eb_bet_hook + bg_code[insert_at:]
+            write_text(bg_rel, bg_code)
+            print("  [OK] Hooked ascending 1ST->2ND->3RD credit-fed Extra Ball logic directly into BET / ADVANCE in backglass.js")
+        else:
+            print("  [WARN] Could not locate pinball guard inside runSequentialPayoutAndShowtimeShow()", file=sys.stderr)
+    else:
+        print("  [WARN] Could not locate runSequentialPayoutAndShowtimeShow() in backglass.js", file=sys.stderr)
 
     # Neutralize manual Extra Ball button click handler wherever it lives
     for target_rel in ("js/main.js", "js/engine/input.js", "js/ui/backglass.js"):
@@ -1637,14 +1825,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.47 — Fix 3D Script SyntaxError & Restore Complete Tuner + Safe Edit Sync...")
+    print("Applying v3.9.48 — 2D Metal Bezel & 1-in Wood, Working Fullscreen, Slim Glass & Credit-Fed Extra Balls...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.47! Now run:")
-    print('  ./Deploy.sh push "v3.9.47: Fix 3D script SyntaxError & restore complete Tuner + safe Edit sync"')
+    print("\n✅ Updated to v3.9.48! Now run:")
+    print('  ./Deploy.sh push "v3.9.48: 2D metal bezel & 1-in wood, working Fullscreen, slim glass & credit-fed Extra Balls"')
 
 
 if __name__ == "__main__":

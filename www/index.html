@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.47" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.48" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.47 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.48 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -174,7 +174,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.47
+              v3.9.48
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -290,7 +290,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.47 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.48 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -487,6 +487,10 @@
         </div>
       </div>
     </section>
+      <div id="machineInfoPlaque" aria-label="Machine Info Plaque">
+        <span id="machinePlaqueName" class="font-oswald font-bold text-xs tracking-widest text-amber-300">BINGO PINBALL</span>
+        <span id="machinePlaqueSub" class="font-mono-retro text-[10px] text-amber-200/75">VINTAGE ARCADE CABINET</span>
+      </div>
 
     <!-- RIGHT PANEL: PLAYFIELD & FRONT APRON -->
     <section class="lg:col-span-6 flex flex-col gap-2 min-h-[82dvh] lg:min-h-0 lg:h-full">
@@ -533,7 +537,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.47) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.48) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -688,7 +692,7 @@
           </div>
         </div>
 
-        <!-- v3.9.47 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.48 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1048,9 +1052,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.47"></script>
+  <script type="module" src="./js/main.js?v=3.9.48"></script>
 
-  <!-- v3.9.47 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.48 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1089,15 +1093,15 @@
       }
     })();
   </script>
-<!-- v3.9.47 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.48 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   
-<!-- v3.9.47 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.48 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   
-<!-- v3.9.47 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.48 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   
-<!-- v3.9.47 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
-<!-- v3.9.47 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
-<!-- v3.9.47 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.48 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.48 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.48 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   <div id="cabApronCoinPad" aria-label="Front Coin Door Controls"></div>
 
   <!-- v3.9.42 Live 3D Cabinet Tuner Floating Panel -->
@@ -1187,7 +1191,7 @@
     <div id="cab3dTunerMsg" class="text-center font-mono text-[9px] text-amber-200/80">LIVE TUNER • AUTO-SAVED</div>
   </div>
 
-  <!-- v3.9.47 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.48 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -1661,21 +1665,55 @@
 
         const fsBtn = document.getElementById('btnFullscreenCab');
         if (fsBtn) {
+          const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
           const syncFsIcon = () => {
-            fsBtn.textContent = document.fullscreenElement ? '🗗' : '⛶';
+            fsBtn.textContent = getFsEl() ? '🗗' : '⛶';
             triggerCanvasResize();
           };
           fsBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (!document.fullscreenElement) {
-              document.documentElement.requestFullscreen?.().catch(() => {});
+            const el = document.documentElement;
+            if (!getFsEl()) {
+              const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+              if (req) {
+                try {
+                  const p = req.call(el);
+                  if (p && p.catch) p.catch(() => {});
+                } catch (_) {}
+              }
             } else {
-              document.exitFullscreen?.().catch(() => {});
+              const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+              if (ex) {
+                try {
+                  const p = ex.call(document);
+                  if (p && p.catch) p.catch(() => {});
+                } catch (_) {}
+              }
             }
           });
           document.addEventListener('fullscreenchange', syncFsIcon);
+          document.addEventListener('webkitfullscreenchange', syncFsIcon);
         }
+
+        // Sync compact Machine Info Plaque under the Backglass in 2D mode
+        const syncMachinePlaque = () => {
+          const titleEl = document.getElementById('tableTitle');
+          const subEl = document.getElementById('tableSubtitle');
+          const nameOut = document.getElementById('machinePlaqueName');
+          const subOut = document.getElementById('machinePlaqueSub');
+          if (nameOut && titleEl) nameOut.textContent = (titleEl.textContent || 'BINGO PINBALL').trim();
+          if (subOut) {
+            const subTxt = subEl ? (subEl.textContent || '').trim() : '';
+            subOut.textContent = subTxt || 'VINTAGE ARCADE CABINET';
+          }
+        };
+        syncMachinePlaque();
+        const tTitle = document.getElementById('tableTitle');
+        if (tTitle) {
+          new MutationObserver(syncMachinePlaque).observe(tTitle, { childList: true, characterData: true, subtree: true });
+        }
+        setTimeout(syncMachinePlaque, 450);
       }
 
       if (document.readyState === 'loading') {
