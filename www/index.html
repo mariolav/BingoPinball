@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.51" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.53" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.51 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.53 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -108,7 +108,6 @@
             </button>
             <div id="cabMenuDropdown" class="hidden absolute right-0 mt-1.5 w-40 rounded-xl bg-stone-950/95 border-2 border-amber-400/85 p-1.5 flex-col gap-1.5 z-50">
             <button type="button" id="btnMenuToggle3D" title="Cycle 3D View: OFF / 3D TILT (11°) / FULL-SCREEN 3D CABINET" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 hover:bg-stone-700 text-cyan-300 border border-cyan-400/50">📐 3D: OFF</button>
-            <button type="button" id="btnCab3dTuner" disabled title="Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner" class="cab-ghosted-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-400/50">🎛️ 3D TUNER</button>
 <button type="button" id="menuItemHistory" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 border border-amber-50 hover:brightness-105">📜 HISTORY</button>
             </div>
           </div>
@@ -175,7 +174,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.51
+              v3.9.53
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -291,7 +290,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.51 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.53 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -503,18 +502,19 @@
       <div id="playfieldWrapper" class="playfield-wrapper flex-1 min-h-[74dvh] lg:min-h-0">
         
         <canvas id="playfieldCanvas"></canvas>
-        <button type="button" id="cabSideFlipLeft" class="cab-side-flip-btn" title="Left Cabinet Flipper Button (Z / Left Shift)" aria-label="Left Flipper"></button>
-        <button type="button" id="cabSideFlipRight" class="cab-side-flip-btn" title="Right Cabinet Flipper Button (/ / Right Shift)" aria-label="Right Flipper"></button>
-        <div id="cab3dTopControls" class="absolute top-2 left-2 z-20 flex items-center gap-1">
-          <button type="button" id="btnToggle3DView" title="Cycle 3D View: OFF / 3D TILT (11°) / FULL-SCREEN 3D CABINET"
-            class="px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px whitespace-nowrap">
+        <div id="cab3dTopControls">
+          <button type="button" id="btnToggle3DView" title="Cycle View: 2D / 3D Tilt / 3D Cabinet"
+            class="px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px">
             📐 3D: OFF
           </button>
-          <button type="button" id="btnFullscreenCab" title="Toggle Fullscreen Cabinet Mode"
-            class="px-1.5 py-1 rounded-md bg-stone-900/85 hover:bg-stone-800 text-amber-200 font-bold text-[11px] leading-none border border-amber-400/50 shadow-md">
+          <button type="button" id="btnCabFullscreen" title="Toggle Fullscreen Cabinet"
+            class="px-1.5 py-1 rounded-md bg-stone-900/90 text-amber-200 font-bold text-[11px] leading-none border border-amber-400/60 shadow-md hover:brightness-125">
             ⛶
           </button>
         </div>
+        <button type="button" id="cabSideFlipLeft" class="cab-side-flipper" title="Left Flipper" aria-label="Left Flipper"></button>
+        <button type="button" id="cabSideFlipRight" class="cab-side-flipper" title="Right Flipper" aria-label="Right Flipper"></button>
+
 <div class="absolute top-2 left-2 z-20 flex items-center gap-1">
 <button type="button" id="btnToggleFullscreen" title="Enter Fullscreen Mode"
             class="px-1.5 py-1 rounded-md bg-stone-900/85 text-amber-200 font-oswald font-bold text-[10px] sm:text-[11px] border border-amber-300/60 shadow-md hover:brightness-125 active:translate-y-px">
@@ -539,7 +539,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.51) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.53) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -694,7 +694,7 @@
           </div>
         </div>
 
-        <!-- v3.9.51 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.53 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1054,9 +1054,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.51"></script>
+  <script type="module" src="./js/main.js?v=3.9.53"></script>
 
-  <!-- v3.9.51 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.53 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1095,9 +1095,7 @@
       }
     })();
   </script>
-  <div id="cabApronCoinPad" aria-label="Front Coin Door Controls"></div>
-
-  <!-- v3.9.42 Live 3D Cabinet Tuner Floating Panel -->
+<!-- v3.9.53 Live 3D Cabinet Tuner Floating Panel -->
   <div id="cab3dTuner">
     <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
       <span class="font-oswald text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
@@ -1184,35 +1182,125 @@
     <div id="cab3dTunerMsg" class="text-center font-mono text-[9px] text-amber-200/80">LIVE TUNER • AUTO-SAVED</div>
   </div>
 
-  <!-- v3.9.51 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.53 Vintage Front Coin Door Strip (3D Cabinet) -->
+  <div id="cabApronCoinPad" aria-label="Cabinet Coin Door">
+    <span class="cab-coin-slot" aria-hidden="true"></span>
+  </div>
+
+  <!-- v3.9.53 Live 3D Cabinet Tuner (Opened from ☰ MENU in 3D Cabinet Mode) -->
+  <div id="cab3dTuner" aria-label="3D Cabinet Live Tuner">
+    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(251,191,36,0.35);padding-bottom:4px;margin-bottom:2px;">
+      <span style="font-size:11px;font-weight:900;color:#fcd34d;letter-spacing:0.08em;">🎛️ 3D CABINET TUNER</span>
+      <button type="button" id="btnCloseCabTuner" style="background:#7f1d1d;color:#fff;border:1px solid #fca5a5;border-radius:4px;padding:0 6px;font-size:10px;cursor:pointer;">✕</button>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>TILT ANGLE</span><span id="valTilt">48°</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="tilt" data-d="-1">◀</button>
+        <input type="range" id="rngTilt" min="0" max="58" step="1" value="48" />
+        <button type="button" class="tune-step" data-step="tilt" data-d="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>SLIDE TABLE UP / DOWN</span><span id="valTy">0px</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="ty" data-d="-4">◀</button>
+        <input type="range" id="rngTy" min="-120" max="160" step="2" value="0" />
+        <button type="button" class="tune-step" data-step="ty" data-d="4">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>WOOD BORDER WIDTH</span><span id="valPfW">26.2vh</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="pfW" data-d="-0.4">◀</button>
+        <input type="range" id="rngPfW" min="18" max="60" step="0.2" value="26.2" />
+        <button type="button" class="tune-step" data-step="pfW" data-d="0.4">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="valSx">1.68x</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="sx" data-d="-0.02">◀</button>
+        <input type="range" id="rngSx" min="0.80" max="1.90" step="0.02" value="1.68" />
+        <button type="button" class="tune-step" data-step="sx" data-d="0.02">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>TABLE HEIGHT</span><span id="valPfH">46.5vh</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="pfH" data-d="-0.5">◀</button>
+        <input type="range" id="rngPfH" min="30" max="72" step="0.5" value="46.5" />
+        <button type="button" class="tune-step" data-step="pfH" data-d="0.5">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>3D BOTTOM FLARE</span><span id="valPersp">128vh</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="persp" data-d="-4">◀</button>
+        <input type="range" id="rngPersp" min="45" max="160" step="2" value="128" />
+        <button type="button" class="tune-step" data-step="persp" data-d="4">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>BACKGLASS WIDTH</span><span id="valTopW">43.0vh</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="topW" data-d="-1">◀</button>
+        <input type="range" id="rngTopW" min="25" max="75" step="0.5" value="43" />
+        <button type="button" class="tune-step" data-step="topW" data-d="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tune-row">
+      <div class="tune-head"><span>SHOW MORE GLASS (HEIGHT)</span><span id="valGlassH">51vh</span></div>
+      <div class="tune-ctrl">
+        <button type="button" class="tune-step" data-step="glassH" data-d="-1">◀</button>
+        <input type="range" id="rngGlassH" min="18" max="62" step="1" value="51" />
+        <button type="button" class="tune-step" data-step="glassH" data-d="1">▶</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px;">
+      <button type="button" id="btnTuneRegister" style="background:#f59e0b;color:#111827;border:none;border-radius:5px;padding:3px;font-size:10px;font-weight:900;cursor:pointer;">💾 SAVE</button>
+      <button type="button" id="btnTuneCopy" style="background:#0284c7;color:#fff;border:none;border-radius:5px;padding:3px;font-size:10px;font-weight:900;cursor:pointer;">📋 COPY</button>
+      <button type="button" id="btnTuneReset" style="background:#374151;color:#fff;border:none;border-radius:5px;padding:3px;font-size:10px;font-weight:900;cursor:pointer;">↺ RESET</button>
+    </div>
+  </div>
+
+  <!-- v3.9.53 Persistent 3D Tilt / Full-Screen 3D Cabinet / Authentic Lockdown Bar Sync -->
   <script id="view3dToggleScript">
     (function () {
-      const STORAGE_KEY = 'bingoPinball_view3d_v2';
+      const STORAGE_KEY = 'bingoPinball_view3d_v1';
       const TUNE_KEY = 'bingoPinball_cab3dTune_v4';
-      const TUNE_DEFAULTS = {
+      const DEFAULTS = {
         tilt: 48,
         ty: 0,
-        pfW: 28.0,
-        sx: 1.48,
+        pfW: 26.2,
+        sx: 1.68,
         pfH: 46.5,
         persp: 128,
-        topW: 43.0,
+        topW: 43,
         glassH: 51
       };
-
       const MODES = [
-        { id: 'off',     label: '📐 3D: OFF',     cls: null },
-        { id: 'tilt',    label: '📐 3D: TILT',    cls: 'view-3d-tilt' },
+        { id: 'off', label: '📐 3D: OFF', cls: null },
+        { id: 'tilt', label: '📐 3D: TILT', cls: 'view-3d-tilt' },
         { id: 'cabinet', label: '🖥️ 3D: CABINET', cls: 'view-3d-cabinet' }
       ];
 
-      const origSlots = new Map();
+      let tuneState = { ...DEFAULTS };
+      let syncBusy = false;
+      let lastSyncSig = '';
+      let coinOrigParent = null;
+      let coinOrigNext = null;
       let topCtrlOrigParent = null;
       let topCtrlOrigNext = null;
-      let tuneState = { ...TUNE_DEFAULTS };
-      let bodyObs = null;
-      let isSyncing3D = false;
-      let lastSyncKey = '';
 
       function loadTuneState() {
         try {
@@ -1220,12 +1308,10 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
-              tuneState = { ...TUNE_DEFAULTS, ...parsed };
+              tuneState = { ...DEFAULTS, ...parsed };
             }
           }
-        } catch (_) {
-          tuneState = { ...TUNE_DEFAULTS };
-        }
+        } catch (_) {}
       }
 
       function saveTuneState() {
@@ -1234,173 +1320,98 @@
         } catch (_) {}
       }
 
+      function applyTuneVars() {
+        const root = document.documentElement;
+        root.style.setProperty('--cab-tilt', `${tuneState.tilt}deg`);
+        root.style.setProperty('--cab-ty', `${tuneState.ty}px`);
+        root.style.setProperty('--cab-pf-w', `${tuneState.pfW}dvh`);
+        root.style.setProperty('--cab-sx', String(tuneState.sx));
+        root.style.setProperty('--cab-pf-h', `${tuneState.pfH}dvh`);
+        root.style.setProperty('--cab-persp', `${tuneState.persp}dvh`);
+        root.style.setProperty('--cab-top-w', `${tuneState.topW}dvh`);
+        root.style.setProperty('--cab-glass-h', `${tuneState.glassH}dvh`);
+
+        const setTxt = (id, v) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = v;
+        };
+        const setVal = (id, v) => {
+          const el = document.getElementById(id);
+          if (el) el.value = String(v);
+        };
+        setTxt('valTilt', `${tuneState.tilt}°`); setVal('rngTilt', tuneState.tilt);
+        setTxt('valTy', `${tuneState.ty}px`); setVal('rngTy', tuneState.ty);
+        setTxt('valPfW', `${Number(tuneState.pfW).toFixed(1)}vh`); setVal('rngPfW', tuneState.pfW);
+        setTxt('valSx', `${Number(tuneState.sx).toFixed(2)}x`); setVal('rngSx', tuneState.sx);
+        setTxt('valPfH', `${Number(tuneState.pfH).toFixed(1)}vh`); setVal('rngPfH', tuneState.pfH);
+        setTxt('valPersp', `${tuneState.persp}vh`); setVal('rngPersp', tuneState.persp);
+        setTxt('valTopW', `${Number(tuneState.topW).toFixed(1)}vh`); setVal('rngTopW', tuneState.topW);
+        setTxt('valGlassH', `${tuneState.glassH}vh`); setVal('rngGlassH', tuneState.glassH);
+      }
+
       function triggerCanvasResize() {
-        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-        setTimeout(() => window.dispatchEvent(new Event('resize')), 140);
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
         setTimeout(() => window.dispatchEvent(new Event('resize')), 380);
       }
 
-      function applyTuneVars(shouldResize = false) {
-        const s = document.body.style;
-        s.setProperty('--cab-tilt', `${tuneState.tilt}deg`);
-        s.setProperty('--cab-ty', `${tuneState.ty}px`);
-        s.setProperty('--cab-pf-w', `${tuneState.pfW}dvh`);
-        s.setProperty('--cab-sx', String(tuneState.sx));
-        s.setProperty('--cab-pf-h', `${tuneState.pfH}dvh`);
-        s.setProperty('--cab-persp', `${tuneState.persp}dvh`);
-        s.setProperty('--cab-top-w', `${tuneState.topW}dvh`);
-        s.setProperty('--cab-glass-h', `${tuneState.glassH}dvh`);
-
-        const setEl = (id, val, txt) => {
-          const inp = document.getElementById(id);
-          if (inp && inp.value !== String(val)) inp.value = String(val);
-          const lbl = document.getElementById(`${id}Val`);
-          if (lbl) lbl.textContent = txt;
-        };
-        setEl('tuneTilt', tuneState.tilt, `${tuneState.tilt}°`);
-        setEl('tuneTy', tuneState.ty, `${tuneState.ty}px`);
-        setEl('tunePfW', tuneState.pfW, `${Number(tuneState.pfW).toFixed(1)}vh`);
-        setEl('tuneSx', tuneState.sx, `${Number(tuneState.sx).toFixed(2)}x`);
-        setEl('tunePfH', tuneState.pfH, `${Number(tuneState.pfH).toFixed(1)}vh`);
-        setEl('tunePersp', tuneState.persp, `${tuneState.persp}vh`);
-        setEl('tuneTopW', tuneState.topW, `${Number(tuneState.topW).toFixed(1)}vh`);
-        setEl('tuneGlassH', tuneState.glassH, `${tuneState.glassH}vh`);
-
-        if (shouldResize) triggerCanvasResize();
-      }
-
-      function syncTableModeClasses() {
-        const flipBar = document.getElementById('flipperBar');
-        const hasFlippers = Boolean(flipBar && !flipBar.classList.contains('hidden'));
-        if (document.body.classList.contains('has-flippers') !== hasFlippers) {
-          document.body.classList.toggle('has-flippers', hasFlippers);
-        }
-
-        const pinPanel = document.getElementById('pinballGlassPanel');
-        const isPinball = Boolean(pinPanel && !pinPanel.classList.contains('hidden'));
-        if (document.body.classList.contains('mode-pinball') !== isPinball) {
-          document.body.classList.toggle('mode-pinball', isPinball);
-        }
-      }
-
-      function rememberSlot(el) {
-        if (!el || origSlots.has(el) || !el.parentElement) return;
-        origSlots.set(el, { parent: el.parentElement, next: el.nextSibling });
-      }
-
-      function restoreSlot(el) {
-        if (!el || !origSlots.has(el)) return;
-        const slot = origSlots.get(el);
-        if (!slot || !slot.parent || el.parentElement === slot.parent) return;
-        if (slot.next && slot.next.parentElement === slot.parent) {
-          slot.parent.insertBefore(el, slot.next);
-        } else {
-          slot.parent.appendChild(el);
-        }
-      }
-
       function findTestButton() {
-        const direct = document.getElementById('btnTestMode')
-          || document.getElementById('btnGlassOff')
-          || document.getElementById('btnToggleTest');
-        if (direct) return direct;
+        const byId = document.getElementById('btnTestMode') || document.getElementById('btnGlassOff');
+        if (byId) return byId;
         const dd = document.getElementById('cabMenuDropdown');
-        if (dd) {
-          for (const b of dd.querySelectorAll('button')) {
-            const t = (b.textContent || '').toUpperCase();
-            if (t.includes('TEST') || t.includes('GLASS')) return b;
-          }
-        }
-        return null;
+        if (!dd) return null;
+        return Array.from(dd.querySelectorAll('button')).find(b => /TEST|GLASS/i.test(b.textContent || '')) || null;
       }
 
-      function findActionButtons() {
-        const byId = (id) => document.getElementById(id);
-        let btnBet = byId('btnStartGame');
-        let btnCollect = byId('btnCollectWin');
-        let btnCoin = byId('btnInsertCoin');
+      function syncTableModeAndPlaque() {
+        const flipperBar = document.getElementById('flipperBar');
+        const bingoGrid = document.getElementById('bingoGrid');
+        const isPinball = Boolean(
+          (flipperBar && !flipperBar.classList.contains('hidden')) ||
+          (bingoGrid && bingoGrid.closest('.hidden'))
+        );
+        document.body.classList.toggle('mode-pinball', isPinball);
 
-        const bg = document.getElementById('backglassPanel');
-        if (bg && (!btnBet || !btnCollect || !btnCoin)) {
-          bg.querySelectorAll('button').forEach((b) => {
-            const t = (b.textContent || '').toUpperCase();
-            if (!btnBet && (t.includes('BET') || t.includes('NEW GAME'))) btnBet = b;
-            else if (!btnCollect && t.includes('COLLECT')) btnCollect = b;
-            else if (!btnCoin && t.includes('CREDITS')) btnCoin = b;
-          });
+        const titleEl = document.getElementById('tableTitle');
+        const subEl = document.getElementById('tableSubtitle');
+        const pName = document.getElementById('plaqueTableName');
+        const pEra = document.getElementById('plaqueTableEra');
+        if (pName && titleEl && titleEl.textContent) {
+          pName.textContent = titleEl.textContent.trim();
         }
-        return { btnBet, btnCollect, btnCoin };
-      }
-
-      function syncMenuAndTestControls(allowAutoExitTest = false) {
-        const in3dAny = document.body.classList.contains('view-3d-tilt')
-          || document.body.classList.contains('view-3d-cabinet');
-        const inEdit = document.body.classList.contains('edit-workbench-open');
-        const inCab = document.body.classList.contains('view-3d-cabinet') && !inEdit;
-
-        // 1. Ghost 🔧 TEST (Glass Off) in 3D modes (only auto-exit on explicit 3D button click!)
-        const testBtn = findTestButton();
-        if (testBtn) {
-          if (in3dAny && !inEdit) {
-            if (allowAutoExitTest && !testBtn.disabled) {
-              const txt = (testBtn.textContent || '').toUpperCase();
-              const isTestOn = txt.includes('GLASS: OFF') || txt.includes('TEST: ON') || testBtn.classList.contains('bg-emerald-500');
-              if (isTestOn) {
-                try { testBtn.click(); } catch (_) {}
-              }
-            }
-            testBtn.disabled = true;
-            testBtn.classList.add('cab-ghosted-btn');
-            testBtn.title = 'Glass-Off Test Mode is 2D-only (switch to 3D: OFF)';
-          } else {
-            testBtn.disabled = false;
-            testBtn.classList.remove('cab-ghosted-btn');
-            testBtn.title = 'Toggle Glass-Off Test Mode';
-          }
-        }
-
-        // 2. 🎛️ 3D TUNER inside ☰ MENU: ghosted in 2D / Tilt / Edit, active in 🖥️ 3D: CABINET
-        const tunerBtn = document.getElementById('btnCab3dTuner');
-        if (tunerBtn) {
-          tunerBtn.disabled = !inCab;
-          tunerBtn.classList.toggle('cab-ghosted-btn', !inCab);
-          tunerBtn.title = inCab
-            ? 'Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)'
-            : 'Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner';
-        }
-        if (!inCab && document.body.classList.contains('tuner-open')) {
-          document.body.classList.remove('tuner-open');
+        if (pEra && subEl && subEl.textContent) {
+          pEra.textContent = subEl.textContent.trim();
         }
       }
 
-      function syncCoinPadDock(force = false, allowAutoExitTest = false) {
-        if (isSyncing3D) return;
-        const in3dAny = document.body.classList.contains('view-3d-tilt')
-          || document.body.classList.contains('view-3d-cabinet');
-        const inEdit = document.body.classList.contains('edit-workbench-open');
-        const inCab = document.body.classList.contains('view-3d-cabinet') && !inEdit;
-        const key = `${inCab}|${in3dAny}|${inEdit}`;
-        if (!force && key === lastSyncKey) return;
+      function syncCabinetLayout() {
+        if (syncBusy) return;
+        const inCab = document.body.classList.contains('view-3d-cabinet')
+          && !document.body.classList.contains('edit-workbench-open');
+        const inAny3D = (document.body.classList.contains('view-3d-cabinet')
+          || document.body.classList.contains('view-3d-tilt'))
+          && !document.body.classList.contains('edit-workbench-open');
 
-        isSyncing3D = true;
-        if (bodyObs) bodyObs.disconnect();
+        const sig = `${inCab ? 1 : 0}:${inAny3D ? 1 : 0}`;
+        if (sig === lastSyncSig) return;
+        lastSyncSig = sig;
+        syncBusy = true;
+
         try {
-          lastSyncKey = key;
-          const pad = document.getElementById('cabApronCoinPad');
-          const topCtrl = document.getElementById('cab3dTopControls');
-          const { btnBet, btnCollect, btnCoin } = findActionButtons();
+          if (!inCab && document.body.classList.contains('tuner-open')) {
+            document.body.classList.remove('tuner-open');
+          }
 
-          // Portal #cab3dTopControls to document.body in 3D Cabinet so 3D & ⛶ stay flat at top-left
+          // 1. Portal #cab3dTopControls to document.body while in 3D Cabinet so it stays flat
+          const topCtrl = document.getElementById('cab3dTopControls');
           if (topCtrl) {
-            if (inCab) {
-              if (!topCtrlOrigParent && topCtrl.parentElement !== document.body) {
-                topCtrlOrigParent = topCtrl.parentElement;
-                topCtrlOrigNext = topCtrl.nextSibling;
-              }
-              if (topCtrl.parentElement !== document.body) {
-                document.body.appendChild(topCtrl);
-              }
-            } else if (topCtrlOrigParent && topCtrl.parentElement === document.body) {
+            if (!topCtrlOrigParent) {
+              topCtrlOrigParent = topCtrl.parentElement;
+              topCtrlOrigNext = topCtrl.nextSibling;
+            }
+            if (inCab && topCtrl.parentElement !== document.body) {
+              document.body.appendChild(topCtrl);
+            } else if (!inCab && topCtrlOrigParent && topCtrl.parentElement !== topCtrlOrigParent) {
               if (topCtrlOrigNext && topCtrlOrigNext.parentElement === topCtrlOrigParent) {
                 topCtrlOrigParent.insertBefore(topCtrl, topCtrlOrigNext);
               } else {
@@ -1409,310 +1420,262 @@
             }
           }
 
-          syncMenuAndTestControls(allowAutoExitTest);
-
-          if (!pad) return;
-          const allBtns = [btnBet, btnCollect, btnCoin].filter(Boolean);
-          if (allBtns.length === 0) return;
-
-          allBtns.forEach((b) => rememberSlot(b));
-          const origRow = origSlots.get(allBtns[0])?.parent;
-          if (origRow && !origRow.id) origRow.id = 'bottomActionRow';
-
-          if (inCab) {
-            for (const b of allBtns) {
-              if (b && b.parentElement !== pad) {
-                pad.appendChild(b);
+          // 2. Dock #bottomActionRow into #cabApronCoinPad in 3D Cabinet, restore in 2D/Edit
+          const coinPad = document.getElementById('cabApronCoinPad');
+          const actionRow = document.getElementById('bottomActionRow');
+          if (coinPad && actionRow) {
+            if (!coinOrigParent) {
+              coinOrigParent = actionRow.parentElement;
+              coinOrigNext = actionRow.nextSibling;
+            }
+            if (inCab && actionRow.parentElement !== coinPad) {
+              coinPad.insertBefore(actionRow, coinPad.firstChild);
+            } else if (!inCab && coinOrigParent && actionRow.parentElement !== coinOrigParent) {
+              if (coinOrigNext && coinOrigNext.parentElement === coinOrigParent) {
+                coinOrigParent.insertBefore(actionRow, coinOrigNext);
+              } else {
+                coinOrigParent.appendChild(actionRow);
               }
             }
-          } else {
-            for (const b of allBtns) {
-              restoreSlot(b);
+          }
+
+          // 3. Ghost 🎛️ 3D TUNER inside ☰ MENU unless in 3D Cabinet
+          const menuTunerBtn = document.getElementById('btnMenuCabTuner');
+          if (menuTunerBtn) {
+            menuTunerBtn.disabled = !inCab;
+            menuTunerBtn.style.opacity = inCab ? '1' : '0.38';
+            menuTunerBtn.style.pointerEvents = inCab ? 'auto' : 'none';
+          }
+
+          // 4. Ghost 🔧 TEST (Glass Off) in 3D modes and auto-exit Glass Off if active
+          const testBtn = findTestButton();
+          if (testBtn) {
+            if (inAny3D && /ON|ACTIVE/i.test(testBtn.textContent || '')) {
+              testBtn.click();
             }
+            testBtn.disabled = inAny3D;
+            testBtn.style.opacity = inAny3D ? '0.38' : '1';
+            testBtn.style.pointerEvents = inAny3D ? 'none' : 'auto';
           }
-          triggerCanvasResize();
         } finally {
-          isSyncing3D = false;
-          if (bodyObs) {
-            bodyObs.takeRecords();
-            bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-          }
+          syncBusy = false;
         }
       }
 
-      function applyMode(modeId, fromUserClick = false) {
+      function applyMode(modeId, doResize) {
         const idx = MODES.findIndex(m => m.id === modeId);
         const active = MODES[idx >= 0 ? idx : 0];
-        if (bodyObs) bodyObs.disconnect();
-        document.body.classList.remove('view-3d-tilt', 'view-3d-deep', 'view-3d-cabinet');
+        document.body.classList.remove('view-3d-tilt', 'view-3d-cabinet', 'view-3d-deep');
         if (active.cls) document.body.classList.add(active.cls);
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
           btn.textContent = active.label;
-          btn.classList.remove('from-amber-100', 'to-amber-300', 'from-cyan-200', 'to-cyan-400', 'from-fuchsia-200', 'to-purple-400');
-          if (active.id === 'cabinet') {
-            btn.classList.add('from-fuchsia-200', 'to-purple-400');
-          } else if (active.id === 'tilt') {
-            btn.classList.add('from-cyan-200', 'to-cyan-400');
-          } else {
-            btn.classList.add('from-amber-100', 'to-amber-300');
-          }
+          btn.classList.toggle('from-purple-200', active.id === 'cabinet');
+          btn.classList.toggle('to-purple-400', active.id === 'cabinet');
+          btn.classList.toggle('from-cyan-200', active.id === 'tilt');
+          btn.classList.toggle('to-cyan-400', active.id === 'tilt');
+          btn.classList.toggle('from-amber-100', active.id === 'off');
+          btn.classList.toggle('to-amber-300', active.id === 'off');
         }
-        const menu3dBtn = document.getElementById('btnMenuToggle3D');
-        if (menu3dBtn) {
-          menu3dBtn.textContent = active.label;
-        }
+        const menu3d = document.getElementById('btnMenuToggle3D');
+        if (menu3d) menu3d.textContent = active.label;
 
-        try { localStorage.setItem(STORAGE_KEY, active.id); } catch (_) {}
-        applyTuneVars(false);
-        syncTableModeClasses();
-        syncCoinPadDock(true, fromUserClick);
-        triggerCanvasResize();
+        try {
+          localStorage.setItem(STORAGE_KEY, active.id);
+        } catch (_) {}
+
+        lastSyncSig = '';
+        syncCabinetLayout();
+        if (doResize) triggerCanvasResize();
         return active.id;
       }
 
-      function wireSideFlippers() {
-        const pairs = [
-          { cabId: 'cabSideFlipLeft',  targetId: 'btnFlipLeft',  codes: new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft', 'KeyA']) },
-          { cabId: 'cabSideFlipRight', targetId: 'btnFlipRight', codes: new Set(['Slash', 'ShiftRight', 'ArrowRight', 'KeyD', 'Period']) }
-        ];
-        for (const p of pairs) {
-          const cabBtn = document.getElementById(p.cabId);
-          if (!cabBtn) continue;
-          const fire = (type) => {
-            const target = document.getElementById(p.targetId);
-            if (!target) return;
-            target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1 }));
-          };
-          const press = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            cabBtn.classList.add('pressed');
-            fire('pointerdown');
-          };
-          const release = (e) => {
-            if (e) { e.preventDefault(); e.stopPropagation(); }
-            if (!cabBtn.classList.contains('pressed')) return;
-            cabBtn.classList.remove('pressed');
-            fire('pointerup');
-          };
-          cabBtn.addEventListener('pointerdown', press);
-          cabBtn.addEventListener('pointerup', release);
-          cabBtn.addEventListener('pointercancel', release);
-          cabBtn.addEventListener('pointerleave', release);
-          cabBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-          window.addEventListener('pointerup', () => release(null));
-
-          window.addEventListener('keydown', (e) => {
-            if (p.codes.has(e.code) && !document.body.classList.contains('edit-workbench-open')) {
-              cabBtn.classList.add('pressed');
-            }
-          }, true);
-          window.addEventListener('keyup', (e) => {
-            if (p.codes.has(e.code) || e.key === 'Shift') {
-              cabBtn.classList.remove('pressed');
-            }
-          }, true);
-          window.addEventListener('blur', () => cabBtn.classList.remove('pressed'));
-        }
-      }
-
       function wireLiveTuner() {
-        const toggleBtn = document.getElementById('btnCab3dTuner');
-        const closeBtn = document.getElementById('btnCloseCab3dTuner');
-        const saveBtn = document.getElementById('btnSaveCab3dTuner');
-        const copyBtn = document.getElementById('btnCopyCab3dTuner');
-        const resetBtn = document.getElementById('btnResetCab3dTuner');
-        const msgEl = document.getElementById('cab3dTunerMsg');
-
-        const setMsg = (txt) => {
-          if (msgEl) msgEl.textContent = txt;
-        };
-
-        toggleBtn?.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (toggleBtn.disabled || !document.body.classList.contains('view-3d-cabinet')) return;
-          document.body.classList.toggle('tuner-open');
-          const dd = document.getElementById('cabMenuDropdown');
-          if (dd) dd.classList.add('hidden');
-        });
-        closeBtn?.addEventListener('click', (e) => {
-          e.preventDefault();
-          document.body.classList.remove('tuner-open');
-        });
-
         const bindings = [
-          { key: 'tilt',   id: 'tuneTilt',   min: 0,    max: 55,   step: 1,    resize: false },
-          { key: 'ty',     id: 'tuneTy',     min: -120, max: 160,  step: 4,    resize: false },
-          { key: 'pfW',    id: 'tunePfW',    min: 16,   max: 65,   step: 0.5,  resize: true  },
-          { key: 'sx',     id: 'tuneSx',     min: 0.80, max: 1.85, step: 0.02, resize: false },
-          { key: 'pfH',    id: 'tunePfH',    min: 30,   max: 75,   step: 0.5,  resize: true  },
-          { key: 'persp',  id: 'tunePersp',  min: 35,   max: 130,  step: 2,    resize: false },
-          { key: 'topW',   id: 'tuneTopW',   min: 25,   max: 75,   step: 0.5,  resize: false },
-          { key: 'glassH', id: 'tuneGlassH', min: 18,   max: 58,   step: 1,    resize: false }
+          ['rngTilt', 'tilt', false],
+          ['rngTy', 'ty', false],
+          ['rngPfW', 'pfW', true],
+          ['rngSx', 'sx', true],
+          ['rngPfH', 'pfH', true],
+          ['rngPersp', 'persp', false],
+          ['rngTopW', 'topW', true],
+          ['rngGlassH', 'glassH', false]
         ];
-
-        const updateVal = (b, nextVal) => {
-          const clamped = Math.max(b.min, Math.min(b.max, nextVal));
-          tuneState[b.key] = Math.round(clamped * 100) / 100;
-          applyTuneVars(b.resize);
-          saveTuneState();
-        };
-
-        for (const b of bindings) {
-          const inp = document.getElementById(b.id);
-          if (inp) {
-            inp.addEventListener('input', () => updateVal(b, parseFloat(inp.value)));
-          }
-        }
-
-        document.querySelectorAll('#cab3dTuner .tuner-step').forEach((stepBtn) => {
-          stepBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const key = stepBtn.dataset.tunestep;
-            const dir = parseFloat(stepBtn.dataset.dir || '0');
-            const b = bindings.find(x => x.key === key);
-            if (!b || !dir) return;
-            updateVal(b, Number(tuneState[b.key]) + dir * b.step);
+        bindings.forEach(([id, key, isFloat]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('input', () => {
+            tuneState[key] = isFloat ? parseFloat(el.value) : parseInt(el.value, 10);
+            applyTuneVars();
+            saveTuneState();
+            triggerCanvasResize();
           });
         });
 
-        saveBtn?.addEventListener('click', (e) => {
-          e.preventDefault();
-          saveTuneState();
-          setMsg('SAVED & REGISTERED!');
-          setTimeout(() => setMsg('LIVE TUNER • AUTO-SAVED'), 1800);
+        document.querySelectorAll('#cab3dTuner .tune-step').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const key = btn.dataset.step;
+            const d = parseFloat(btn.dataset.d || '0');
+            if (!key || !Number.isFinite(d)) return;
+            tuneState[key] = Math.round((Number(tuneState[key]) + d) * 100) / 100;
+            applyTuneVars();
+            saveTuneState();
+            triggerCanvasResize();
+          });
         });
 
-        resetBtn?.addEventListener('click', (e) => {
-          e.preventDefault();
-          tuneState = { ...TUNE_DEFAULTS };
-          saveTuneState();
-          applyTuneVars(true);
-          setMsg('RESET TO DEFAULTS');
-          setTimeout(() => setMsg('LIVE TUNER • AUTO-SAVED'), 1800);
+        document.getElementById('btnCloseCabTuner')?.addEventListener('click', () => {
+          document.body.classList.remove('tuner-open');
         });
-
-        copyBtn?.addEventListener('click', async (e) => {
-          e.preventDefault();
+        document.getElementById('btnTuneRegister')?.addEventListener('click', () => {
+          saveTuneState();
+        });
+        document.getElementById('btnTuneReset')?.addEventListener('click', () => {
+          tuneState = { ...DEFAULTS };
+          applyTuneVars();
+          saveTuneState();
+          triggerCanvasResize();
+        });
+        document.getElementById('btnTuneCopy')?.addEventListener('click', () => {
           const txt = JSON.stringify(tuneState);
-          let ok = false;
-          try {
-            if (navigator.clipboard && window.isSecureContext) {
-              await navigator.clipboard.writeText(txt);
-              ok = true;
-            }
-          } catch (_) {}
-          if (!ok) {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(txt).catch(() => {});
+          } else {
             const ta = document.createElement('textarea');
             ta.value = txt;
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
             document.body.appendChild(ta);
             ta.select();
-            try { ok = document.execCommand('copy'); } catch (_) {}
+            try { document.execCommand('copy'); } catch (_) {}
             document.body.removeChild(ta);
           }
-          setMsg(ok ? 'COPIED VALUES!' : txt);
-          setTimeout(() => setMsg('LIVE TUNER • AUTO-SAVED'), 2200);
         });
       }
 
       function initView3D() {
-        const bgHost = document.getElementById('backglassPanel')?.parentElement;
-        if (bgHost) bgHost.classList.add('cabinet-grid-host');
         loadTuneState();
-        let current = 'off';
-        try {
-          current = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bingoPinball_view3d_v1') || 'off';
-          if (current === 'deep') current = 'cabinet';
-        } catch (_) {}
-
-        current = applyMode(current, false);
-        wireSideFlippers();
+        applyTuneVars();
         wireLiveTuner();
 
-        // Watch body class (Edit Mode) safely with re-entrancy & state-key protection
-        bodyObs = new MutationObserver(() => syncCoinPadDock(false, false));
-        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
-        const flipBar = document.getElementById('flipperBar');
-        if (flipBar) {
-          const flipObs = new MutationObserver(() => syncTableModeClasses());
-          flipObs.observe(flipBar, { attributes: true, attributeFilter: ['class'] });
+        // Tag outer cabinet wrapper immediately on startup
+        const bgPanel = document.getElementById('backglassPanel');
+        if (bgPanel && bgPanel.parentElement) {
+          bgPanel.parentElement.classList.add('cabinet-grid-host');
         }
-        const pinPanel = document.getElementById('pinballGlassPanel');
-        if (pinPanel) {
-          const pinObs = new MutationObserver(() => syncTableModeClasses());
-          pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
+
+        // Inject classic glowing round START / CREDIT button on the FAR LEFT of the Lockdown Bar
+        const plungerBtn = document.getElementById('btnPlunger') || document.getElementById('btnLaunch');
+        const lockdownBar = plungerBtn ? plungerBtn.parentElement : null;
+        if (lockdownBar && !document.getElementById('btnLockdownStart')) {
+          const oldCr = document.getElementById('btnMetalCredit');
+          if (oldCr) oldCr.remove();
+          const startBtn = document.createElement('button');
+          startBtn.type = 'button';
+          startBtn.id = 'btnLockdownStart';
+          startBtn.title = 'Start / Credit (Bet / Advance)';
+          startBtn.textContent = 'START';
+          startBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const origStart = document.getElementById('btnStartGame');
+            if (origStart) origStart.click();
+          });
+          lockdownBar.insertBefore(startBtn, lockdownBar.firstChild);
+        }
+
+        // Keep Brushed-Metal Lockdown Bar matched pixel-for-pixel edge-to-edge with wood frame in 2D/Tilt
+        const pfWrapper = document.getElementById('playfieldWrapper');
+        const syncLockdownBarWidth = () => {
+          if (!lockdownBar || !pfWrapper) return;
+          const inCab = document.body.classList.contains('view-3d-cabinet')
+            && !document.body.classList.contains('edit-workbench-open');
+          if (inCab) {
+            lockdownBar.style.width = '';
+          } else {
+            const w = pfWrapper.offsetWidth;
+            if (w > 120) lockdownBar.style.width = `${w}px`;
+          }
+        };
+        if (pfWrapper && typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(syncLockdownBarWidth).observe(pfWrapper);
+        }
+        window.addEventListener('resize', syncLockdownBarWidth);
+        setTimeout(syncLockdownBarWidth, 120);
+        setTimeout(syncLockdownBarWidth, 420);
+
+        let current = 'off';
+        try {
+          current = localStorage.getItem(STORAGE_KEY) || 'off';
+        } catch (_) {}
+        current = applyMode(current, true);
+
         const cycle3DMode = (e) => {
           e.preventDefault();
           e.stopPropagation();
           const curIdx = MODES.findIndex(m => m.id === current);
           const next = MODES[(curIdx + 1) % MODES.length];
           current = applyMode(next.id, true);
+          syncLockdownBarWidth();
           const dd = document.getElementById('cabMenuDropdown');
           if (dd) dd.classList.add('hidden');
         };
 
-        const btn = document.getElementById('btnToggle3DView');
-        if (btn) btn.addEventListener('click', cycle3DMode);
-        const menu3dBtn = document.getElementById('btnMenuToggle3D');
-        if (menu3dBtn) menu3dBtn.addEventListener('click', cycle3DMode);
+        document.getElementById('btnToggle3DView')?.addEventListener('click', cycle3DMode);
+        document.getElementById('btnMenuToggle3D')?.addEventListener('click', cycle3DMode);
 
-        const fsBtn = document.getElementById('btnFullscreenCab');
-        if (fsBtn) {
-          const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
-          const syncFsIcon = () => {
-            fsBtn.textContent = getFsEl() ? '🗗' : '⛶';
-            triggerCanvasResize();
-          };
-          fsBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const el = document.documentElement;
-            if (!getFsEl()) {
-              const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-              if (req) {
-                try {
-                  const p = req.call(el);
-                  if (p && p.catch) p.catch(() => {});
-                } catch (_) {}
-              }
-            } else {
-              const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-              if (ex) {
-                try {
-                  const p = ex.call(document);
-                  if (p && p.catch) p.catch(() => {});
-                } catch (_) {}
-              }
-            }
-          });
-          document.addEventListener('fullscreenchange', syncFsIcon);
-          document.addEventListener('webkitfullscreenchange', syncFsIcon);
-        }
+        // Open/close 🎛️ 3D TUNER from ☰ MENU
+        document.getElementById('btnMenuCabTuner')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!document.body.classList.contains('view-3d-cabinet')) return;
+          document.body.classList.toggle('tuner-open');
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
+        });
 
-        // Sync compact Machine Info Plaque under the Backglass in 2D mode
-        const syncMachinePlaque = () => {
-          const titleEl = document.getElementById('tableTitle');
-          const subEl = document.getElementById('tableSubtitle');
-          const nameOut = document.getElementById('machinePlaqueName');
-          const subOut = document.getElementById('machinePlaqueSub');
-          if (nameOut && titleEl) nameOut.textContent = (titleEl.textContent || 'BINGO PINBALL').trim();
-          if (subOut) {
-            const subTxt = subEl ? (subEl.textContent || '').trim() : '';
-            subOut.textContent = subTxt || 'VINTAGE ARCADE CABINET';
+        // Cross-browser Fullscreen toggle
+        document.getElementById('btnCabFullscreen')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const doc = document;
+          const el = doc.documentElement;
+          const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
+          if (!fsEl) {
+            if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          } else {
+            if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+            else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
           }
-        };
-        syncMachinePlaque();
-        const tTitle = document.getElementById('tableTitle');
-        if (tTitle) {
-          new MutationObserver(syncMachinePlaque).observe(tTitle, { childList: true, characterData: true, subtree: true });
+        });
+
+        // Wire 3D wooden-side red flipper buttons to real flipper buttons
+        for (const [sideId, targetId] of [['cabSideFlipLeft', 'btnFlipLeft'], ['cabSideFlipRight', 'btnFlipRight']]) {
+          const sBtn = document.getElementById(sideId);
+          if (!sBtn) continue;
+          const relay = (type) => {
+            const t = document.getElementById(targetId);
+            if (t) t.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+          };
+          sBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); relay('pointerdown'); });
+          sBtn.addEventListener('pointerup', () => relay('pointerup'));
+          sBtn.addEventListener('pointercancel', () => relay('pointercancel'));
+          sBtn.addEventListener('pointerleave', () => relay('pointerup'));
         }
-        setTimeout(syncMachinePlaque, 450);
+
+        // Watch body class changes cleanly (with re-entrancy & signature guard — zero freeze!)
+        const bodyObs = new MutationObserver(() => {
+          syncCabinetLayout();
+          syncLockdownBarWidth();
+        });
+        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+        // Periodically keep Pinball vs Bingo mode & Machine Plaque synced on table switches
+        syncTableModeAndPlaque();
+        setInterval(syncTableModeAndPlaque, 600);
       }
 
       if (document.readyState === 'loading') {

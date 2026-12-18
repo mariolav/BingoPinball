@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.51 1-in Wood Rails, Edge-to-Edge Metal Bar, Smaller Apron & Always-Visible 3D Switch === */
+/* === v3.9.53 Authentic Lockdown Bar (Start/Credit Left, ABCD Off-Center Left, Plunger Right) === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1378,90 +1378,134 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
 
-/* Always keep top-left 3D & Fullscreen controls visible above the canvas in 2D / Tilt */
-#cab3dTopControls {
-  position: absolute !important;
-  top: 8px !important;
-  left: 8px !important;
-  z-index: 45 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
+/* Squeezed Top Marquee + Clean Left-Corner Compact 4-Digit Credit Counter */
+.marquee-header {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  min-height: 30px !important;
+}
+.marquee-header #tableTitle,
+.marquee-header h1,
+.marquee-header h2 {
+  display: none !important;
+}
+#creditCounterBox,
+.credit-counter-box,
+div:has(> .credit-wheel) {
+  transform: scale(0.76);
+  transform-origin: left center;
 }
 
-/* Bright incandescent flicker on 1ST / 2ND / 3RD EXTRA BALL lamps when feeding credits */
-#bingoExtraStrip .bet-flash,
-#lampExtra1.bet-flash,
-#lampExtra2.bet-flash,
-#lampExtra3.bet-flash {
-  background: linear-gradient(180deg, #fff6b8 0%, #fbbf24 55%, #d97706 100%) !important;
-  color: #1c1005 !important;
-  border-color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+/* Compact Machine Info Plaque seated cleanly inside the bottom of #backglassPanel in 2D */
+#machineInfoPlaque {
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(16, 12, 22, 0.88) 0%, rgba(8, 6, 12, 0.94) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Oswald', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+  flex-shrink: 0;
+}
+body.view-3d-cabinet #machineInfoPlaque,
+body.edit-workbench-open #machineInfoPlaque {
+  display: none !important;
 }
 
-/* Ghosted menu button state (used for 🔧 TEST in 3D & 🎛️ 3D TUNER in 2D) */
-.cab-ghosted-btn,
-#cabMenuDropdown button.cab-ghosted-btn {
-  opacity: 0.34 !important;
-  filter: grayscale(0.85) !important;
-  pointer-events: none !important;
-  cursor: not-allowed !important;
+/* Clean Minimal Pinball ("Non-Bingo") Backglass: hide cluttered secondary light ladders */
+body.mode-pinball #pinballLanesBox,
+body.mode-pinball #pinballDropsBox,
+body.mode-pinball #pinballBonusLadder,
+body.mode-pinball .pinball-bonus-ladder,
+body.mode-pinball .pinball-secondary-lights {
+  display: none !important;
 }
 
-/* === 2D Mode: Exact 468/780 Ratio (Thin 1-in Wood Rails Only) + Smaller Apron + Edge-to-Edge Metal Bar === */
+/* Wider Backglass in Edit (2D) Mode so ☰ MENU is never clipped */
+@media (min-width: 1024px) {
+  body.edit-workbench-open main,
+  body.edit-workbench-open .cabinet-grid-host {
+    grid-template-columns: minmax(290px, 27%) minmax(272px, 292px) 1fr !important;
+  }
+}
+
+/* === 2D Playfield: Zero Bottom Bleed & Exact 468/780 Native Ratio (Slim 1-in Wood Side Rails) === */
 body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) {
-  --pf2d-h: calc(100dvh - 58px);
-  --pf2d-w: min(100%, calc(var(--pf2d-h) * 0.60));
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  padding-top: 2px !important;
-  padding-bottom: 2px !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 4px 6px 4px 6px !important;
+  gap: 0 !important;
 }
 body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
-  width: var(--pf2d-w) !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: calc(100% - 54px) !important;
+  max-height: calc(100% - 54px) !important;
+  width: auto !important;
   max-width: 100% !important;
-  height: var(--pf2d-h) !important;
-  flex: 0 0 auto !important;
+  aspect-ratio: 468 / 780 !important;
   margin: 0 auto !important;
-  border-radius: 12px 12px 0 0 !important;
-  overflow: hidden !important;
+  border-radius: 10px 10px 2px 2px !important;
 }
-body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
-body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  width: var(--pf2d-w) !important;
-  max-width: 100% !important;
-  margin: -16px auto 0 auto !important;
-  position: relative !important;
-  z-index: 30 !important;
+
+/* Always-accessible Top-Left 3D & Fullscreen Controls */
+#cab3dTopControls {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+body.edit-workbench-open #cab3dTopControls {
+  display: none !important;
 }
 
 /* === Roomy Edge-to-Edge Brushed-Metal Front Lockdown Bar in BOTH 2D & 3D Modes === */
 section:has(#playfieldWrapper) > div:has(#btnPlunger),
 section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  position: relative !important;
+  z-index: 40 !important;
+  margin-top: -2px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
   border-radius: 5px 5px 10px 10px !important;
-  padding: 7px 12px !important;
-  min-height: 54px !important;
+  padding: 4px 10px !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
   gap: 8px !important;
   background:
-    linear-gradient(180deg, #f5f8fb 0%, #d4dce4 12%, #a2aeb9 46%, #c6d0d9 78%, #6d7883 100%) !important;
+    linear-gradient(180deg, #f5f8fb 0%, #d4dce4 14%, #a2aeb9 48%, #c6d0d9 80%, #6d7883 100%) !important;
   border: 2px solid #3c4650 !important;
   border-top: 2px solid #f8fafc !important;
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.85),
     inset 0 -3px 4px rgba(0, 0, 0, 0.48),
-    0 -3px 10px rgba(0, 0, 0, 0.55),
-    0 5px 14px rgba(0, 0, 0, 0.65) !important;
+    0 -2px 8px rgba(0, 0, 0, 0.48),
+    0 4px 12px rgba(0, 0, 0, 0.6) !important;
 }
 
 /* Machined Brushed-Metal Embedded Buttons (Nudge ←L ↑UP R→, 1st/2nd/3rd ▲▼, A B C D) */
-section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch),
-section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch) {
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch):not(#btnLockdownStart),
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch):not(#btnLockdownStart) {
   border-radius: 4px !important;
   background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 46%, #94a3b8 88%, #64748b 100%) !important;
   color: #111827 !important;
@@ -1474,164 +1518,109 @@ section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not
     0 2px 0 #1e293b,
     0 3px 4px rgba(0, 0, 0, 0.48) !important;
 }
-section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch):active,
-section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch):active {
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch):not(#btnLockdownStart):active,
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch):not(#btnLockdownStart):active {
   transform: translateY(1px) !important;
   box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.55) !important;
 }
 
-/* Recessed Metal Socket Housing around 1st/2nd/3rd Line & A B C D Buttons */
+/* Classic Glowing Round Arcade START / CREDIT Button on the FAR LEFT of the Lockdown Bar */
+#btnLockdownStart {
+  flex: 0 0 auto !important;
+  order: -2 !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-size: 8.5px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+  color: #f0fdf4 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88) !important;
+  background: radial-gradient(circle at 32% 28%, #86efac 0%, #16a34a 52%, #14532d 100%) !important;
+  border: 2.5px solid #e2e8f0 !important;
+  box-shadow:
+    0 0 0 1.5px #334155,
+    inset 0 2px 3px rgba(255, 255, 255, 0.58),
+    0 0 8px rgba(34, 197, 94, 0.55),
+    0 2px 5px rgba(0, 0, 0, 0.78) !important;
+  cursor: pointer !important;
+}
+#btnLockdownStart:active {
+  transform: scale(0.92) !important;
+}
+
+/* Recessed Metal Socket Housing for 1st/2nd/3rd Line & A B C D — Slightly Off-Center Left (Bingo Only) */
 #magicLinesControls,
 #magicSquaresControls {
+  margin-left: 8px !important;
+  margin-right: auto !important;
   background: linear-gradient(180deg, #475569 0%, #1e293b 100%) !important;
   border: 1.5px solid #cbd5e1 !important;
   border-radius: 6px !important;
   padding: 2px 5px !important;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.5) !important;
 }
+body.mode-pinball #magicLinesControls,
+body.mode-pinball #magicSquaresControls {
+  display: none !important;
+}
 
-/* Dark Stationary Round Plunger Knob seated inside a Chrome Plunger Cover (BOTH 2D & 3D!) */
+/* Dark Stationary Round Plunger Knob seated inside a Chrome Plunger Cover on the FAR RIGHT */
 #btnPlunger,
 #btnLaunch {
   flex: 0 0 auto !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  max-width: 38px !important;
+  margin-left: auto !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
   padding: 0 !important;
   border-radius: 9999px !important;
   font-size: 0 !important;
   color: transparent !important;
-  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
-  border: 4px solid #dce4ec !important;
+  text-shadow: none !important;
+  overflow: hidden !important;
+  background: radial-gradient(circle at 35% 30%, #4b5563 0%, #1f2937 46%, #030712 100%) !important;
+  border: 3px solid #e2e8f0 !important;
   box-shadow:
     0 0 0 2px #334155,
     inset 0 2px 4px rgba(255, 255, 255, 0.28),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.88),
-    0 3px 8px rgba(0, 0, 0, 0.82) !important;
-  position: relative !important;
+    inset 0 -3px 5px rgba(0, 0, 0, 0.9),
+    0 3px 6px rgba(0, 0, 0, 0.75) !important;
   cursor: pointer !important;
-}
-#btnPlunger::after,
-#btnLaunch::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 #btnPlunger:active,
 #btnLaunch:active {
   transform: scale(0.92) !important;
-  border-color: #fbbf24 !important;
   box-shadow:
-    0 0 0 2px #78350f,
-    inset 0 3px 6px rgba(0, 0, 0, 0.9),
-    0 0 12px rgba(251, 191, 36, 0.72) !important;
+    0 0 0 2px #f59e0b,
+    inset 0 3px 6px rgba(0, 0, 0, 0.95) !important;
 }
 
-/* Compact, lower-profile Backglass in BOTH 2D (leaves space below for Machine Info Plaque) & 3D */
-#backglassPanel {
-  height: auto !important;
-  align-self: flex-start !important;
-}
-#backglassPanel .marquee-header {
-  padding: 2px 6px !important;
-  margin-bottom: 2px !important;
-  min-height: 26px !important;
-}
-/* Squeeze top marquee: hide machine name & subtitle inside header (moved to plaque under Glass!) */
-#backglassPanel #tableTitle,
-#backglassPanel #tableSubtitle,
-#backglassPanel .marquee-header h1,
-#backglassPanel .marquee-header h2,
-#backglassPanel .marquee-header p {
-  display: none !important;
-}
-
-/* Compact Machine Info Plaque sitting directly under the Backglass in 2D mode */
-#machineInfoPlaque {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  margin-top: 6px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(28, 20, 38, 0.92) 0%, rgba(14, 10, 22, 0.96) 100%);
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.16), 0 4px 12px rgba(0, 0, 0, 0.55);
-  color: #fde68a;
-}
-body.view-3d-cabinet #machineInfoPlaque,
-body.edit-workbench-open #machineInfoPlaque {
-  display: none !important;
-}
-
-/* Move credit counter to the left corner & scale cleanly (keeps digits centered inside reels!) */
-#backglassPanel div:has(> .credit-wheel) {
-  transform: scale(0.68) !important;
-  transform-origin: left center !important;
-  margin-top: -4px !important;
-  margin-bottom: -4px !important;
-}
-#backglassPanel div:has(> div > .credit-wheel) {
-  justify-content: flex-start !important;
-  align-items: center !important;
-}
-
-/* Minimal Non-Bingo (Pinball) Glass: keep Score Reels + Ball/High + Credits, hide extra light clutter */
-body.mode-pinball #pinballGlassPanel > div:nth-child(n+2) {
-  display: none !important;
-}
-body.mode-pinball #pinballGlassPanel {
-  gap: 2px !important;
-  padding-bottom: 2px !important;
-}
-body.mode-pinball #backglassPanel .mt-1\.5:has(#gamesDisplay),
-body.mode-pinball #backglassPanel div:has(> #gamesDisplay) {
-  display: none !important;
-}
-
-/* Playfield 3D container */
-section:has(#playfieldWrapper),
-div:has(> #playfieldWrapper) {
-  perspective: 1150px;
-  perspective-origin: 50% 42%;
-}
-
-#playfieldWrapper {
-  position: relative;
-  transform-origin: 50% 56%;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
-  will-change: transform;
-}
-
-/* Mode 1: Gentle Lower-Degree 3D Tilt (11 degrees — comfortable side-by-side play) */
+/* === Mode 1: Gentle 11° 3D Tilt (2-Column Side-by-Side) === */
 body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
-  transform: rotateX(11deg) scale(0.965);
-  border-radius: 14px;
-  box-shadow:
-    0 8px 0 #3f210f,
-    0 12px 0 #241107,
-    0 22px 32px rgba(0, 0, 0, 0.72);
+  transform: perspective(1200px) rotateX(11deg) scale(0.96);
+  transform-origin: 50% 56%;
+  box-shadow: 0 10px 0 #3f210f, 0 14px 0 #241107, 0 24px 36px rgba(0, 0, 0, 0.76);
 }
 
-/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
-body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-pf-h: 46.5dvh;
-  --cab-pf-w: 28.0dvh;
-  --cab-top-w: 43.0dvh;
-  --cab-glass-h: 51dvh;
-  --cab-persp: 128dvh;
+/* === Mode 2: Full-Screen 3D Arcade Cabinet (Baked-In v3.9.42 Tuned Defaults) === */
+:root {
   --cab-tilt: 48deg;
-  --cab-sx: 1.48;
   --cab-ty: 0px;
-  --cab-bot-w: min(760px, 96vw);
-  background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
+  --cab-pf-w: 26.2dvh;
+  --cab-sx: 1.68;
+  --cab-pf-h: 46.5dvh;
+  --cab-persp: 128dvh;
+  --cab-top-w: 43dvh;
+  --cab-glass-h: 51dvh;
+}
+
+body.view-3d-cabinet:not(.edit-workbench-open) {
+  background: radial-gradient(circle at 50% 34%, #1e162a 0%, #0d0914 68%, #050308 100%) !important;
   overflow: hidden !important;
 }
 
@@ -1642,93 +1631,48 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #backglassPanel) {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  gap: 0 !important;
-  padding: 2px 6px 86px 6px !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
-  max-width: 100vw !important;
-  width: 100vw !important;
+  padding: 2px 0 0 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   overflow: hidden !important;
 }
 
-/* Compact Upright Backglass Headbox standing behind top arch (live-tunable via SHOW MORE GLASS slider!) */
+/* Backglass Headbox centered straight above the 3D Playfield */
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
-  flex: 0 0 auto !important;
-  align-self: center !important;
   width: var(--cab-top-w) !important;
-  max-width: var(--cab-top-w) !important;
-  height: auto !important;
+  max-width: 94vw !important;
+  height: var(--cab-glass-h) !important;
   max-height: var(--cab-glass-h) !important;
-  min-height: 0 !important;
-  padding: 3px 6px !important;
-  gap: 2px !important;
+  flex: 0 0 auto !important;
   overflow: hidden !important;
-  border-radius: 10px 10px 2px 2px !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(255, 210, 95, 0.16) !important;
-  z-index: 25 !important;
-}
-body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #backglassPanel {
-  max-height: var(--cab-glass-h) !important;
-}
-
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .marquee-header {
-  padding: 2px 6px !important;
-  margin-bottom: 1px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #tableTitle {
-  font-size: 0.94rem !important;
-  line-height: 1.04 !important;
-}
-
-/* Wider 5x5 Bingo Grid in 3D Cabinet mode */
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-card-sizer {
-  max-width: clamp(172px, 27dvh, 232px) !important;
-  width: 100% !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-cell {
-  font-size: 0.84rem !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion {
-  min-height: 22px !important;
-  padding: 1px 2px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-mult {
-  font-size: 8px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-p5 {
-  font-size: 9px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-p4,
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-p3 {
-  font-size: 7px !important;
-  line-height: 1.0 !important;
+  margin: 0 auto !important;
+  padding: 4px 6px !important;
+  border-radius: 8px 8px 2px 2px !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.85) !important;
+  z-index: 20 !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #bingoShowtimePanel {
   display: none !important;
 }
-body.view-3d-cabinet:not(.edit-workbench-open) #statusBar,
-body.view-3d-cabinet:not(.edit-workbench-open) #statusText,
-body.view-3d-cabinet:not(.edit-workbench-open) #statusDisplay,
-body.view-3d-cabinet:not(.edit-workbench-open) #statusLine {
-  height: 15px !important;
-  min-height: 15px !important;
-  max-height: 15px !important;
-  line-height: 14px !important;
-  font-size: 9px !important;
+body.view-3d-cabinet:not(.edit-workbench-open) .bingo-card-sizer {
+  max-width: clamp(172px, 24dvh, 232px) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) .bingo-cell {
+  font-size: 0.82rem !important;
 }
 
-/* Playfield Cabinet Stage directly under the Backglass Headbox */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper),
-body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
+/* 3D Cabinet Playfield Section (no perspective on parent so fixed Lockdown Bar & Coin Door never trap!) */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) {
+  position: relative !important;
   flex: 1 1 auto !important;
   width: 100% !important;
-  max-width: 100% !important;
-  min-height: 0 !important;
-  padding: 0 !important;
-  margin-top: -1px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -1736,353 +1680,205 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
   overflow: visible !important;
-  perspective: none !important;
-  z-index: 20 !important;
 }
 
-/* 3D Sloped Playfield Deck with Live-Tunable Dimensions, Tilt, Slide & Stretch (perspective on self so fixed bezel never traps!) */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
-  flex: 0 0 auto !important;
+  position: relative !important;
   width: var(--cab-pf-w) !important;
-  max-width: 96vw !important;
   height: var(--cab-pf-h) !important;
-  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 auto !important;
   transform-origin: 50% 0% !important;
-  transform-style: preserve-3d !important;
   transform: perspective(var(--cab-persp)) translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
-  border-radius: 3px 3px 16px 16px !important;
-  border-left: 3px solid #3c1f0e !important;
-  border-right: 3px solid #3c1f0e !important;
-  border-top: 2px solid #261207 !important;
+  border-radius: 6px 6px 14px 14px !important;
   box-shadow:
-    0 12px 0 #4f2b14,
+    0 12px 0 #4a2712,
     0 18px 0 #261207,
-    0 34px 52px rgba(0, 0, 0, 0.92) !important;
+    0 34px 54px rgba(0, 0, 0, 0.92) !important;
   overflow: visible !important;
 }
 
-/* Hide the red overlay flipper bar on top of the apron in 3D Cabinet mode */
+/* Hide floating red flipper bar over the apron in 3D Cabinet (side red cabinet buttons replace it!) */
 body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
   display: none !important;
 }
 
-/* Hide the empty #bottomActionRow inside Backglass once buttons dock to Metal Bezel & Coin Door */
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow {
-  display: none !important;
+/* 3D Wooden-Side Red Flipper Buttons (visible ONLY in 3D Cabinet on flipper tables) */
+.cab-side-flipper {
+  display: none;
+}
+body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) .cab-side-flipper {
+  display: block;
+  position: absolute;
+  bottom: 18%;
+  width: 12px;
+  height: 46px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #7f1d1d 0%, #ef4444 50%, #fca5a5 100%);
+  border: 1.5px solid #450a0a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.85), inset 0 0 4px rgba(255, 255, 255, 0.45);
+  z-index: 60;
+  cursor: pointer;
+}
+body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #cabSideFlipLeft {
+  left: -13px;
+}
+body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #cabSideFlipRight {
+  right: -13px;
+  background: linear-gradient(90deg, #fca5a5 0%, #ef4444 50%, #7f1d1d 100%);
 }
 
-/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Edge-to-Edge Position) === */
+/* Fixed Edge-to-Edge Brushed-Metal Lockdown Bar in 3D Cabinet (right above Coin Door) */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
-  bottom: 38px !important;
   left: 50% !important;
+  bottom: 42px !important;
   transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 98vw !important;
-  min-height: 54px !important;
+  width: min(94vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.48)) !important;
+  min-width: 460px !important;
+  z-index: 65 !important;
   margin: 0 !important;
-  padding: 7px 16px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  border-radius: 8px 8px 0 0 !important;
-  border-bottom: 2px solid #23292f !important;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
-    0 -5px 18px rgba(0, 0, 0, 0.78) !important;
-  z-index: 60 !important;
 }
 
-/* === Vintage Front Coin-Door Strip (Directly Beneath Metal Bezel) w/ Bet Button, Collect & Round Coin Button === */
+/* Vintage Front Coin Door Strip directly below the Lockdown Bar in 3D Cabinet */
 #cabApronCoinPad {
   display: none;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
-  display: flex !important;
+  position: fixed;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: min(92vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.40));
+  min-width: 420px;
+  height: 36px;
+  z-index: 64;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  position: fixed;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: var(--cab-bot-w);
-  max-width: 98vw;
-  min-height: 36px;
-  padding: 3px 14px;
-  border-radius: 0 0 10px 10px;
-  /* Hammered Dark-Steel Vintage Coin Door Panel */
-  background:
-    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
-    linear-gradient(180deg, #2b2f35 0%, #1a1d21 55%, #111316 100%);
-  border: 2px solid #434d56;
-  border-top: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 10px 24px rgba(0, 0, 0, 0.9);
-  z-index: 58;
+  gap: 8px;
+  padding: 2px 12px;
+  border-radius: 4px 4px 10px 10px;
+  background: linear-gradient(180deg, #1c1917 0%, #0c0a09 65%, #292524 100%);
+  border: 1.5px solid #44403c;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 6px 18px rgba(0, 0, 0, 0.9);
 }
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
-  padding: 4px 12px !important;
-  font-size: 10px !important;
-  line-height: 1.1 !important;
-  border-radius: 5px !important;
-  border: 1.5px solid #596570 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.65) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnStartGame {
-  min-width: 148px !important;
-  font-weight: 900 !important;
-  border-color: #fca5a5 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 0 10px rgba(239, 68, 68, 0.4),
-    0 2px 5px rgba(0, 0, 0, 0.75) !important;
-}
-
-/* Round Vintage Red Plastic Feed Coin Button (+10 CREDITS) right next to a recessed Chrome Coin Slot! */
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin {
-  flex: 0 0 auto !important;
-  position: relative !important;
-  width: 30px !important;
-  height: 30px !important;
-  min-width: 30px !important;
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
   padding: 0 !important;
-  margin-left: 24px !important;
+  background: transparent !important;
+  position: static !important;
+  width: auto !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow button {
+  padding: 3px 10px !important;
+  font-size: 10px !important;
+  height: 26px !important;
+}
+/* Vintage Chrome Coin Slot + Round Glossy Red Plastic +10 CREDITS Button */
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
   border-radius: 9999px !important;
   font-size: 7.5px !important;
-  font-weight: 900 !important;
   line-height: 1 !important;
-  letter-spacing: -0.02em !important;
-  color: #fff8e6 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
-  background: radial-gradient(circle at 32% 28%, #ff7b6b 0%, #e02216 55%, #870c06 100%) !important;
-  border: 2.5px solid #cfd8e0 !important;
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.85),
-    0 0 8px rgba(255, 72, 54, 0.45) !important;
+  color: #fff7ed !important;
+  background: radial-gradient(circle at 35% 30%, #fb7185 0%, #dc2626 55%, #7f1d1d 100%) !important;
+  border: 2px solid #e2e8f0 !important;
+  box-shadow: 0 0 0 1.5px #1c1917, 0 2px 5px rgba(0, 0, 0, 0.8) !important;
 }
-/* Chrome vertical Coin Slot sitting immediately to the left of the Round Red Plastic Coin Button */
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin::before {
-  content: "";
-  position: absolute;
-  left: -20px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 13px;
-  height: 24px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #9aa6b2 0%, #e8eef3 30%, #111316 42%, #111316 58%, #e8eef3 70%, #7d8894 100%);
-  border: 1.5px solid #4b5563;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.7);
-  pointer-events: none;
-}
-
-/* === 3D Wooden-Side Cabinet Flipper Buttons (Shown ONLY on Flipper Tables in 3D Cabinet Mode!) === */
-.cab-side-flip-btn {
+.cab-coin-slot {
   display: none;
 }
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) .cab-side-flip-btn {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  position: absolute;
-  bottom: 13%;
-  width: 18px;
-  height: 50px;
-  padding: 0;
-  cursor: pointer;
-  z-index: 45;
-  touch-action: none;
-  user-select: none;
-  border: 2px solid #f7d996;
-  background: linear-gradient(180deg, #ff5f4d 0%, #d41c14 55%, #7c0b07 100%);
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.55),
-    0 5px 10px rgba(0, 0, 0, 0.78);
-  transition: transform 0.06s ease, filter 0.06s ease;
+body.view-3d-cabinet:not(.edit-workbench-open) .cab-coin-slot {
+  display: inline-block;
+  width: 10px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
+  border: 1px solid #1e293b;
+  position: relative;
+  flex-shrink: 0;
 }
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) .cab-side-flip-btn::before {
+body.view-3d-cabinet:not(.edit-workbench-open) .cab-coin-slot::after {
   content: "";
   position: absolute;
-  top: -7px;
-  bottom: -7px;
-  width: 9px;
-  background: linear-gradient(180deg, #703e1d 0%, #44210c 60%, #241005 100%);
-  border: 1.5px solid #241005;
-  z-index: -1;
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) .cab-side-flip-btn::after {
-  content: "";
-  width: 4px;
-  height: 24px;
-  border-radius: 99px;
-  background: rgba(255, 240, 210, 0.75);
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipLeft {
-  left: -17px;
-  border-radius: 10px 2px 2px 10px;
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipLeft::before {
-  right: -3px;
-  border-radius: 4px 0 0 4px;
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight {
-  right: -17px;
-  border-radius: 2px 10px 10px 2px;
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight::before {
-  left: -3px;
-  border-radius: 0 4px 4px 0;
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipLeft.pressed {
-  transform: translateX(5px);
-  filter: brightness(1.25);
-}
-body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight.pressed {
-  transform: translateX(-5px);
-  filter: brightness(1.25);
+  top: 4px;
+  left: 3px;
+  width: 2px;
+  height: 12px;
+  background: #020617;
 }
 
-/* === Live 3D Cabinet Tuner Floating Panel (Opened from ☰ MENU in 3D Cabinet Mode) === */
-#cab3dTuner {
-  display: none !important;
-}
+/* Flat Top-Left Portaled 3D Bar when in 3D Cabinet */
 body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
   position: fixed !important;
   top: 8px !important;
   left: 10px !important;
   z-index: 95 !important;
-  transform: none !important;
+}
+
+/* Floating Live 3D Cabinet Tuner Panel (Hidden unless toggled from ☰ MENU in 3D Cabinet!) */
+#cab3dTuner {
+  display: none;
 }
 body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
-  display: flex !important;
-}
-#cab3dTuner {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   position: fixed;
   top: 10px;
   right: 10px;
-  width: 242px;
-  max-height: calc(100dvh - 108px);
-  overflow-y: auto;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border-radius: 12px;
+  width: 236px;
+  z-index: 120;
+  padding: 8px 10px;
+  border-radius: 10px;
   background: rgba(12, 9, 18, 0.94);
   border: 1.5px solid rgba(251, 191, 36, 0.72);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(8px);
-  z-index: 90;
-  color: #fef3c7;
+  color: #f8fafc;
+  font-family: 'Oswald', sans-serif;
 }
-#cab3dTuner .tuner-row {
+#cab3dTuner .tune-row {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-#cab3dTuner .tuner-head {
+#cab3dTuner .tune-head {
   display: flex;
   justify-content: space-between;
-  font-family: 'Oswald', sans-serif;
   font-size: 10px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  color: #fde68a;
 }
-#cab3dTuner .tuner-ctrl {
+#cab3dTuner .tune-ctrl {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 #cab3dTuner input[type="range"] {
-  flex: 1 1 auto;
-  accent-color: #fbbf24;
+  flex: 1;
+  accent-color: #f59e0b;
   height: 14px;
-  cursor: pointer;
 }
-#cab3dTuner .tuner-step {
-  width: 20px;
+#cab3dTuner .tune-step {
+  width: 18px;
   height: 18px;
   border-radius: 4px;
   background: #292524;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  color: #fde68a;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
+  border: 1px solid #57534e;
+  color: #fef3c7;
+  font-size: 9px;
   cursor: pointer;
-}
-#cab3dTuner .tuner-step:hover {
-  background: #44403c;
-}
-
-/* Subtle tempered-glass reflection sheen while in 3D view (pure CSS, zero CPU) */
-body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper::after,
-body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 15;
-  background: linear-gradient(
-    122deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(255, 255, 255, 0.025) 22%,
-    rgba(255, 255, 255, 0) 40%,
-    rgba(255, 255, 255, 0.035) 62%,
-    rgba(255, 255, 255, 0) 76%
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 245, 215, 0.26);
-}
-
-body.view-3d-cabinet:not(.edit-workbench-open) #btnTableHistory {
-  display: none !important;
-}
-
-/* Wider Backglass in Edit (2D) Mode so the full glass & ☰ MENU stay spacious & unclipped! */
-@media (min-width: 1024px) {
-  body.edit-workbench-open main,
-  body.edit-workbench-open .cabinet-grid-host,
-  body.edit-workbench-open div:has(> #backglassPanel) {
-    max-width: 100vw !important;
-    width: 100vw !important;
-    grid-template-columns: minmax(290px, 27%) minmax(280px, 304px) 1fr !important;
-  }
-  body.edit-workbench-open #backglassPanel {
-    width: 100% !important;
-    max-width: none !important;
-    overflow-y: auto !important;
-    overflow-x: visible !important;
-  }
-  body.edit-workbench-open #tableEditorBar {
-    grid-column: 2 / 3 !important;
-    display: flex !important;
-    visibility: visible !important;
-  }
-}
-
-/* Always stay 100% flat 2D & hide gameplay/3D controls while inside 🛠️ EDIT Mode */
-body.edit-workbench-open #playfieldWrapper {
-  transform: none !important;
-  box-shadow: none !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  border: none !important;
-}
-body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnPlunger),
-body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnLaunch),
-body.edit-workbench-open #cab3dTopControls,
-body.edit-workbench-open #btnToggle3DView,
-body.edit-workbench-open #btnFullscreenCab,
-body.edit-workbench-open #btnCab3dTuner,
-body.edit-workbench-open #cab3dTuner,
-body.edit-workbench-open #cabApronCoinPad,
-body.edit-workbench-open .cab-side-flip-btn {
-  display: none !important;
 }
