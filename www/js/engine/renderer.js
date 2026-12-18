@@ -906,11 +906,16 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
 
     // Deflection Posts (skip upper-left stopper since it is drawn dynamically with tension screw)
     for (const p of physics.posts) {
-      // v3.9.36 3D item drop shadow under Post/Pin
+      // v3.9.39 3D half-inch Post/Pin shadow & cylindrical vertical base
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      const pr3d = p.r || 6;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
       ctx.beginPath();
-      ctx.arc(p.x + 2.4, p.y + 3.6, (p.r || 6) + 0.8, 0, Math.PI * 2);
+      ctx.ellipse(p.x + 3.4, p.y + 5.8, pr3d * 1.08, pr3d * 0.88, 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(18, 12, 8, 0.58)';
+      ctx.beginPath();
+      ctx.arc(p.x + 1.0, p.y + 2.2, pr3d + 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       if (p.x < 50 && p.y < 200) continue;
@@ -1558,11 +1563,15 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     for (const pb of physics.popBumpers) {
-      // v3.9.36 3D item drop shadow under Pop Bumper
+      // v3.9.39 3D raised Pop Bumper shadow (elongated overhead cast + skirt AO)
       ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(pb.x + 5.5, pb.y + 8.5, pb.r + 2.8, pb.r + 1.4, 0.25, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
-      ctx.arc(pb.x + 3.5, pb.y + 5.5, pb.r + 1.5, 0, Math.PI * 2);
+      ctx.arc(pb.x + 2.2, pb.y + 3.6, pb.r + 1.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       const r = pb.r + pb.flash * 3.0;
