@@ -854,6 +854,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     // END v3.9.48 Extra Ball
 
 
+
     let step = 0;
     const targetOddsIdx = Math.max(0, Math.min(7, state.oddsIndex || 0));
 

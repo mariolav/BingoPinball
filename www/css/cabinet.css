@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.48 2D/3D Metal Bezel, 1-in Wood Rails, Slim Marquee & Credit-Fed Extra Ball Flicker === */
+/* === v3.9.49 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed Tuner/Coin Rules === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1754,46 +1754,6 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow 
   display: none !important;
 }
 
-/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position & Dark Plunger) === */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  position: fixed !important;
-  bottom: 38px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 98vw !important;
-  min-height: 46px !important;
-  margin: 0 !important;
-  padding: 5px 14px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  border-radius: 10px 10px 0 0 !important;
-  border-bottom: 2px solid #23292f !important;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
-    0 -4px 16px rgba(0, 0, 0, 0.75) !important;
-  z-index: 60 !important;
-}
-
-/* Dark Stationary Round Plunger Knob on the right side of the Metal Bezel (hold longer = stronger shot) */
-body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger,
-body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
-  flex: 0 0 auto !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  max-width: 38px !important;
-  padding: 0 !important;
-  border-radius: 9999px !important;
-  font-size: 0 !important;
-  color: transparent !important;
-  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
-  border: 3px solid #cfd8e0 !important;
-  box-shadow:
 /* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
@@ -2064,6 +2024,23 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper::after {
 
 body.view-3d-cabinet:not(.edit-workbench-open) #btnTableHistory {
   display: none !important;
+}
+
+/* Wider Backglass in Edit (2D) Mode so the full glass & ☰ MENU stay spacious & unclipped! */
+@media (min-width: 1024px) {
+  body.edit-workbench-open main,
+  body.edit-workbench-open .cabinet-grid-host,
+  body.edit-workbench-open div:has(> #backglassPanel) {
+    max-width: 100vw !important;
+    width: 100vw !important;
+    grid-template-columns: minmax(290px, 27%) minmax(280px, 304px) 1fr !important;
+  }
+  body.edit-workbench-open #backglassPanel {
+    width: 100% !important;
+    max-width: none !important;
+    overflow-y: auto !important;
+    overflow-x: visible !important;
+  }
 }
 
 /* Always stay 100% flat 2D & hide 3D buttons while inside 🛠️ EDIT Mode */

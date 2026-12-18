@@ -1,28 +1,22 @@
 #!/usr/bin/env python3
 """
-v3.9.48 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.49 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. 2D Cabinet Polish:
-       - Removes any TUNE decal from playfield (🎛️ 3D TUNER stays in ☰ MENU).
-       - Fixes Fullscreen button (⛶) across Chrome, Firefox & Safari/iPad.
-       - Widens 2D playfield to native aspect ratio (~1-in scaled wood rails).
-       - Snugs the brushed-metal apron bezel up to the table with embedded
-         machined metal 1-2-3 (▲▼) / A-B-C-D buttons and a dark round plunger
-         knob seated inside a chrome plunger cover.
-  2. Slimmer Backglass Marquee + Machine Info Plaque Under Glass:
-       - Hides the tall machine name in the top marquee bar and displays the
-         machine name & era in a compact plaque underneath the glass in 2D.
-  3. Credit-Fed Ascending Extra Balls + Lamp Flicker:
-       - Hooks directly into BET / ADVANCE in backglass.js so 1ST/2ND/3RD
-         EXTRA BALL flickers with the other options and awards in ascending
-         order on any credit fed (with rising odds as more credits are fed).
-  4. Bumps version badge and cache-busters in www/index.html to v3.9.48.
+  1. Fixes the unclosed CSS box-shadow block in cabinet.css so #cab3dTuner and
+     #cabApronCoinPad never leak onto 2D or Edit screens.
+  2. Widens the Backglass column in Edit (2D) Mode (minmax(290px, 27%)) across
+     the full screen width so the glass is roomy and ☰ MENU is never clipped.
+  3. Strips any stray TUNE button from #playfieldWrapper (keeping 🎛️ 3D TUNER
+     strictly inside ☰ MENU, ghosted in 2D and active in 🖥️ 3D: CABINET).
+  4. Fixes the 3D -> 2D / Edit squeezed playfield on first switch by excluding
+     edit-workbench-open from is3dView and firing a post-transition resize.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.49.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.48: 2D metal bezel & 1-in wood, working Fullscreen, slim glass & credit-fed Extra Balls"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.49: Fix Tuner/CSS leak, wider Edit glass w/ Menu & instant 3D-to-2D resize"
 """
 
 import re
@@ -53,7 +47,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.48 2D/3D Metal Bezel, 1-in Wood Rails, Slim Marquee & Credit-Fed Extra Ball Flicker === */
+/* === v3.9.49 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed Tuner/Coin Rules === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -439,46 +433,6 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow 
   display: none !important;
 }
 
-/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position & Dark Plunger) === */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
-  position: fixed !important;
-  bottom: 38px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 98vw !important;
-  min-height: 46px !important;
-  margin: 0 !important;
-  padding: 5px 14px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  border-radius: 10px 10px 0 0 !important;
-  border-bottom: 2px solid #23292f !important;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
-    0 -4px 16px rgba(0, 0, 0, 0.75) !important;
-  z-index: 60 !important;
-}
-
-/* Dark Stationary Round Plunger Knob on the right side of the Metal Bezel (hold longer = stronger shot) */
-body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger,
-body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
-  flex: 0 0 auto !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  max-width: 38px !important;
-  padding: 0 !important;
-  border-radius: 9999px !important;
-  font-size: 0 !important;
-  color: transparent !important;
-  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
-  border: 3px solid #cfd8e0 !important;
-  box-shadow:
 /* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
@@ -751,6 +705,23 @@ body.view-3d-cabinet:not(.edit-workbench-open) #btnTableHistory {
   display: none !important;
 }
 
+/* Wider Backglass in Edit (2D) Mode so the full glass & ☰ MENU stay spacious & unclipped! */
+@media (min-width: 1024px) {
+  body.edit-workbench-open main,
+  body.edit-workbench-open .cabinet-grid-host,
+  body.edit-workbench-open div:has(> #backglassPanel) {
+    max-width: 100vw !important;
+    width: 100vw !important;
+    grid-template-columns: minmax(290px, 27%) minmax(280px, 304px) 1fr !important;
+  }
+  body.edit-workbench-open #backglassPanel {
+    width: 100% !important;
+    max-width: none !important;
+    overflow-y: auto !important;
+    overflow-x: visible !important;
+  }
+}
+
 /* Always stay 100% flat 2D & hide 3D buttons while inside 🛠️ EDIT Mode */
 body.edit-workbench-open #playfieldWrapper {
   transform: none !important;
@@ -773,12 +744,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.48 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.49 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.48 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.49 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.49 2D/3D Metal Bezel",
         "/* === v3.9.48 2D/3D Metal Bezel",
         "/* === v3.9.47 Minimal Backglass",
         "/* === v3.9.46 Minimal Backglass",
@@ -806,14 +778,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.48 2D/3D Metal Bezel, 1-in Wood Rails & Slim Marquee CSS in cabinet.css")
+    print("  [OK] Updated v3.9.49 2D/3D Metal Bezel, Wider Edit Glass & Fixed Tuner/Coin CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.48 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.49 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -865,7 +837,8 @@ VIEW_3D_SCRIPT_HTML = r'''
 
       function triggerCanvasResize() {
         requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 140);
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 380);
       }
 
       function applyTuneVars(shouldResize = false) {
@@ -1058,6 +1031,7 @@ VIEW_3D_SCRIPT_HTML = r'''
               restoreSlot(b);
             }
           }
+          triggerCanvasResize();
         } finally {
           isSyncing3D = false;
           if (bodyObs) {
@@ -1458,12 +1432,12 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.48, move 🎛️ 3D TUNER into ☰ MENU, add Machine Info Plaque & deduplicate 3D buttons."""
+    """Bump to v3.9.49, move 🎛️ 3D TUNER into ☰ MENU, strip stray playfield TUNE & add Machine Info Plaque."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.48", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.48", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.49", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.49", html)
 
-    # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
+    # 1. Strip any existing/duplicate 3D top control bar or standalone 3D/TUNE buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
     for btn_id in ("btnToggle3DView", "btnFullscreenCab", "btnCab3dTuner"):
         html = re.sub(
@@ -1471,6 +1445,19 @@ def patch_index_html() -> None:
             "\n",
             html,
         )
+    # Also strip any stray button whose label contains "TUNE" inside #playfieldWrapper
+    pf_start = html.find('id="playfieldWrapper"')
+    if pf_start != -1:
+        pf_end = html.find("</section>", pf_start)
+        if pf_end == -1:
+            pf_end = min(len(html), pf_start + 3000)
+        pf_chunk = re.sub(
+            r'\s*<button\b[^>]*>[\s\S]*?TUNE[\s\S]*?</button>\s*',
+            "\n",
+            html[pf_start:pf_end],
+            flags=re.IGNORECASE,
+        )
+        html = html[:pf_start] + pf_chunk + html[pf_end:]
     # Remove any empty leftover wrapper div around old top-left 3D controls
     html = re.sub(
         r'\s*<div class="absolute top-2 left-2 z-20 flex items-center gap-1">\s*</div>\s*',
@@ -1583,12 +1570,17 @@ def patch_renderer_js() -> None:
     rel = "js/engine/renderer.js"
     code = read_text(rel)
 
-    # 1. Use untransformed wrapper.clientWidth/clientHeight in 3D view (prevents extra tan wood on expand!)
-    if "// v3.9.34 3D untransformed size fix" not in code:
+    # 1. Use untransformed wrapper.clientWidth/clientHeight in 3D view ONLY when NOT in Edit Mode!
+    old_is3d = "const is3dView = document.body.classList.contains('view-3d-cabinet') || document.body.classList.contains('view-3d-tilt');"
+    new_is3d = "const is3dView = !document.body.classList.contains('edit-workbench-open') && (document.body.classList.contains('view-3d-cabinet') || document.body.classList.contains('view-3d-tilt'));"
+    if old_is3d in code:
+        code = code.replace(old_is3d, new_is3d, 1)
+        print("  [OK] Updated is3dView guard in renderer.js so Edit Mode always measures full 2D width")
+    elif "// v3.9.34 3D untransformed size fix" not in code:
         old_rect = "const rect = wrapper.getBoundingClientRect();"
         new_rect = (
             "// v3.9.34 3D untransformed size fix (prevents rotateX/scaleX from tricking canvas into extra wood!)\n"
-            "    const is3dView = document.body.classList.contains('view-3d-cabinet') || document.body.classList.contains('view-3d-tilt');\n"
+            "    " + new_is3d + "\n"
             "    const rect = is3dView && wrapper.clientWidth > 50 && wrapper.clientHeight > 50\n"
             "      ? { width: wrapper.clientWidth, height: wrapper.clientHeight }\n"
             "      : wrapper.getBoundingClientRect();"
@@ -1825,14 +1817,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.48 — 2D Metal Bezel & 1-in Wood, Working Fullscreen, Slim Glass & Credit-Fed Extra Balls...")
+    print("Applying v3.9.49 — Fix Tuner/CSS Leak, Wider Edit Glass w/ Menu & Instant 3D-to-2D Resize...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.48! Now run:")
-    print('  ./Deploy.sh push "v3.9.48: 2D metal bezel & 1-in wood, working Fullscreen, slim glass & credit-fed Extra Balls"')
+    print("\n✅ Updated to v3.9.49! Now run:")
+    print('  ./Deploy.sh push "v3.9.49: Fix Tuner/CSS leak, wider Edit glass w/ Menu & instant 3D-to-2D resize"')
 
 
 if __name__ == "__main__":
