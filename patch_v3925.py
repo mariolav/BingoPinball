@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """
-v3.9.60 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.61 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Repairs the missing closing brace after the spot10 branch in
-     www/js/ui/backglass.js (fixing SyntaxError: Unexpected end of input) and
-     verifies balanced JS delimiters before writing backglass.js.
-  2. Preserves all v3.9.59 fixes: hidden Backglass action row, START re-enabled
-     on game end / Tilt, pre-Ball-1 Extra Balls, locked Edit Mode sizing,
-     and Lockdown Bar wiring; bumps www/index.html to v3.9.60.
+  1. Makes the upper-right arch gate spring door a real one-way bouncing spring
+     element in www/js/engine/physics.js (balls still exit the shooter lane
+     freely, but bounce crisply off the spring from the playfield side).
+  2. Fixes the 4-digit credit counter metallic backplate in www/css/cabinet.css
+     so it wraps snugly and symmetrically around the 4 digits with no empty gap.
+  3. Enables switching directly to 3D from ☰ MENU while in Edit Mode (auto-closes
+     Edit Mode cleanly instead of requiring the red ✕ first).
+  4. Bumps www/index.html to v3.9.61 with full JS delimiter & HTML balance checks.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.60: Repair backglass.js closing brace & verify JS delimiters"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.61: Bouncy gate spring door, snug 4-digit credit bezel & 3D menu switch from Edit"
 """
 
 import re
@@ -96,11 +98,18 @@ CABINET_3D_CSS = r'''
 .marquee-header h2 {
   display: none !important;
 }
+/* Snug symmetrical 4-digit credit counter backplate (no empty right-side gap!) */
 #creditCounterBox,
 .credit-counter-box,
+div:has(> div > .credit-wheel) {
+  width: fit-content !important;
+  max-width: max-content !important;
+  transform: scale(0.84);
+  transform-origin: center center;
+}
 div:has(> .credit-wheel) {
-  transform: scale(0.76);
-  transform-origin: left center;
+  width: fit-content !important;
+  transform: none !important;
 }
 
 /* Compact Machine Info Plaque seated cleanly inside the bottom of #backglassPanel in 2D */
@@ -677,6 +686,83 @@ def patch_renderer_js() -> None:
                 + code[end_loop_idx:]
             )
             print("  [OK] Compacted apron help cards into sleek low-profile retro decals in renderer.js")
+
+    write_text(rel, code)
+
+
+# =============================================================================
+# 2B. PHYSICS.JS: ONE-WAY BOUNCING UPPER-RIGHT GATE SPRING DOOR
+# =============================================================================
+GATE_SPRING_BOUNCE_JS = r'''        // === v3.9.61 START Upper-Right Gate Spring Door Bounce ===
+        // One-way gate spring from arch housing (410, 100.5) to tip (395.5, 113.5):
+        // balls exit the shooter lane freely, but bounce crisply off the spring from the playfield side!
+        if (!ball.inLane) {
+          const gx1 = 410.0, gy1 = 100.5;
+          const gx2 = 395.5, gy2 = 113.5;
+          const gvx = gx2 - gx1;
+          const gvy = gy2 - gy1;
+          const gLenSq = gvx * gvx + gvy * gvy;
+          let gt = ((ball.x - gx1) * gvx + (ball.y - gy1) * gvy) / gLenSq;
+          gt = Math.max(0, Math.min(1, gt));
+          const gqx = gx1 + gt * gvx;
+          const gqy = gy1 + gt * gvy;
+          const gdx = ball.x - gqx;
+          const gdy = ball.y - gqy;
+          const gDist = Math.hypot(gdx, gdy);
+          const gMinD = g.BALL_R + 3.2;
+          if (gDist < gMinD && gDist > 0.001) {
+            // Normal pointing toward the playfield side (up-left: ~(-0.667, -0.744))
+            const gLen = Math.sqrt(gLenSq);
+            const pnx = -gvy / gLen;
+            const pny = gvx / gLen;
+            const side = gdx * pnx + gdy * pny;
+            const dot = ball.vx * pnx + ball.vy * pny;
+            // Only bounce when ball approaches from the playfield side (never blocks shooter-lane exit!)
+            if (side >= -3.5 && dot < 0) {
+              ball.x = gqx + pnx * (gMinD + 0.5);
+              ball.y = gqy + pny * (gMinD + 0.5);
+              ball.vx -= 1.84 * dot * pnx;
+              ball.vy -= 1.84 * dot * pny;
+              if (typeof gateSpringAnim !== 'undefined') gateSpringAnim = 1.0;
+              if (Math.abs(dot) > 0.5 && audio && audio.playPostThud) {
+                audio.playPostThud(Math.min(0.95, Math.abs(dot) / 6));
+              }
+            }
+          }
+        }
+        // === v3.9.61 END Upper-Right Gate Spring Door Bounce ===
+'''
+
+
+def patch_physics_js() -> None:
+    """Make the upper-right arch gate spring door a real one-way bouncing spring in physics.js."""
+    rel = "js/engine/physics.js"
+    code = read_text(rel)
+
+    # Strip any prior v3.9.61 block for idempotency
+    code = re.sub(
+        r"\n?[ \t]*// === v3\.9\.61 START Upper-Right Gate Spring Door Bounce ===[\s\S]*?"
+        r"// === v3\.9\.61 END Upper-Right Gate Spring Door Bounce ===\n?",
+        "\n",
+        code,
+    )
+
+    anchor = "        // v3.9.11 Moldable 1/2/3-Target Standup Banks"
+    if anchor in code:
+        code = code.replace(anchor, GATE_SPRING_BOUNCE_JS + "\n" + anchor, 1)
+        print("  [OK] Added one-way bouncing upper-right gate spring door physics in physics.js")
+    else:
+        fallback = "        // v3.9.10 Standup Targets live collision"
+        if fallback in code:
+            code = code.replace(fallback, GATE_SPRING_BOUNCE_JS + "\n" + fallback, 1)
+            print("  [OK] Added one-way bouncing upper-right gate spring door physics in physics.js")
+        else:
+            print("  [ERROR] Could not locate standupTargets collision anchor in physics.js", file=sys.stderr)
+            sys.exit(1)
+
+    if not _verify_js_delimiters(code):
+        print("  [ERROR] physics.js failed JS delimiter verification! Aborting write.", file=sys.stderr)
+        sys.exit(1)
 
     write_text(rel, code)
 
@@ -1468,12 +1554,25 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
         const cycle3DMode = (e) => {
           e.preventDefault();
           e.stopPropagation();
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
+
+          // If triggered from ☰ MENU while in Edit Mode, close Edit Mode cleanly first and enter 3D!
+          if (document.body.classList.contains('edit-workbench-open')) {
+            const targetId = current === 'off' ? 'cabinet' : current;
+            const edClose = document.getElementById('edCloseBtn');
+            if (edClose) edClose.click();
+            setTimeout(() => {
+              current = applyMode(targetId, true);
+              syncLockdownBarWidth();
+            }, 60);
+            return;
+          }
+
           const curIdx = MODES.findIndex(m => m.id === current);
           const next = MODES[(curIdx + 1) % MODES.length];
           current = applyMode(next.id, true);
           syncLockdownBarWidth();
-          const dd = document.getElementById('cabMenuDropdown');
-          if (dd) dd.classList.add('hidden');
         };
 
         document.getElementById('btnToggle3DView')?.addEventListener('click', cycle3DMode);
@@ -1654,7 +1753,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.60 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.61 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1662,8 +1761,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.60", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.60", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.61", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.61", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1748,14 +1847,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.60 — Repair backglass.js Closing Brace & Verify JS Delimiters...")
+    print("Applying v3.9.61 — Bouncy Gate Spring Door, Snug Credit Bezel & 3D Menu Switch From Edit...")
     patch_cabinet_css()
     patch_renderer_js()
+    patch_physics_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.60! Now run:")
-    print('  ./Deploy.sh push "v3.9.60: Repair backglass.js closing brace & verify JS delimiters"')
+    print("\n✅ Updated to v3.9.61! Now run:")
+    print('  ./Deploy.sh push "v3.9.61: Bouncy gate spring door, snug 4-digit credit bezel & 3D menu switch from Edit"')
 
 
 if __name__ == "__main__":

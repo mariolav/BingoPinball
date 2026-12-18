@@ -1210,6 +1210,45 @@ export function createPhysicsEngine({
         }
 
         // Deflection Posts & Upper-Left Rubber Stopper
+        // === v3.9.61 START Upper-Right Gate Spring Door Bounce ===
+        // One-way gate spring from arch housing (410, 100.5) to tip (395.5, 113.5):
+        // balls exit the shooter lane freely, but bounce crisply off the spring from the playfield side!
+        if (!ball.inLane) {
+          const gx1 = 410.0, gy1 = 100.5;
+          const gx2 = 395.5, gy2 = 113.5;
+          const gvx = gx2 - gx1;
+          const gvy = gy2 - gy1;
+          const gLenSq = gvx * gvx + gvy * gvy;
+          let gt = ((ball.x - gx1) * gvx + (ball.y - gy1) * gvy) / gLenSq;
+          gt = Math.max(0, Math.min(1, gt));
+          const gqx = gx1 + gt * gvx;
+          const gqy = gy1 + gt * gvy;
+          const gdx = ball.x - gqx;
+          const gdy = ball.y - gqy;
+          const gDist = Math.hypot(gdx, gdy);
+          const gMinD = g.BALL_R + 3.2;
+          if (gDist < gMinD && gDist > 0.001) {
+            // Normal pointing toward the playfield side (up-left: ~(-0.667, -0.744))
+            const gLen = Math.sqrt(gLenSq);
+            const pnx = -gvy / gLen;
+            const pny = gvx / gLen;
+            const side = gdx * pnx + gdy * pny;
+            const dot = ball.vx * pnx + ball.vy * pny;
+            // Only bounce when ball approaches from the playfield side (never blocks shooter-lane exit!)
+            if (side >= -3.5 && dot < 0) {
+              ball.x = gqx + pnx * (gMinD + 0.5);
+              ball.y = gqy + pny * (gMinD + 0.5);
+              ball.vx -= 1.84 * dot * pnx;
+              ball.vy -= 1.84 * dot * pny;
+              if (typeof gateSpringAnim !== 'undefined') gateSpringAnim = 1.0;
+              if (Math.abs(dot) > 0.5 && audio && audio.playPostThud) {
+                audio.playPostThud(Math.min(0.95, Math.abs(dot) / 6));
+              }
+            }
+          }
+        }
+        // === v3.9.61 END Upper-Right Gate Spring Door Bounce ===
+
         // v3.9.11 Moldable 1/2/3-Target Standup Banks (realistic damped target rebound — NOT bouncy!)
         for (const su of standupTargets) {
           const pts = su.pts;

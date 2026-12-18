@@ -1416,11 +1416,18 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
 .marquee-header h2 {
   display: none !important;
 }
+/* Snug symmetrical 4-digit credit counter backplate (no empty right-side gap!) */
 #creditCounterBox,
 .credit-counter-box,
+div:has(> div > .credit-wheel) {
+  width: fit-content !important;
+  max-width: max-content !important;
+  transform: scale(0.84);
+  transform-origin: center center;
+}
 div:has(> .credit-wheel) {
-  transform: scale(0.76);
-  transform-origin: left center;
+  width: fit-content !important;
+  transform: none !important;
 }
 
 /* Compact Machine Info Plaque seated cleanly inside the bottom of #backglassPanel in 2D */
