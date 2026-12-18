@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.24" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.25" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.24 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.25 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -173,7 +173,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.24
+              v3.9.25
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -289,7 +289,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.24 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.25 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -492,10 +492,16 @@
       <div id="playfieldWrapper" class="playfield-wrapper flex-1 min-h-[74dvh] lg:min-h-0">
         
         <canvas id="playfieldCanvas"></canvas>
-        <button type="button" id="btnToggle3DView" title="Toggle Fake-3D Tilted Cabinet View (OFF / TILT 14° / DEEP 22°)"
-          class="absolute top-2 left-2 z-20 px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px">
-          📐 3D: OFF
-        </button>
+        <div class="absolute top-2 left-2 z-20 flex items-center gap-1">
+          <button type="button" id="btnToggle3DView" title="Toggle 3D View (OFF / 11° TILT / Full-Screen 3D CABINET)"
+            class="px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px">
+            📐 3D: OFF
+          </button>
+          <button type="button" id="btnToggleFullscreen" title="Enter Fullscreen Mode"
+            class="px-1.5 py-1 rounded-md bg-stone-900/85 text-amber-200 font-oswald font-bold text-[10px] sm:text-[11px] border border-amber-300/60 shadow-md hover:brightness-125 active:translate-y-px">
+            ⛶
+          </button>
+        </div>
         <button type="button" id="btnTableHistory" title="Read the Prohibition Story of Bingo Pinball"
           class="absolute top-2 right-2 z-20 px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px">
           📜 HISTORY
@@ -514,7 +520,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.24) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.25) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -669,7 +675,7 @@
           </div>
         </div>
 
-        <!-- v3.9.24 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.25 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1029,9 +1035,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.24"></script>
+  <script type="module" src="./js/main.js?v=3.9.25"></script>
 
-  <!-- v3.9.24 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.25 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1071,38 +1077,56 @@
     })();
   </script>
 
-  <!-- v3.9.24 Persistent Fake-3D Tilted Table View Toggle -->
+  <!-- v3.9.25 Persistent 3D Tilt, Full-Screen 3D Cabinet View & Fullscreen Toggle -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v1';
       const MODES = [
-        { id: 'off',  label: '📐 3D: OFF',  cls: null },
-        { id: 'tilt', label: '📐 3D: TILT', cls: 'view-3d-tilt' },
-        { id: 'deep', label: '📐 3D: DEEP', cls: 'view-3d-deep' }
+        { id: 'off',     label: '📐 3D: OFF',     cls: null },
+        { id: 'tilt',    label: '📐 3D: TILT',    cls: 'view-3d-tilt' },
+        { id: 'cabinet', label: '🖥️ 3D: CABINET', cls: 'view-3d-cabinet' }
       ];
 
-      function applyMode(modeId) {
-        const idx = MODES.findIndex(m => m.id === modeId);
+      function triggerLayoutResize() {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 380);
+      }
+
+      function applyMode(modeId, shouldResize = false) {
+        const mappedId = modeId === 'deep' ? 'cabinet' : modeId;
+        const idx = MODES.findIndex(m => m.id === mappedId);
         const active = MODES[idx >= 0 ? idx : 0];
-        document.body.classList.remove('view-3d-tilt', 'view-3d-deep');
+        document.body.classList.remove('view-3d-tilt', 'view-3d-deep', 'view-3d-cabinet');
         if (active.cls) document.body.classList.add(active.cls);
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
           btn.textContent = active.label;
-          btn.classList.toggle('from-cyan-200', active.id !== 'off');
-          btn.classList.toggle('to-cyan-400', active.id !== 'off');
+          btn.classList.toggle('from-cyan-200', active.id === 'tilt');
+          btn.classList.toggle('to-cyan-400', active.id === 'tilt');
+          btn.classList.toggle('from-fuchsia-200', active.id === 'cabinet');
+          btn.classList.toggle('to-fuchsia-400', active.id === 'cabinet');
           btn.classList.toggle('from-amber-100', active.id === 'off');
           btn.classList.toggle('to-amber-300', active.id === 'off');
         }
         try { localStorage.setItem(STORAGE_KEY, active.id); } catch (_) {}
+        if (shouldResize) triggerLayoutResize();
         return active.id;
+      }
+
+      function updateFullscreenBtn() {
+        const fsBtn = document.getElementById('btnToggleFullscreen');
+        if (!fsBtn) return;
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        fsBtn.textContent = isFs ? '✕ FS' : '⛶';
+        fsBtn.title = isFs ? 'Exit Fullscreen (Esc)' : 'Enter Fullscreen Mode';
       }
 
       function initView3D() {
         let current = 'off';
         try { current = localStorage.getItem(STORAGE_KEY) || 'off'; } catch (_) {}
-        current = applyMode(current);
+        current = applyMode(current, true);
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
@@ -1111,8 +1135,33 @@
             e.stopPropagation();
             const curIdx = MODES.findIndex(m => m.id === current);
             const next = MODES[(curIdx + 1) % MODES.length];
-            current = applyMode(next.id);
+            current = applyMode(next.id, true);
           });
+        }
+
+        const fsBtn = document.getElementById('btnToggleFullscreen');
+        if (fsBtn) {
+          fsBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            try {
+              if (document.fullscreenElement || document.webkitFullscreenElement) {
+                if (document.exitFullscreen) await document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+              } else {
+                const root = document.documentElement;
+                if (root.requestFullscreen) await root.requestFullscreen();
+                else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+              }
+            } catch (_) {}
+            updateFullscreenBtn();
+            triggerLayoutResize();
+          });
+          document.addEventListener('fullscreenchange', () => {
+            updateFullscreenBtn();
+            triggerLayoutResize();
+          });
+          updateFullscreenBtn();
         }
       }
 
