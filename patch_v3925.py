@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
 """
-v3.9.59 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.60 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Completely hides the Backglass BET / ADVANCE, EXTRA BALL, COLLECT WIN,
-     and +10 CREDITS row in all modes (START lives on the Lockdown Bar;
-     +10 CREDITS & COLLECT WIN live in ☰ MENU).
-  2. Fixes START remaining ghosted at game end: re-enables START (btnBet)
-     whenever a game ends by ANY means (all balls played, EXTRA_OR_COLLECT,
-     GAME_OVER, or TILT) so pressing START immediately starts a new game.
-  3. Preserves all v3.9.58 pre-Ball-1 Extra Balls, locked Edit Mode sizing,
-     and Lockdown Bar wiring, and bumps www/index.html to v3.9.59.
+  1. Repairs the missing closing brace after the spot10 branch in
+     www/js/ui/backglass.js (fixing SyntaxError: Unexpected end of input) and
+     verifies balanced JS delimiters before writing backglass.js.
+  2. Preserves all v3.9.59 fixes: hidden Backglass action row, START re-enabled
+     on game end / Tilt, pre-Ball-1 Extra Balls, locked Edit Mode sizing,
+     and Lockdown Bar wiring; bumps www/index.html to v3.9.60.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.59: Hide glass Bet/Collect/+10CR row & re-enable Start on game end or Tilt"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.60: Repair backglass.js closing brace & verify JS delimiters"
 """
 
 import re
@@ -723,9 +721,10 @@ def patch_credit_fed_extra_balls() -> None:
         "\n",
         code,
     )
+    # Strip ONLY the extraBall branch without ever removing spot10's preceding closing '}'
     code = re.sub(
-        r"\n?\s*\} else if \(pick === 'extraBall'\) \{[\s\S]*?// END v3\.9\.58 extraBall\n?",
-        "\n",
+        r"\s*else if \(pick === 'extraBall'\) \{[\s\S]*?// END v3\.9\.58 extraBall",
+        "",
         code,
     )
     code = re.sub(
@@ -780,7 +779,12 @@ def patch_credit_fed_extra_balls() -> None:
     commit_anchor = "setStatus('★ SPOTS 10 LIT! ROLL OVER RIGHT STAR TO SPOT #10 FREE!');"
     commit_idx = code.find(commit_anchor)
     if commit_idx != -1:
-        close_brace_idx = code.find("}", commit_idx)
+        after_anchor = commit_idx + len(commit_anchor)
+        # Self-heal if v3.9.59 previously stripped spot10's closing brace
+        if not code[after_anchor:].lstrip().startswith("}"):
+            code = code[:after_anchor] + "\n        }" + code[after_anchor:]
+            print("  [OK] Repaired missing closing brace after spot10 branch in backglass.js")
+        close_brace_idx = code.find("}", after_anchor)
         if close_brace_idx != -1:
             eb_branch = (
                 " else if (pick === 'extraBall') {\n"
@@ -876,6 +880,10 @@ def patch_credit_fed_extra_balls() -> None:
         print("  [OK] handleBetAdvance() already handles new game after all balls or TILT")
     else:
         print("  [WARN] Could not locate EXTRA_OR_COLLECT check in handleBetAdvance()", file=sys.stderr)
+
+    if not _verify_js_delimiters(code):
+        print("  [ERROR] backglass.js failed JS delimiter verification! Aborting write.", file=sys.stderr)
+        sys.exit(1)
 
     write_text(rel, code)
 
@@ -1646,7 +1654,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.59 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.60 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1654,8 +1662,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.59", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.59", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.60", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.60", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1740,14 +1748,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.59 — Hide Glass Action Row & Re-Enable START on Game End / Tilt...")
+    print("Applying v3.9.60 — Repair backglass.js Closing Brace & Verify JS Delimiters...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.59! Now run:")
-    print('  ./Deploy.sh push "v3.9.59: Hide glass Bet/Collect/+10CR row & re-enable Start on game end or Tilt"')
+    print("\n✅ Updated to v3.9.60! Now run:")
+    print('  ./Deploy.sh push "v3.9.60: Repair backglass.js closing brace & verify JS delimiters"')
 
 
 if __name__ == "__main__":

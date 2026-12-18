@@ -1138,11 +1138,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         awardLampIds = ['lampSpot10'];
         dingPitch = 1.22;
         setStatus('★ SPOTS 10 LIT! ROLL OVER RIGHT STAR TO SPOT #10 FREE!');
-
-      updateUI();
-      triggerAwardBurst(awardLampIds);
-      audio.playStepperDing(dingPitch);
-    } else if (pick === 'extraBall') {
+        } else if (pick === 'extraBall') {
           const baseBalls = table.features?.ballsPerGame || 5;
           state.extraBallsAwarded = Math.min(3, (state.extraBallsAwarded || 0) + 1);
           state.ballsRemaining = baseBalls + state.extraBallsAwarded;
@@ -1150,7 +1146,12 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
           awardLampIds = [`lampExtra${state.extraBallsAwarded}`];
           dingPitch = 1.14 + state.extraBallsAwarded * 0.08;
           setStatus(`★ ${ord} EXTRA BALL LIT! (${state.ballsRemaining} BALLS READY BEFORE BALL 1)`);
-        } // END v3.9.58 extraBall;
+        } // END v3.9.58 extraBall
+
+      updateUI();
+      triggerAwardBurst(awardLampIds);
+      audio.playStepperDing(dingPitch);
+    };
 
     pendingBetCommit = commitAward;
     let step = 0;
