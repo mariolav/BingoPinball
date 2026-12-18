@@ -1,30 +1,27 @@
 #!/usr/bin/env python3
 """
-v3.9.31 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.32 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Adds Full-Screen 🖥️ 3D: CABINET Mode alongside gentle 11° 📐 3D: TILT:
-       - Upright glowing Backglass Headbox attached flush behind the top arch.
-       - Wider horizontal playfield (scaleX 1.16) expanding close to sleek
-         ~1-inch walnut cabinet wood rails, tilted at 42° so the full bottom
-         playfield (holes 23-25, flippers, BALL RETURN / OUTHOLE & plunger)
-         frames cleanly at 100% zoom.
-       - Translucent floating glass pad (#cabApronCoinPad) right in front of
-         the apron that automatically docks #bottomActionRow (BET / ADVANCE,
-         EXTRA BALL, COLLECT WIN, +10 CREDITS) in Cabinet mode and returns it
-         to the Backglass when leaving Cabinet mode or opening 🛠️ EDIT.
-       - Hides the top red #flipperBar over the apron in Cabinet mode.
-  2. Adds 3D Wooden-Side Red Arcade Flipper Buttons (#cabSideFlipLeft &
-     #cabSideFlipRight) mounted on the outer left/right walnut rails —
-     clickable, touchable, keyboard-synced (Z/ShiftLeft, //ShiftRight), and
-     automatically shown ONLY on flipper tables (hidden on flipperless Bingo).
-  3. Adds a compact ⛶ Fullscreen toggle button right beside 📐 3D.
-  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.31.
+  1. Eliminates the thick tan wood side slabs in 🖥️ 3D: CABINET mode by
+     matching #playfieldWrapper to the exact 468x780 (0.60) canvas aspect ratio
+     so renderer.js draws ZERO extra side wood — leaving ONLY the sleek ~1-inch
+     built-in wooden rails — then expands the actual playfield horizontally
+     with scaleX(1.38) at a 42° 3D cabinet tilt.
+  2. Matches the upright glowing Backglass Headbox width 1:1 flush to the top
+     of the wooden cabinet rails.
+  3. Guarantees the translucent floating glass pad (#cabApronCoinPad) right in
+     front of the apron docks your Coin / Bet / Extra / Collect buttons cleanly.
+  4. Keeps 3D Wooden-Side Red Arcade Flipper Buttons (#cabSideFlipLeft &
+     #cabSideFlipRight) bolted flush to the outer 1-inch walnut rails (shown
+     only on flipper tables), hides #flipperBar in Cabinet mode, and keeps the
+     ⛶ Fullscreen toggle right beside 📐 3D.
+  5. Bumps version badge and asset cache-busters in www/index.html to v3.9.32.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.31: Widen 3D cabinet playfield horizontally with ~1-in wood rails"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.32: True full-width 3D cabinet playfield (1-in wood rails) & visible apron Coin pad"
 """
 
 import re
@@ -52,10 +49,10 @@ def write_text(rel_path: str, content: str) -> None:
 
 
 # =============================================================================
-# 1. CSS: GENTLE 11° TILT + FULL-SCREEN 3D CABINET W/ WIDER HORIZONTAL FIELD
+# 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET (ZERO EXTRA WOOD SLABS)
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.31 Full-Screen 3D Arcade Cabinet Mode (Wider Horizontal Playfield & ~1" Wood Rails) === */
+/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode (True Full-Width Playfield & ~1" Wood Rails) === */
 section:has(#playfieldWrapper),
 div:has(> #playfieldWrapper) {
   perspective: 1150px;
@@ -79,11 +76,14 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
     0 22px 34px rgba(0, 0, 0, 0.74);
 }
 
-/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached behind sloped playfield!) */
+/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached flush behind wide 3D playfield!) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-top-w: min(460px, 43dvh, 94vw);
-  --cab-pf-w: min(410px, 34.5dvh, 92vw);
-  --cab-bot-w: min(760px, 98vw);
+  --cab-pf-h: 43.5dvh;
+  /* Exact 468/780 (0.60) native aspect ratio so renderer.js adds ZERO extra tan wood on left/right! */
+  --cab-pf-w: calc(var(--cab-pf-h) * 0.60);
+  /* Match Backglass width 1:1 to the horizontally-expanded playfield top seam (26.1dvh * 1.38 = 36dvh) */
+  --cab-top-w: min(470px, 37.2dvh, 94vw);
+  --cab-bot-w: min(740px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -102,13 +102,13 @@ body.view-3d-cabinet:not(.edit-workbench-open) body > div.lg\:h-screen {
   overflow: hidden !important;
 }
 
-/* Upright Glowing Backglass Headbox standing behind the top arch (flush width match) */
+/* Upright Glowing Backglass Headbox standing behind the top arch (flush 1:1 width match) */
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
   flex: 0 0 auto !important;
   width: var(--cab-top-w) !important;
   max-width: var(--cab-top-w) !important;
   height: auto !important;
-  max-height: 41.5dvh !important;
+  max-height: 41dvh !important;
   min-height: 0 !important;
   padding: 4px 6px !important;
   gap: 2px !important;
@@ -124,17 +124,17 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .marquee-header {
   margin-bottom: 2px !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #tableTitle {
-  font-size: 1.02rem !important;
+  font-size: 1.0rem !important;
   line-height: 1.0 !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-card-sizer {
-  max-width: clamp(134px, 19.5dvh, 184px) !important;
+  max-width: clamp(132px, 19dvh, 180px) !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-cell {
-  font-size: 0.78rem !important;
+  font-size: 0.76rem !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion {
-  min-height: 24px !important;
+  min-height: 23px !important;
   padding: 1px 2px !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-mult {
@@ -186,29 +186,20 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   position: relative !important;
 }
 
-/* Hinged at Backglass seam, tilted 42° & stretched horizontally with sleek ~1" walnut rails */
+/* Exact native 0.60 canvas ratio + scaleX(1.38) = wide playfield with ONLY sleek ~1-inch wood rails! */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
-  flex: 0 0 42.5dvh !important;
-  height: 42.5dvh !important;
+  flex: 0 0 var(--cab-pf-h) !important;
+  height: var(--cab-pf-h) !important;
   min-height: 0 !important;
   width: var(--cab-pf-w) !important;
   max-width: var(--cab-pf-w) !important;
   overflow: visible !important;
-  background: linear-gradient(
-    90deg,
-    #572d13 0%,
-    #874c23 2.5%,
-    #3d1e0c 7%,
-    #2a1408 50%,
-    #3d1e0c 93%,
-    #874c23 97.5%,
-    #572d13 100%
-  ) !important;
-  border-left: 3px solid #2b1307 !important;
-  border-right: 3px solid #2b1307 !important;
+  background: #2b1307 !important;
+  border-left: 2px solid #2b1307 !important;
+  border-right: 2px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(42deg) scaleX(1.16) !important;
-  border-radius: 3px 3px 16px 16px;
+  transform: rotateX(42deg) scaleX(1.38) !important;
+  border-radius: 3px 3px 14px 14px;
   box-shadow:
     0 14px 0 #472511,
     0 19px 0 #261207,
@@ -226,28 +217,31 @@ body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
   display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   position: fixed !important;
   left: 50% !important;
   bottom: 44px !important;
   transform: translateX(-50%) !important;
   width: min(560px, 94vw) !important;
-  z-index: 42 !important;
+  min-height: 32px !important;
+  z-index: 55 !important;
   padding: 4px 8px !important;
   border-radius: 10px !important;
-  background: rgba(14, 10, 22, 0.56) !important;
-  border: 1px solid rgba(255, 224, 132, 0.36) !important;
+  background: rgba(14, 10, 22, 0.62) !important;
+  border: 1px solid rgba(255, 224, 132, 0.42) !important;
   backdrop-filter: blur(6px) !important;
   -webkit-backdrop-filter: blur(6px) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.62) !important;
 }
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow {
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad > div {
   position: static !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
   background: transparent !important;
 }
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow button {
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
   padding-top: 4px !important;
   padding-bottom: 4px !important;
   font-size: 10.5px !important;
@@ -260,12 +254,12 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
   bottom: 4px !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
-  max-width: 98vw !important;
-  z-index: 45 !important;
+  max-width: 96vw !important;
+  z-index: 50 !important;
   margin: 0 !important;
   padding: 4px 8px !important;
   border-radius: 10px !important;
-  background: rgba(18, 12, 10, 0.9) !important;
+  background: rgba(18, 12, 10, 0.92) !important;
   border: 1px solid rgba(245, 196, 82, 0.45) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78) !important;
 }
@@ -275,8 +269,8 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
   display: none;
   position: absolute;
   bottom: 13%;
-  width: 16px;
-  height: 46px;
+  width: 13px;
+  height: 44px;
   z-index: 30;
   padding: 0;
   cursor: pointer;
@@ -291,22 +285,22 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
   -webkit-user-select: none;
 }
 #cabSideFlipLeft {
-  left: -16px;
-  border-radius: 8px 2px 2px 8px;
+  left: -13px;
+  border-radius: 7px 2px 2px 7px;
 }
 #cabSideFlipRight {
-  right: -16px;
-  border-radius: 2px 8px 8px 2px;
+  right: -13px;
+  border-radius: 2px 7px 7px 2px;
 }
 body.view-3d-cabinet.has-flippers-cab:not(.edit-workbench-open) .cab-side-flip-btn {
   display: block;
 }
 #cabSideFlipLeft.pressed {
-  transform: translateX(4px) scaleX(0.76);
+  transform: translateX(3px) scaleX(0.76);
   filter: brightness(1.22);
 }
 #cabSideFlipRight.pressed {
-  transform: translateX(-4px) scaleX(0.76);
+  transform: translateX(-3px) scaleX(0.76);
   filter: brightness(1.22);
 }
 
@@ -345,12 +339,13 @@ body.edit-workbench-open #cabApronCoinPad {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.31 3D Cabinet CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.32 3D Cabinet CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.31 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.32 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.31 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.30 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.29 Full-Screen 3D Arcade Cabinet Mode",
@@ -365,14 +360,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.31 Full-Screen 3D Cabinet CSS in cabinet.css")
+    print("  [OK] Updated v3.9.32 Full-Screen 3D Cabinet CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, SIDE FLIPPERS, COIN PAD & FULLSCREEN JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.31 Persistent 3D Tilt / Full-Screen 3D Cabinet / Side Flippers / Apron Coin Pad Script -->
+  <!-- v3.9.32 Persistent 3D Tilt / Full-Screen 3D Cabinet / Side Flippers / Apron Coin Pad Script -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -385,8 +380,15 @@ VIEW_3D_SCRIPT_HTML = r'''
       let coinOrigParent = null;
       let coinOrigNext = null;
 
+      function getCoinActionRow() {
+        return document.getElementById('bottomActionRow')
+          || document.getElementById('btnStartGame')?.parentElement
+          || document.getElementById('btnInsertCoin')?.parentElement
+          || null;
+      }
+
       function syncCoinPadDock() {
-        const coinRow = document.getElementById('bottomActionRow');
+        const coinRow = getCoinActionRow();
         const pad = document.getElementById('cabApronCoinPad');
         if (!coinRow || !pad) return;
         const inCabinet = document.body.classList.contains('view-3d-cabinet')
@@ -552,10 +554,10 @@ VIEW_3D_SCRIPT_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.31, add ⛶ Fullscreen, 3D side flipper buttons, translucent Coin pad & script."""
+    """Bump to v3.9.32, add ⛶ Fullscreen, 3D side flipper buttons, translucent Coin pad & script."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.31", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.31", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.32", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.32", html)
 
     # 1. Ensure #btnToggle3DView exists
     if 'id="btnToggle3DView"' not in html:
@@ -631,12 +633,12 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.31 — Wider Horizontal 3D Cabinet Playfield & ~1-Inch Wood Borders...")
+    print("Applying v3.9.32 — True Full-Width 3D Cabinet Playfield (Zero Extra Wood) & Apron Coin Pad...")
     patch_cabinet_css()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.31! Now run:")
-    print('  ./Deploy.sh push "v3.9.31: Widen 3D cabinet playfield horizontally with ~1-in wood rails"')
+    print("\n✅ Updated to v3.9.32! Now run:")
+    print('  ./Deploy.sh push "v3.9.32: True full-width 3D cabinet playfield (1-in wood rails) & visible apron Coin pad"')
 
 
 if __name__ == "__main__":

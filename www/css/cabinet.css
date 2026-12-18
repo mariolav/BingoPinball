@@ -1690,7 +1690,7 @@ body.edit-workbench-open #btnToggleFullscreen {
   display: none !important;
 }
 
-/* === v3.9.31 Full-Screen 3D Arcade Cabinet Mode (Wider Horizontal Playfield & ~1" Wood Rails) === */
+/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode (True Full-Width Playfield & ~1" Wood Rails) === */
 section:has(#playfieldWrapper),
 div:has(> #playfieldWrapper) {
   perspective: 1150px;
@@ -1714,11 +1714,14 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
     0 22px 34px rgba(0, 0, 0, 0.74);
 }
 
-/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached behind sloped playfield!) */
+/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached flush behind wide 3D playfield!) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-top-w: min(460px, 43dvh, 94vw);
-  --cab-pf-w: min(410px, 34.5dvh, 92vw);
-  --cab-bot-w: min(760px, 98vw);
+  --cab-pf-h: 43.5dvh;
+  /* Exact 468/780 (0.60) native aspect ratio so renderer.js adds ZERO extra tan wood on left/right! */
+  --cab-pf-w: calc(var(--cab-pf-h) * 0.60);
+  /* Match Backglass width 1:1 to the horizontally-expanded playfield top seam (26.1dvh * 1.38 = 36dvh) */
+  --cab-top-w: min(470px, 37.2dvh, 94vw);
+  --cab-bot-w: min(740px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -1737,13 +1740,13 @@ body.view-3d-cabinet:not(.edit-workbench-open) body > div.lg\:h-screen {
   overflow: hidden !important;
 }
 
-/* Upright Glowing Backglass Headbox standing behind the top arch (flush width match) */
+/* Upright Glowing Backglass Headbox standing behind the top arch (flush 1:1 width match) */
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
   flex: 0 0 auto !important;
   width: var(--cab-top-w) !important;
   max-width: var(--cab-top-w) !important;
   height: auto !important;
-  max-height: 41.5dvh !important;
+  max-height: 41dvh !important;
   min-height: 0 !important;
   padding: 4px 6px !important;
   gap: 2px !important;
@@ -1759,17 +1762,17 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .marquee-header {
   margin-bottom: 2px !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #tableTitle {
-  font-size: 1.02rem !important;
+  font-size: 1.0rem !important;
   line-height: 1.0 !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-card-sizer {
-  max-width: clamp(134px, 19.5dvh, 184px) !important;
+  max-width: clamp(132px, 19dvh, 180px) !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-cell {
-  font-size: 0.78rem !important;
+  font-size: 0.76rem !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion {
-  min-height: 24px !important;
+  min-height: 23px !important;
   padding: 1px 2px !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-mult {
@@ -1821,29 +1824,20 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   position: relative !important;
 }
 
-/* Hinged at Backglass seam, tilted 42° & stretched horizontally with sleek ~1" walnut rails */
+/* Exact native 0.60 canvas ratio + scaleX(1.38) = wide playfield with ONLY sleek ~1-inch wood rails! */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
-  flex: 0 0 42.5dvh !important;
-  height: 42.5dvh !important;
+  flex: 0 0 var(--cab-pf-h) !important;
+  height: var(--cab-pf-h) !important;
   min-height: 0 !important;
   width: var(--cab-pf-w) !important;
   max-width: var(--cab-pf-w) !important;
   overflow: visible !important;
-  background: linear-gradient(
-    90deg,
-    #572d13 0%,
-    #874c23 2.5%,
-    #3d1e0c 7%,
-    #2a1408 50%,
-    #3d1e0c 93%,
-    #874c23 97.5%,
-    #572d13 100%
-  ) !important;
-  border-left: 3px solid #2b1307 !important;
-  border-right: 3px solid #2b1307 !important;
+  background: #2b1307 !important;
+  border-left: 2px solid #2b1307 !important;
+  border-right: 2px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(42deg) scaleX(1.16) !important;
-  border-radius: 3px 3px 16px 16px;
+  transform: rotateX(42deg) scaleX(1.38) !important;
+  border-radius: 3px 3px 14px 14px;
   box-shadow:
     0 14px 0 #472511,
     0 19px 0 #261207,
@@ -1861,28 +1855,31 @@ body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
   display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   position: fixed !important;
   left: 50% !important;
   bottom: 44px !important;
   transform: translateX(-50%) !important;
   width: min(560px, 94vw) !important;
-  z-index: 42 !important;
+  min-height: 32px !important;
+  z-index: 55 !important;
   padding: 4px 8px !important;
   border-radius: 10px !important;
-  background: rgba(14, 10, 22, 0.56) !important;
-  border: 1px solid rgba(255, 224, 132, 0.36) !important;
+  background: rgba(14, 10, 22, 0.62) !important;
+  border: 1px solid rgba(255, 224, 132, 0.42) !important;
   backdrop-filter: blur(6px) !important;
   -webkit-backdrop-filter: blur(6px) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.62) !important;
 }
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow {
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad > div {
   position: static !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
   background: transparent !important;
 }
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #bottomActionRow button {
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
   padding-top: 4px !important;
   padding-bottom: 4px !important;
   font-size: 10.5px !important;
@@ -1895,12 +1892,12 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
   bottom: 4px !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
-  max-width: 98vw !important;
-  z-index: 45 !important;
+  max-width: 96vw !important;
+  z-index: 50 !important;
   margin: 0 !important;
   padding: 4px 8px !important;
   border-radius: 10px !important;
-  background: rgba(18, 12, 10, 0.9) !important;
+  background: rgba(18, 12, 10, 0.92) !important;
   border: 1px solid rgba(245, 196, 82, 0.45) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78) !important;
 }
@@ -1910,8 +1907,8 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
   display: none;
   position: absolute;
   bottom: 13%;
-  width: 16px;
-  height: 46px;
+  width: 13px;
+  height: 44px;
   z-index: 30;
   padding: 0;
   cursor: pointer;
@@ -1926,22 +1923,22 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
   -webkit-user-select: none;
 }
 #cabSideFlipLeft {
-  left: -16px;
-  border-radius: 8px 2px 2px 8px;
+  left: -13px;
+  border-radius: 7px 2px 2px 7px;
 }
 #cabSideFlipRight {
-  right: -16px;
-  border-radius: 2px 8px 8px 2px;
+  right: -13px;
+  border-radius: 2px 7px 7px 2px;
 }
 body.view-3d-cabinet.has-flippers-cab:not(.edit-workbench-open) .cab-side-flip-btn {
   display: block;
 }
 #cabSideFlipLeft.pressed {
-  transform: translateX(4px) scaleX(0.76);
+  transform: translateX(3px) scaleX(0.76);
   filter: brightness(1.22);
 }
 #cabSideFlipRight.pressed {
-  transform: translateX(-4px) scaleX(0.76);
+  transform: translateX(-3px) scaleX(0.76);
   filter: brightness(1.22);
 }
 
