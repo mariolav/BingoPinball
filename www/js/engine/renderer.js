@@ -1256,8 +1256,9 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // 1970s EM Pinball Elements: 3 Pop Bumpers
-    // Moldable 1/2/3-Target Standup Banks — Backlit While Active, Goes Dark When Hit (v3.9.16)
-    for (const su of (physics.standupTargets || [])) {
+    // 3D Tilted Standup Banks + Vintage Yellowish #44 Under-Hood Bulb Glow (v3.9.17)
+    for (let suIdx = 0; suIdx < (physics.standupTargets || []).length; suIdx++) {
+      const su = physics.standupTargets[suIdx];
       const pts = su.pts;
       if (!pts || pts.length !== 4) continue;
       const count = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
@@ -1282,19 +1283,34 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ny = -ny;
       }
 
-      // Inherit active Slingshot cover style by default so Standups & Slingshots match cleanly!
+      // Inherit active Slingshot cover style by default so Standups & Slingshots match cleanly
       const slingDefaultStyle = (physics.slingshots && physics.slingshots[0] && physics.slingshots[0].coverStyle) || 'match';
       const styleId = su.coverStyle || slingDefaultStyle;
       const { cTop, cBot, rimCol, stripeCol } = resolve3DCoverPalette(styleId);
 
       const faceStyle = su.targetStyle || 'bullseye';
-      const discR = Math.max(5.5, Math.min((su.r || 10) * 0.80, fLen / (count * 2.3)));
-      const faceAngle = Math.atan2(fy, fx);
-      const pulse = 0.86 + 0.14 * Math.sin(nowMs * 0.006);
+      const discR = Math.max(5.5, Math.min((su.r || 10) * 0.80, fLen / (count * 2.25)));
+      // Local angle where +X runs along target bank and +Y points outward toward the ball
+      const outAngle = Math.atan2(ny, nx) - Math.PI / 2;
+      const bulbPulse = 0.92 + 0.08 * Math.sin(nowMs * 0.007 + suIdx * 1.7);
 
       ctx.save();
 
-      // 1. Backlit lamp halo BEHIND each un-hit target disc (goes DARK the moment it is hit!)
+      // 0. Old-fashioned yellowish #44 incandescent bulb glow spilling OUT from under the standup hood!
+      if (!state.tilted) {
+        const spillR = Math.max(26, Math.hypot(maxX - minX, maxY - minY) * 0.72);
+        const spillGrad = ctx.createRadialGradient(cxH, cyH, 3, cxH, cyH, spillR);
+        const boost = su.flash > 0.1 ? 1.35 : 1.0;
+        spillGrad.addColorStop(0, `rgba(255, 224, 118, ${(0.42 * bulbPulse * boost).toFixed(2)})`);
+        spillGrad.addColorStop(0.55, `rgba(255, 186, 62, ${(0.24 * bulbPulse * boost).toFixed(2)})`);
+        spillGrad.addColorStop(1, 'rgba(255, 152, 24, 0)');
+        ctx.fillStyle = spillGrad;
+        ctx.beginPath();
+        ctx.arc(cxH, cyH, spillR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 1. Backlit lamp halo behind each un-hit 3D target (goes DARK when hit!)
       for (let k = 0; k < count; k++) {
         const t = (k + 0.5) / count;
         const dFlash = (su.discFlashes && su.discFlashes[k]) || 0;
@@ -1303,16 +1319,16 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         const gy = p0.y + fy * t + ny * (discR * 0.65);
 
         if (!state.tilted && (!isDark || dFlash > 0.12)) {
-          const glowR = discR * (dFlash > 0.12 ? 2.15 : 1.75);
+          const glowR = discR * (dFlash > 0.12 ? 2.0 : 1.65);
           const glow = ctx.createRadialGradient(gx, gy, 1.2, gx, gy, glowR);
           if (dFlash > 0.12) {
-            glow.addColorStop(0, 'rgba(255, 255, 235, 0.96)');
-            glow.addColorStop(0.55, 'rgba(255, 224, 110, 0.58)');
-            glow.addColorStop(1, 'rgba(255, 180, 40, 0)');
+            glow.addColorStop(0, 'rgba(255, 255, 235, 0.92)');
+            glow.addColorStop(0.55, 'rgba(255, 220, 100, 0.52)');
+            glow.addColorStop(1, 'rgba(255, 175, 35, 0)');
           } else {
-            glow.addColorStop(0, `rgba(255, 246, 185, ${(0.82 * pulse).toFixed(2)})`);
-            glow.addColorStop(0.5, `rgba(255, 206, 84, ${(0.42 * pulse).toFixed(2)})`);
-            glow.addColorStop(1, 'rgba(255, 170, 30, 0)');
+            glow.addColorStop(0, `rgba(255, 236, 148, ${(0.74 * bulbPulse).toFixed(2)})`);
+            glow.addColorStop(0.55, `rgba(255, 194, 68, ${(0.34 * bulbPulse).toFixed(2)})`);
+            glow.addColorStop(1, 'rgba(255, 160, 24, 0)');
           }
           ctx.fillStyle = glow;
           ctx.beginPath();
@@ -1321,66 +1337,86 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         }
       }
 
-      // 2. 1, 2, or 3 Classic Backlit Target Discs (BULLSEYE / STAR / STRIPE / SOLID)
+      // 2. 1, 2, or 3 Tilted 3D Standup Targets (foreshortened ~35° perspective + extruded 3D rim!)
       for (let k = 0; k < count; k++) {
         const t = (k + 0.5) / count;
         const dFlash = (su.discFlashes && su.discFlashes[k]) || 0;
         const isDark = Boolean(su.discHitDark && su.discHitDark[k]) && dFlash <= 0.12;
-        const dx = p0.x + fx * t + nx * (discR * 0.45);
-        const dy = p0.y + fy * t + ny * (discR * 0.45);
-
-        // Leaf-switch backing shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.beginPath();
-        ctx.arc(dx + 1.4, dy + 2.0, discR + 0.7, 0, Math.PI * 2);
-        ctx.fill();
-
+        const dx = p0.x + fx * t + nx * (discR * 0.52);
+        const dy = p0.y + fy * t + ny * (discR * 0.52);
         const accentCol = su.color || '#ffd000';
 
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.rotate(outAngle);
+
+        // Metal leaf-switch stem connecting tilted target back under the hood
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 0.85;
+        ctx.fillRect(-discR * 0.28, -discR * 0.85, discR * 0.56, discR * 0.65);
+        ctx.strokeRect(-discR * 0.28, -discR * 0.85, discR * 0.56, discR * 0.65);
+
+        // Cast shadow under the tilted target face
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0.8, 3.2, discR * 1.02, discR * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3D Extruded plastic side/bottom rim (gives immediate 3D tilted standup depth!)
+        ctx.fillStyle = isDark ? '#1c1917' : '#573711';
+        ctx.strokeStyle = '#18110b';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(0, 2.3, discR, discR * 0.70, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Foreshorten Y to 0.70 so the target face & Bullseye/Star/Stripe artwork sit in 3D tilt!
+        ctx.save();
+        ctx.scale(1, 0.70);
+
         if (faceStyle === 'bullseye') {
-          // Classic Bally White Bullseye Target (bright backlit ivory when active, dim shadowed when hit!)
           const ringCol = (accentCol.toLowerCase() === '#ffd000' || accentCol.toLowerCase() === '#f8fafc')
             ? '#d91e2a'
             : accentCol;
-          const bGrad = ctx.createRadialGradient(dx - discR * 0.22, dy - discR * 0.22, 1, dx, dy, discR);
+          const bGrad = ctx.createRadialGradient(-discR * 0.25, -discR * 0.28, 1, 0, 0, discR);
           if (dFlash > 0.12) {
             bGrad.addColorStop(0, '#ffffff');
-            bGrad.addColorStop(1, '#fff5c2');
+            bGrad.addColorStop(1, '#fff3b8');
           } else if (isDark) {
             bGrad.addColorStop(0, '#78716c');
             bGrad.addColorStop(1, '#3f3a36');
           } else {
             bGrad.addColorStop(0, '#ffffff');
-            bGrad.addColorStop(0.7, '#faf3e0');
-            bGrad.addColorStop(1, '#d6c8a8');
+            bGrad.addColorStop(0.68, '#faf2dc');
+            bGrad.addColorStop(1, '#cfc09b');
           }
           ctx.fillStyle = bGrad;
           ctx.strokeStyle = isDark ? '#1c1917' : '#3b2408';
           ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.arc(dx, dy, discR, 0, Math.PI * 2);
+          ctx.arc(0, 0, discR, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          // Concentric Bullseye Rings (dims cleanly when hit dark)
           ctx.save();
-          ctx.globalAlpha = isDark ? 0.45 : 0.96;
+          ctx.globalAlpha = isDark ? 0.42 : 0.96;
           ctx.strokeStyle = ringCol;
           ctx.lineWidth = Math.max(1.2, discR * 0.19);
           ctx.beginPath();
-          ctx.arc(dx, dy, discR * 0.68, 0, Math.PI * 2);
+          ctx.arc(0, 0, discR * 0.68, 0, Math.PI * 2);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(dx, dy, discR * 0.36, 0, Math.PI * 2);
+          ctx.arc(0, 0, discR * 0.36, 0, Math.PI * 2);
           ctx.stroke();
           ctx.fillStyle = ringCol;
           ctx.beginPath();
-          ctx.arc(dx, dy, Math.max(1.4, discR * 0.16), 0, Math.PI * 2);
+          ctx.arc(0, 0, Math.max(1.4, discR * 0.16), 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         } else {
-          // Translucent Colored Target Disc (STAR / STRIPE / SOLID) — backlit bright vs dark matte
-          const fGrad = ctx.createRadialGradient(dx - discR * 0.28, dy - discR * 0.28, 1.2, dx, dy, discR);
+          const fGrad = ctx.createRadialGradient(-discR * 0.28, -discR * 0.28, 1.2, 0, 0, discR);
           if (dFlash > 0.12) {
             fGrad.addColorStop(0, '#ffffff');
             fGrad.addColorStop(0.55, '#fff5a8');
@@ -1398,38 +1434,41 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
           ctx.strokeStyle = isDark ? '#1c1917' : '#3b2408';
           ctx.lineWidth = 1.35;
           ctx.beginPath();
-          ctx.arc(dx, dy, discR, 0, Math.PI * 2);
+          ctx.arc(0, 0, discR, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
           if (faceStyle === 'star') {
-            ctx.save();
             ctx.fillStyle = isDark ? 'rgba(200, 195, 185, 0.35)' : '#ffffff';
-            drawStarOn(ctx, dx, dy, 5, discR * 0.66, discR * 0.29);
+            drawStarOn(ctx, 0, 0, 5, discR * 0.66, discR * 0.29);
             ctx.fill();
-            ctx.restore();
           } else if (faceStyle === 'stripe') {
-            ctx.save();
-            ctx.translate(dx, dy);
-            ctx.rotate(faceAngle);
             ctx.strokeStyle = isDark ? 'rgba(200, 195, 185, 0.32)' : '#ffffff';
             ctx.lineWidth = Math.max(1.5, discR * 0.26);
             ctx.beginPath();
             ctx.moveTo(-discR * 0.68, 0);
             ctx.lineTo(discR * 0.68, 0);
             ctx.stroke();
-            ctx.restore();
           } else {
-            // Classic center chrome rivet
             ctx.fillStyle = isDark ? '#64748b' : '#d0dbe6';
             ctx.strokeStyle = '#2d353d';
             ctx.lineWidth = 0.85;
             ctx.beginPath();
-            ctx.arc(dx, dy, Math.max(1.5, discR * 0.24), 0, Math.PI * 2);
+            ctx.arc(0, 0, Math.max(1.5, discR * 0.24), 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
           }
         }
+
+        // Crisp 3D top-edge specular rim highlight along tilted lip
+        ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.62)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.arc(0, 0, discR - 0.8, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        ctx.restore(); // end foreshortened scale
+        ctx.restore(); // end target transform
       }
 
       // 3. 3D Elevated Drop Shadow of the Molded Acrylic Housing Cover
@@ -1465,17 +1504,36 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.closePath();
       ctx.fill();
 
-      // 5. Inner glossy acrylic sheen & decorative pinstripe
+      // 5. Inner glossy acrylic sheen, decorative pinstripe & UNDER-HOOD #44 BULB HOTSPOTS!
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
       ctx.closePath();
       ctx.clip();
 
+      // Warm yellowish #44 incandescent bulb glow shining UP through the translucent acrylic cover
+      if (!state.tilted) {
+        const b1x = (p0.x + p3.x) * 0.35 + cxH * 0.3;
+        const b1y = (p0.y + p3.y) * 0.35 + cyH * 0.3;
+        const b2x = (p1.x + p2.x) * 0.35 + cxH * 0.3;
+        const b2y = (p1.y + p2.y) * 0.35 + cyH * 0.3;
+        const hoodR = Math.max(14, fLen * 0.42);
+        for (const [bx, by] of [[b1x, b1y], [b2x, b2y]]) {
+          const underBulb = ctx.createRadialGradient(bx, by, 1, bx, by, hoodR);
+          underBulb.addColorStop(0, `rgba(255, 240, 155, ${(0.56 * bulbPulse).toFixed(2)})`);
+          underBulb.addColorStop(0.5, `rgba(255, 198, 72, ${(0.24 * bulbPulse).toFixed(2)})`);
+          underBulb.addColorStop(1, 'rgba(255, 160, 20, 0)');
+          ctx.fillStyle = underBulb;
+          ctx.beginPath();
+          ctx.arc(bx, by, hoodR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       const sheen = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
-      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
-      sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
-      sheen.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
+      sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
+      sheen.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
       ctx.fillStyle = sheen;
       ctx.fillRect(minX - 4, minY - 4, (maxX - minX) + 8, (maxY - minY) + 8);
 
@@ -1607,27 +1665,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.restore();
     }
 
-    // 1970s EM Pinball Elements: Left & Right Triangular Slingshots
-    for (const sl of physics.slingshots) {
-      // 3D Molded Acrylic Slingshot Cover Plate w/ Corner Hex Screws & Color Cycling (v3.9.6)
+    // 3D Molded Acrylic Slingshots + Vintage Yellowish #44 Under-Hood Bulb Glow (v3.9.17)
+    for (let slIdx = 0; slIdx < physics.slingshots.length; slIdx++) {
+      const sl = physics.slingshots[slIdx];
       const styleId = sl.coverStyle || 'classic';
-      const th = table.customTheme || null;
-      let cTop = '#e03124', cBot = '#8f1410', rimCol = '#faf0d2', stripeCol = '#ffe36e';
-
-      if (styleId === 'match' && th) {
-        cTop = th.bodyMid || '#7c3aed';
-        cBot = th.bodyTop || '#3b0764';
-        rimCol = th.accent || '#fde68a';
-        stripeCol = th.accent || '#fde68a';
-      } else if (styleId === 'amber') {
-        cTop = '#fbbf24'; cBot = '#d97706'; rimCol = '#fff7d6'; stripeCol = '#ffffff';
-      } else if (styleId === 'cyan') {
-        cTop = '#38bdf8'; cBot = '#0369a1'; rimCol = '#e0f2fe'; stripeCol = '#bae6fd';
-      } else if (styleId === 'ruby') {
-        cTop = '#ef4444'; cBot = '#991b1b'; rimCol = '#fee2e2'; stripeCol = '#fde68a';
-      } else if (styleId === 'emerald') {
-        cTop = '#34d399'; cBot = '#065f46'; rimCol = '#d1fae5'; stripeCol = '#fef08a';
-      }
+      const { cTop, cBot, rimCol, stripeCol } = resolve3DCoverPalette(styleId);
 
       const cxS = (sl.ax + sl.bx + sl.cx) / 3;
       const cyS = (sl.ay + sl.by + sl.cy) / 3;
@@ -1635,8 +1677,24 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       const maxX = Math.max(sl.ax, sl.bx, sl.cx);
       const minY = Math.min(sl.ay, sl.by, sl.cy);
       const maxY = Math.max(sl.ay, sl.by, sl.cy);
+      const bulbPulse = 0.92 + 0.08 * Math.sin(nowMs * 0.0065 + slIdx * 2.1);
 
       ctx.save();
+
+      // 0. Old-fashioned yellowish #44 incandescent bulb glow spilling OUT from under the slingshot hood!
+      if (!state.tilted) {
+        const spillR = Math.max(42, Math.hypot(maxX - minX, maxY - minY) * 0.78);
+        const spillGrad = ctx.createRadialGradient(cxS, cyS, 5, cxS, cyS, spillR);
+        const boost = sl.flash > 0.1 ? 1.45 : 1.0;
+        spillGrad.addColorStop(0, `rgba(255, 226, 118, ${(0.48 * bulbPulse * boost).toFixed(2)})`);
+        spillGrad.addColorStop(0.55, `rgba(255, 184, 56, ${(0.25 * bulbPulse * boost).toFixed(2)})`);
+        spillGrad.addColorStop(1, 'rgba(255, 148, 22, 0)');
+        ctx.fillStyle = spillGrad;
+        ctx.beginPath();
+        ctx.arc(cxS, cyS, spillR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // 1. 3D Elevated Drop Shadow cast onto playfield
       ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
       ctx.beginPath();
@@ -1646,7 +1704,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.closePath();
       ctx.fill();
 
-      // 2. White/cream rubber ring base stretched around the 3 corner posts
+      // 2. White/cream rubber ring base stretched around the 3 corner posts (warmly backlit!)
       ctx.lineJoin = 'round';
       ctx.lineWidth = 7.6;
       ctx.strokeStyle = sl.flash > 0.1 ? '#ffffff' : rimCol;
@@ -1674,7 +1732,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.closePath();
       ctx.fill();
 
-      // 4. Inner beveled acrylic sheen, retro pinstripe & star emblem
+      // 4. Translucent Under-Hood #44 Bulb Hotspots + Beveled Sheen + Pinstripe + Star
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(sl.ax, sl.ay);
@@ -1683,10 +1741,29 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       ctx.closePath();
       ctx.clip();
 
+      // Twin vintage yellowish #44 incandescent bulbs glowing UP through the acrylic slingshot cover!
+      if (!state.tilted) {
+        const bTopX = cxS * 0.62 + sl.ax * 0.38;
+        const bTopY = cyS * 0.62 + sl.ay * 0.38;
+        const bBotX = cxS * 0.62 + ((sl.bx + sl.cx) * 0.5) * 0.38;
+        const bBotY = cyS * 0.62 + ((sl.by + sl.cy) * 0.5) * 0.38;
+        const bRad = Math.max(18, (maxY - minY) * 0.42);
+        for (const [bx, by] of [[bTopX, bTopY], [bBotX, bBotY]]) {
+          const underBulb = ctx.createRadialGradient(bx, by, 1.5, bx, by, bRad);
+          underBulb.addColorStop(0, `rgba(255, 242, 164, ${(0.62 * bulbPulse).toFixed(2)})`);
+          underBulb.addColorStop(0.5, `rgba(255, 198, 72, ${(0.28 * bulbPulse).toFixed(2)})`);
+          underBulb.addColorStop(1, 'rgba(255, 160, 24, 0)');
+          ctx.fillStyle = underBulb;
+          ctx.beginPath();
+          ctx.arc(bx, by, bRad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       const sheenGrad = ctx.createLinearGradient(sl.ax, sl.ay, sl.bx, sl.by);
-      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
-      sheenGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.06)');
-      sheenGrad.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+      sheenGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.05)');
+      sheenGrad.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
       ctx.fillStyle = sheenGrad;
       ctx.fillRect(minX - 6, minY - 6, (maxX - minX) + 12, (maxY - minY) + 12);
 

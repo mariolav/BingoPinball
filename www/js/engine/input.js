@@ -171,6 +171,41 @@ export function bindInputs({
     canvasFlipSide = null;
   };
   window.addEventListener('blur', releaseAllFlippers);
+
+  // === v3.9.17 Bulletproof Flipper Anti-Stick Guards (Keyboard e.code + Pointer/Touch Failsafe) ===
+  const LEFT_FLIP_CODES = new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft', 'KeyA']);
+  const RIGHT_FLIP_CODES = new Set(['Slash', 'ShiftRight', 'ArrowRight', 'KeyD', 'Period']);
+
+  // Always release flippers on keyup using physical e.code (never misses on Shift+Z or Shift+/ combos!)
+  window.addEventListener('keyup', (e) => {
+    if (LEFT_FLIP_CODES.has(e.code)) {
+      physics.setFlipper('left', false);
+    }
+    if (RIGHT_FLIP_CODES.has(e.code)) {
+      physics.setFlipper('right', false);
+    }
+  }, true);
+
+  // Guard on-screen flipper buttons against lost pointer capture / long-press contextmenu
+  for (const [btnId, side] of [['btnFlipLeft', 'left'], ['btnFlipRight', 'right']]) {
+    const fBtn = document.getElementById(btnId);
+    if (!fBtn) continue;
+    fBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    fBtn.addEventListener('lostpointercapture', () => physics.setFlipper(side, false));
+    fBtn.addEventListener('pointerleave', () => physics.setFlipper(side, false));
+    fBtn.addEventListener('pointercancel', () => physics.setFlipper(side, false));
+  }
+
+  // Global mouseup / touchend failsafe so canvas or button holds can never stick up
+  const releasePointerFlippers = () => {
+    physics.setFlipper('left', false);
+    physics.setFlipper('right', false);
+    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+  };
+  window.addEventListener('mouseup', releasePointerFlippers);
+  window.addEventListener('touchend', releasePointerFlippers);
+  window.addEventListener('touchcancel', releasePointerFlippers);
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) releaseAllFlippers();
   });
