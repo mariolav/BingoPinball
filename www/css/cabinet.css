@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.58 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
+/* === v3.9.59 Hide Glass Action Row + Start Re-Enable + Credit-Fed Extra Ball Lamps === */
 
 /* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
 #bingoExtraStrip > *.bet-flash,
@@ -1393,9 +1393,15 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   font-weight: 900 !important;
 }
 
-/* Remove EXTRA BALL, START/BET, COLLECT WIN & +10 CREDITS from the Backglass (moved to Lockdown Bar & ☰ MENU) */
+/* Completely hide BET / ADVANCE, EXTRA BALL, COLLECT WIN & +10 CREDITS from the Backglass */
+#bottomActionRow,
+#backglassPanel div:has(> #btnBet),
+#backglassPanel div:has(> #btnCollect),
+#backglassPanel div:has(> #btnInsertCoin),
+#btnBet,
 #btnExtraBall,
-#bottomActionRow {
+#btnCollect,
+#btnInsertCoin {
   display: none !important;
 }
 

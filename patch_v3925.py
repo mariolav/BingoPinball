@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """
-v3.9.58 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.59 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Preserves all v3.9.56 locked Edit Mode sizing, Lockdown Bar START/Plunger
-     wiring, ☰ MENU Coin/Collect items, and automatic end-of-game payout.
-  2. Authentic Bingo Credit-Fed Extra Balls directly inside handleBetAdvance():
-     - Adds 'extraBall' directly into the live coin-feed upgrades pool so
-       1ST -> 2ND -> 3RD Extra Ball can be awarded at any point while feeding
-       credits before Ball 1 (always ascending), immediately lighting
-       lampExtra1..3 and incrementing BALLS to 06 / 07 / 08.
-     - Includes lampExtra1..3 in handleBetAdvance()'s scanPool and styles
-       .lamp-flash-step so Extra Ball lamps visibly flash with 1X-8X, Magic,
-       and Spots on every credit fed.
-  3. Bumps version badge and cache-busters in www/index.html to v3.9.58.
+  1. Completely hides the Backglass BET / ADVANCE, EXTRA BALL, COLLECT WIN,
+     and +10 CREDITS row in all modes (START lives on the Lockdown Bar;
+     +10 CREDITS & COLLECT WIN live in ☰ MENU).
+  2. Fixes START remaining ghosted at game end: re-enables START (btnBet)
+     whenever a game ends by ANY means (all balls played, EXTRA_OR_COLLECT,
+     GAME_OVER, or TILT) so pressing START immediately starts a new game.
+  3. Preserves all v3.9.58 pre-Ball-1 Extra Balls, locked Edit Mode sizing,
+     and Lockdown Bar wiring, and bumps www/index.html to v3.9.59.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.58: Wire pre-Ball-1 Extra Balls & light flash directly into handleBetAdvance()"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.59: Hide glass Bet/Collect/+10CR row & re-enable Start on game end or Tilt"
 """
 
 import re
@@ -53,7 +50,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: 2D/3D AUTHENTIC LOCKDOWN BAR, 1-IN WOOD RAILS, COIN DOOR & 3D CABINET
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.58 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
+/* === v3.9.59 Hide Glass Action Row + Start Re-Enable + Credit-Fed Extra Ball Lamps === */
 
 /* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
 #bingoExtraStrip > *.bet-flash,
@@ -78,9 +75,15 @@ CABINET_3D_CSS = r'''
   font-weight: 900 !important;
 }
 
-/* Remove EXTRA BALL, START/BET, COLLECT WIN & +10 CREDITS from the Backglass (moved to Lockdown Bar & ☰ MENU) */
+/* Completely hide BET / ADVANCE, EXTRA BALL, COLLECT WIN & +10 CREDITS from the Backglass */
+#bottomActionRow,
+#backglassPanel div:has(> #btnBet),
+#backglassPanel div:has(> #btnCollect),
+#backglassPanel div:has(> #btnInsertCoin),
+#btnBet,
 #btnExtraBall,
-#bottomActionRow {
+#btnCollect,
+#btnInsertCoin {
   display: none !important;
 }
 
@@ -563,12 +566,13 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.58 CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.59 CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.58 3D CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.59 3D CSS block before appending
     for marker in [
+        "/* === v3.9.59 Hide Glass Action Row",
         "/* === v3.9.58 Credit-Fed Extra Ball",
         "/* === v3.9.57 Credit-Fed Extra Ball",
         "/* === v3.9.56 Locked Edit Size",
@@ -606,7 +610,7 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.58 Extra Ball lamp & cabinet CSS in cabinet.css")
+    print("  [OK] Updated v3.9.59 clean glass & cabinet CSS in cabinet.css")
 
 
 # =============================================================================
@@ -808,6 +812,70 @@ def patch_credit_fed_extra_balls() -> None:
             1,
         )
         print(f"  [OK] Added {eb_ids} to handleBetAdvance() scanPool for relay-step flashing")
+
+    # 6. Re-enable START (btnBet) whenever a game ends by ANY means (all balls played, EXTRA_OR_COLLECT, GAME_OVER, or TILT)
+    old_pinball_dis = "btnBet.disabled = state.countingBonus;"
+    new_pinball_dis = "btnBet.disabled = !state.tilted && state.countingBonus;"
+    if old_pinball_dis in code:
+        code = code.replace(old_pinball_dis, new_pinball_dis, 1)
+
+    old_bingo_btn = (
+        "    const btnBet = document.getElementById('btnBet');\n"
+        "    btnBet.textContent = state.phase === 'EXTRA_OR_COLLECT' ? 'NEW GAME (1 CR)' : 'BET / ADVANCE (1 CR)';\n"
+        "    btnBet.disabled = state.phase === 'PLAYING' || state.phase === 'PAYING';"
+    )
+    new_bingo_btn = (
+        "    const btnBet = document.getElementById('btnBet');\n"
+        "    const isGameEnded = Boolean(\n"
+        "      state.tilted ||\n"
+        "      state.phase === 'EXTRA_OR_COLLECT' ||\n"
+        "      state.phase === 'GAME_OVER' ||\n"
+        "      (state.ballsRemaining <= 0 && !physics.ball?.active)\n"
+        "    );\n"
+        "    btnBet.textContent = isGameEnded ? 'NEW GAME (1 CR)' : 'BET / ADVANCE (1 CR)';\n"
+        "    btnBet.disabled = state.phase === 'PAYING' || (!isGameEnded && state.phase === 'PLAYING');"
+    )
+    if old_bingo_btn in code:
+        code = code.replace(old_bingo_btn, new_bingo_btn, 1)
+        print("  [OK] Fixed btnBet/START to re-enable on game end (all balls or TILT) in updateUI()")
+    elif "const isGameEnded = Boolean(" in code:
+        print("  [OK] updateUI() already re-enables btnBet/START on game end or TILT")
+    else:
+        print("  [WARN] Could not locate bingo btnBet.disabled block in updateUI()", file=sys.stderr)
+
+    old_handle_end = (
+        "    if (state.phase === 'EXTRA_OR_COLLECT') {\n"
+        "      if (state.currentWin > 0) {\n"
+        "        collectWin(true);\n"
+        "        return;\n"
+        "      }\n"
+        "      onStartNewGame(true);\n"
+        "      return;\n"
+        "    }"
+    )
+    new_handle_end = (
+        "    const isGameEndedNow = Boolean(\n"
+        "      state.tilted ||\n"
+        "      state.phase === 'EXTRA_OR_COLLECT' ||\n"
+        "      state.phase === 'GAME_OVER' ||\n"
+        "      (state.ballsRemaining <= 0 && !physics.ball?.active)\n"
+        "    );\n"
+        "    if (isGameEndedNow) {\n"
+        "      if (state.currentWin > 0 && !state.tilted) {\n"
+        "        collectWin(true);\n"
+        "        return;\n"
+        "      }\n"
+        "      onStartNewGame(true);\n"
+        "      return;\n"
+        "    }"
+    )
+    if old_handle_end in code:
+        code = code.replace(old_handle_end, new_handle_end, 1)
+        print("  [OK] Updated handleBetAdvance() so START launches a new game after all balls or TILT")
+    elif "const isGameEndedNow = Boolean(" in code:
+        print("  [OK] handleBetAdvance() already handles new game after all balls or TILT")
+    else:
+        print("  [WARN] Could not locate EXTRA_OR_COLLECT check in handleBetAdvance()", file=sys.stderr)
 
     write_text(rel, code)
 
@@ -1578,7 +1646,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.58 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.59 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1586,8 +1654,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.58", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.58", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.59", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.59", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1672,14 +1740,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.58 — Wire Pre-Ball-1 Extra Balls & Light Flash Directly Into handleBetAdvance()...")
+    print("Applying v3.9.59 — Hide Glass Action Row & Re-Enable START on Game End / Tilt...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.58! Now run:")
-    print('  ./Deploy.sh push "v3.9.58: Wire pre-Ball-1 Extra Balls & light flash directly into handleBetAdvance()"')
+    print("\n✅ Updated to v3.9.59! Now run:")
+    print('  ./Deploy.sh push "v3.9.59: Hide glass Bet/Collect/+10CR row & re-enable Start on game end or Tilt"')
 
 
 if __name__ == "__main__":

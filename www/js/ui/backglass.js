@@ -610,7 +610,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
     const btnBet = document.getElementById('btnBet');
     btnBet.textContent = 'NEW GAME (1 CR)';
-    btnBet.disabled = state.countingBonus;
+    btnBet.disabled = !state.tilted && state.countingBonus;
 
     document.getElementById('btnExtraBall').disabled = true;
     document.getElementById('btnCollect').disabled = true;
@@ -1009,8 +1009,14 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     document.getElementById('tiltBar').style.width = `${state.tiltMeter}%`;
 
     const btnBet = document.getElementById('btnBet');
-    btnBet.textContent = state.phase === 'EXTRA_OR_COLLECT' ? 'NEW GAME (1 CR)' : 'BET / ADVANCE (1 CR)';
-    btnBet.disabled = state.phase === 'PLAYING' || state.phase === 'PAYING';
+    const isGameEnded = Boolean(
+      state.tilted ||
+      state.phase === 'EXTRA_OR_COLLECT' ||
+      state.phase === 'GAME_OVER' ||
+      (state.ballsRemaining <= 0 && !physics.ball?.active)
+    );
+    btnBet.textContent = isGameEnded ? 'NEW GAME (1 CR)' : 'BET / ADVANCE (1 CR)';
+    btnBet.disabled = state.phase === 'PAYING' || (!isGameEnded && state.phase === 'PLAYING');
 
     const btnExtra = document.getElementById('btnExtraBall');
     btnExtra.disabled = !(state.phase === 'EXTRA_OR_COLLECT' && state.extraBallsAwarded < table.features.extraBallsMax && !state.tilted);
@@ -1035,8 +1041,14 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     const isSq = Boolean(table.features?.magicSquares);
     const featureLabel = isSq ? 'MAGIC SQUARES' : 'MAGIC LINES';
 
-    if (state.phase === 'EXTRA_OR_COLLECT') {
-      if (state.currentWin > 0) {
+    const isGameEndedNow = Boolean(
+      state.tilted ||
+      state.phase === 'EXTRA_OR_COLLECT' ||
+      state.phase === 'GAME_OVER' ||
+      (state.ballsRemaining <= 0 && !physics.ball?.active)
+    );
+    if (isGameEndedNow) {
+      if (state.currentWin > 0 && !state.tilted) {
         collectWin(true);
         return;
       }
@@ -1126,7 +1138,11 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
         awardLampIds = ['lampSpot10'];
         dingPitch = 1.22;
         setStatus('★ SPOTS 10 LIT! ROLL OVER RIGHT STAR TO SPOT #10 FREE!');
-      } else if (pick === 'extraBall') {
+
+      updateUI();
+      triggerAwardBurst(awardLampIds);
+      audio.playStepperDing(dingPitch);
+    } else if (pick === 'extraBall') {
           const baseBalls = table.features?.ballsPerGame || 5;
           state.extraBallsAwarded = Math.min(3, (state.extraBallsAwarded || 0) + 1);
           state.ballsRemaining = baseBalls + state.extraBallsAwarded;
@@ -1134,12 +1150,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
           awardLampIds = [`lampExtra${state.extraBallsAwarded}`];
           dingPitch = 1.14 + state.extraBallsAwarded * 0.08;
           setStatus(`★ ${ord} EXTRA BALL LIT! (${state.ballsRemaining} BALLS READY BEFORE BALL 1)`);
-        } // END v3.9.58 extraBall
-
-      updateUI();
-      triggerAwardBurst(awardLampIds);
-      audio.playStepperDing(dingPitch);
-    };
+        } // END v3.9.58 extraBall;
 
     pendingBetCommit = commitAward;
     let step = 0;
