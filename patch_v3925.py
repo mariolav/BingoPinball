@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """
-v3.9.41 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.42 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Deduplicates all 3D Cabinet top buttons (📐 3D, ⛶, 🎛️ TUNE), #cab3dTuner,
-     #cabApronCoinPad, and #view3dToggleScript in www/index.html.
-  2. Strictly hides 🎛️ TUNE in 3D: OFF / 3D: TILT and floats the 3D Cabinet
-     top controls flat at top-left (z-index: 95) so 🎛️ TUNE is always crisp
-     and clickable.
-  3. Re-syncs the front Coin Door controls & minimal Pinball glass after async
-     table boot, and keeps the SHOW MORE GLASS slider, centered credit counter,
-     and 3D raised playfield shadows.
-  4. Bumps version badge and cache-busters in www/index.html to v3.9.41.
+  1. Bakes in user-tuned 3D Cabinet defaults:
+     tilt=48°, ty=0px, pfW=26.2vh, sx=1.68x, pfH=46.5vh, persp=128vh,
+     topW=43.0vh, glassH=51vh.
+  2. Roomy Brushed-Metal Front Lockdown Bezel right against the apron holding
+     Nudge (←L ↑UP R→), Magic Lines (▲▼) / Magic Squares (A B C D), EXTRA BALL
+     embedded directly in the metal, and a stationary dark round Plunger knob.
+  3. Vintage Front Coin-Door Strip directly beneath the metal bezel holding
+     BET / ADVANCE, COLLECT WIN, and the round red plastic Feed Coin button
+     next to the chrome coin slot (hiding the empty backglass row cleanly).
+  4. Portals #cab3dTopControls to document.body in 3D Cabinet mode so 3D, ⛶,
+     and 🎛️ TUNE stay flat, crisp, and clickable at top-left.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.42.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.41: Deduplicate Fullscreen button, fix 3D TUNE button & Coin pad sync"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.42: Bake tuned 3D defaults, metal bezel w/ Extra Ball & dark plunger, coin door & flat TUNE bar"
 """
 
 import re
@@ -114,15 +117,15 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 
 /* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-pf-h: 50dvh;
-  --cab-pf-w: 30.0dvh;
-  --cab-top-w: 44.5dvh;
-  --cab-glass-h: 36dvh;
-  --cab-persp: 68dvh;
-  --cab-tilt: 36deg;
-  --cab-sx: 1.34;
+  --cab-pf-h: 46.5dvh;
+  --cab-pf-w: 26.2dvh;
+  --cab-top-w: 43.0dvh;
+  --cab-glass-h: 51dvh;
+  --cab-persp: 128dvh;
+  --cab-tilt: 48deg;
+  --cab-sx: 1.68;
   --cab-ty: 0px;
-  --cab-bot-w: min(760px, 96vw);
+  --cab-bot-w: min(860px, 98vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -260,20 +263,29 @@ body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
   display: none !important;
 }
 
-/* === 1.75" Brushed-Metal Front Lockdown Bezel w/ Square Embedded Buttons (A B C D / Up-Down / Launch) === */
+/* Hide the empty #bottomActionRow inside Backglass once buttons dock to Metal Bezel & Coin Door */
+body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow {
+  display: none !important;
+}
+
+/* === Roomy Brushed-Metal Front Lockdown Bezel (Nudge, Up/Down or A-B-C-D, Extra Ball & Dark Plunger) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
-  bottom: 40px !important;
+  bottom: 38px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 98vw !important;
-  min-height: 44px !important;
+  min-height: 46px !important;
   margin: 0 !important;
-  padding: 6px 14px !important;
+  padding: 5px 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
   border-radius: 10px 10px 0 0 !important;
-  /* Authentic 1.75" Brushed Stainless-Steel Front Lockdown Bezel */
+  /* Authentic Brushed Stainless-Steel Front Lockdown Bezel */
   background:
     linear-gradient(180deg, #e5ebf1 0%, #c1cbd4 16%, #94a1ad 52%, #b4bfc9 82%, #68737e 100%) !important;
   border: 2px solid #434d56 !important;
@@ -283,6 +295,135 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
     inset 0 -2px 3px rgba(0, 0, 0, 0.42),
     0 -4px 16px rgba(0, 0, 0, 0.75) !important;
   z-index: 60 !important;
+}
+
+/* Square / Rectangular Recessed Buttons embedded right into the Metal Lockdown Bezel */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
+  border-radius: 4px !important;
+  border: 2px solid #2f3740 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 0 #1b2026,
+    0 3px 5px rgba(0, 0, 0, 0.55) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
+  transform: translateY(1px) !important;
+}
+
+/* EXTRA BALL button embedded directly onto the Brushed-Metal Front Lockdown Bezel */
+body.view-3d-cabinet:not(.edit-workbench-open) #btnExtraBall.cab-metal-btn {
+  flex: 0 0 auto !important;
+  padding: 5px 10px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  color: #fff8dc !important;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%) !important;
+  border: 2px solid #2b2118 !important;
+  border-radius: 4px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 160, 0.45),
+    0 2px 0 #1a140f,
+    0 3px 6px rgba(0, 0, 0, 0.6) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnExtraBall.cab-metal-btn:not(:disabled) {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%) !important;
+  color: #1c1005 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 0 10px rgba(251, 191, 36, 0.7),
+    0 2px 0 #451a03 !important;
+}
+
+/* Dark Stationary Round Plunger Knob on the right side of the Metal Bezel (hold longer = stronger shot) */
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
+  flex: 0 0 auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
+  border: 3px solid #cfd8e0 !important;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.85),
+    0 3px 8px rgba(0, 0, 0, 0.85) !important;
+  position: relative !important;
+  cursor: pointer !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger::after,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger:active,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch:active {
+  transform: scale(0.92) !important;
+  border-color: #fbbf24 !important;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(251, 191, 36, 0.7) !important;
+}
+
+/* === Vintage Front Coin-Door Strip (Directly Beneath Metal Bezel) w/ Bet Button, Collect & Round Coin Button === */
+#cabApronCoinPad {
+  display: none;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: fixed;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--cab-bot-w);
+  max-width: 98vw;
+  min-height: 36px;
+  padding: 3px 14px;
+  border-radius: 0 0 10px 10px;
+  /* Hammered Dark-Steel Vintage Coin Door Panel */
+  background:
+    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
+    linear-gradient(180deg, #2b2f35 0%, #1a1d21 55%, #111316 100%);
+  border: 2px solid #434d56;
+  border-top: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 24px rgba(0, 0, 0, 0.9);
+  z-index: 58;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
+  padding: 4px 12px !important;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  border-radius: 5px !important;
+  border: 1.5px solid #596570 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.65) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnStartGame {
+  min-width: 148px !important;
+  font-weight: 900 !important;
+  border-color: #fca5a5 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 10px rgba(239, 68, 68, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.75) !important;
 }
 
 /* Square / Rectangular Recessed Buttons embedded right into the Metal Lockdown Bezel */
@@ -464,6 +605,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
   top: 8px !important;
   left: 10px !important;
   z-index: 95 !important;
+  transform: none !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #btnCab3dTuner {
   display: inline-flex !important;
@@ -611,20 +753,20 @@ def patch_cabinet_css() -> None:
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.39 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Minimal Mode Sync -->
+  <!-- v3.9.42 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Hardware Deck Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
-      const TUNE_KEY = 'bingoPinball_cab3dTune_v2';
+      const TUNE_KEY = 'bingoPinball_cab3dTune_v3';
       const TUNE_DEFAULTS = {
-        tilt: 36,
+        tilt: 48,
         ty: 0,
-        pfW: 30.0,
-        sx: 1.34,
-        pfH: 50.0,
-        persp: 68,
-        topW: 44.5,
-        glassH: 36
+        pfW: 26.2,
+        sx: 1.68,
+        pfH: 46.5,
+        persp: 128,
+        topW: 43.0,
+        glassH: 51
       };
 
       const MODES = [
@@ -633,103 +775,104 @@ VIEW_3D_SCRIPT_HTML = r'''
         { id: 'cabinet', label: '🖥️ 3D: CABINET', cls: 'view-3d-cabinet' }
       ];
 
-      let coinOrigParent = null;
-      let coinOrigNext = null;
+      const origSlots = new Map();
+      let topCtrlOrigParent = null;
+      let topCtrlOrigNext = null;
       let tuneState = { ...TUNE_DEFAULTS };
 
       function loadTuneState() {
         try {
-          const raw = localStorage.getItem(TUNE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-              tuneState = { ...TUNE_DEFAULTS, ...parsed };
-            }
-          }
-        } catch (_) {}
+      function rememberSlot(el) {
+        if (!el || origSlots.has(el)) return;
+        origSlots.set(el, { parent: el.parentElement, next: el.nextSibling });
       }
 
-      function saveTuneState() {
-        try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuneState)); } catch (_) {}
-      }
-
-      function triggerCanvasResize() {
-        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-        setTimeout(() => window.dispatchEvent(new Event('resize')), 110);
-      }
-
-      function applyTuneVars(triggerResize = true) {
-        const s = document.body.style;
-        s.setProperty('--cab-tilt', `${tuneState.tilt}deg`);
-        s.setProperty('--cab-ty', `${tuneState.ty}px`);
-        s.setProperty('--cab-pf-w', `${tuneState.pfW}dvh`);
-        s.setProperty('--cab-sx', `${tuneState.sx}`);
-        s.setProperty('--cab-pf-h', `${tuneState.pfH}dvh`);
-        s.setProperty('--cab-persp', `${tuneState.persp}dvh`);
-        s.setProperty('--cab-top-w', `${tuneState.topW}dvh`);
-        s.setProperty('--cab-glass-h', `${tuneState.glassH}dvh`);
-
-        const fields = [
-          ['tuneTilt',   'tuneTiltVal',   tuneState.tilt,   v => `${v}°`],
-          ['tuneTy',     'tuneTyVal',     tuneState.ty,     v => `${v}px`],
-          ['tunePfW',    'tunePfWVal',    tuneState.pfW,    v => `${Number(v).toFixed(1)}vh`],
-          ['tuneSx',     'tuneSxVal',     tuneState.sx,     v => `${Number(v).toFixed(2)}x`],
-          ['tunePfH',    'tunePfHVal',    tuneState.pfH,    v => `${Number(v).toFixed(1)}vh`],
-          ['tunePersp',  'tunePerspVal',  tuneState.persp,  v => `${v}vh`],
-          ['tuneTopW',   'tuneTopWVal',   tuneState.topW,   v => `${Number(v).toFixed(1)}vh`],
-          ['tuneGlassH', 'tuneGlassHVal', tuneState.glassH, v => `${v}vh`]
-        ];
-        for (const [inpId, valId, val, fmt] of fields) {
-          const inp = document.getElementById(inpId);
-          const lbl = document.getElementById(valId);
-          if (inp && Number(inp.value) !== Number(val)) inp.value = String(val);
-          if (lbl) lbl.textContent = fmt(val);
+      function restoreSlot(el) {
+        const info = origSlots.get(el);
+        if (!el || !info || !info.parent) return;
+        if (info.next && info.next.parentElement === info.parent) {
+          info.parent.insertBefore(el, info.next);
+        } else {
+          info.parent.appendChild(el);
         }
-        if (triggerResize) triggerCanvasResize();
       }
 
-      function syncTableModeClasses() {
-        const flipBar = document.getElementById('flipperBar');
-        const hasFlips = Boolean(flipBar && !flipBar.classList.contains('hidden'));
-        document.body.classList.toggle('has-flippers', hasFlips);
+      function findActionButtons() {
+        const byId = (id) => document.getElementById(id);
+        let btnBet = byId('btnStartGame');
+        let btnExtra = byId('btnExtraBall');
+        let btnCollect = byId('btnCollectWin');
+        let btnCoin = byId('btnInsertCoin');
 
-        const pinPanel = document.getElementById('pinballGlassPanel');
-        const bingoStage = document.getElementById('bingoCardStage');
-        const isPinball = Boolean(
-          (pinPanel && !pinPanel.classList.contains('hidden')) ||
-          (bingoStage && bingoStage.classList.contains('hidden'))
-        );
-        document.body.classList.toggle('mode-pinball', isPinball);
+        // Text-based fallback in case any button ID differs on older builds
+        const bg = document.getElementById('backglassPanel');
+        if (bg && (!btnBet || !btnExtra || !btnCollect || !btnCoin)) {
+          bg.querySelectorAll('button').forEach((b) => {
+            const t = (b.textContent || '').toUpperCase();
+            if (!btnBet && (t.includes('BET') || t.includes('NEW GAME'))) btnBet = b;
+            else if (!btnExtra && t.includes('EXTRA BALL')) btnExtra = b;
+            else if (!btnCollect && t.includes('COLLECT')) btnCollect = b;
+            else if (!btnCoin && t.includes('CREDITS')) btnCoin = b;
+          });
+        }
+        return { btnBet, btnExtra, btnCollect, btnCoin };
       }
 
       function syncCoinPadDock() {
         const pad = document.getElementById('cabApronCoinPad');
-        let actionRow = document.getElementById('bottomActionRow');
-        if (!actionRow) {
-          const startBtn = document.getElementById('btnStartGame');
-          if (startBtn && startBtn.parentElement) {
-            actionRow = startBtn.parentElement;
-            actionRow.id = 'bottomActionRow';
-          }
-        }
-        if (!pad || !actionRow) return;
-
+        const topCtrl = document.getElementById('cab3dTopControls');
+        const plungerBtn = document.getElementById('btnPlunger') || document.getElementById('btnLaunch');
+        const metalBezel = plungerBtn ? plungerBtn.parentElement : null;
+        const { btnBet, btnExtra, btnCollect, btnCoin } = findActionButtons();
         const inCab = document.body.classList.contains('view-3d-cabinet')
           && !document.body.classList.contains('edit-workbench-open');
 
+        // Portal #cab3dTopControls to document.body in 3D Cabinet so it stays flat & crisp at top-left!
+        if (topCtrl) {
+          if (inCab) {
+            if (!topCtrlOrigParent && topCtrl.parentElement !== document.body) {
+              topCtrlOrigParent = topCtrl.parentElement;
+              topCtrlOrigNext = topCtrl.nextSibling;
+            }
+            if (topCtrl.parentElement !== document.body) {
+              document.body.appendChild(topCtrl);
+            }
+          } else if (topCtrlOrigParent && topCtrl.parentElement === document.body) {
+            if (topCtrlOrigNext && topCtrlOrigNext.parentElement === topCtrlOrigParent) {
+              topCtrlOrigParent.insertBefore(topCtrl, topCtrlOrigNext);
+            } else {
+              topCtrlOrigParent.appendChild(topCtrl);
+            }
+          }
+        }
+
+        if (!pad) return;
+        const allBtns = [btnBet, btnExtra, btnCollect, btnCoin].filter(Boolean);
+        if (allBtns.length === 0) return;
+
+        // Ensure the original parent row is tagged #bottomActionRow so CSS hides it cleanly when empty
+        allBtns.forEach((b) => rememberSlot(b));
+        const origRow = origSlots.get(allBtns[0])?.parent;
+        if (origRow && !origRow.id) origRow.id = 'bottomActionRow';
+
         if (inCab) {
-          if (!coinOrigParent && actionRow.parentElement !== pad) {
-            coinOrigParent = actionRow.parentElement;
-            coinOrigNext = actionRow.nextSibling;
+          // 1. Place EXTRA BALL directly onto the Brushed-Metal Front Lockdown Bezel (before dark plunger)
+          if (btnExtra && metalBezel && plungerBtn) {
+            btnExtra.classList.add('cab-metal-btn');
+            if (btnExtra.parentElement !== metalBezel) {
+              metalBezel.insertBefore(btnExtra, plungerBtn);
+            }
           }
-          if (actionRow.parentElement !== pad) {
-            pad.appendChild(actionRow);
+          // 2. Place BET, COLLECT WIN & round red +10 CREDITS onto the Vintage Front Coin-Door Strip
+          for (const b of [btnBet, btnCollect, btnCoin]) {
+            if (b && b.parentElement !== pad) {
+              pad.appendChild(b);
+            }
           }
-        } else if (coinOrigParent && actionRow.parentElement === pad) {
-          if (coinOrigNext && coinOrigNext.parentElement === coinOrigParent) {
-            coinOrigParent.insertBefore(actionRow, coinOrigNext);
-          } else {
-            coinOrigParent.appendChild(actionRow);
+        } else {
+          if (btnExtra) btnExtra.classList.remove('cab-metal-btn');
+          for (const b of allBtns) {
+            restoreSlot(b);
           }
         }
       }
@@ -975,7 +1118,7 @@ VIEW_3D_SCRIPT_HTML = r'''
 '''
 
 CABINET_TUNER_HTML = r'''
-  <!-- v3.9.39 Live 3D Cabinet Tuner Floating Panel -->
+  <!-- v3.9.42 Live 3D Cabinet Tuner Floating Panel -->
   <div id="cab3dTuner">
     <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
       <span class="font-oswald text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
@@ -983,10 +1126,10 @@ CABINET_TUNER_HTML = r'''
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>TILT ANGLE</span><span id="tuneTiltVal" class="text-cyan-300 font-mono">36°</span></div>
+      <div class="tuner-head"><span>TILT ANGLE</span><span id="tuneTiltVal" class="text-cyan-300 font-mono">48°</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="-1">◀</button>
-        <input type="range" id="tuneTilt" min="0" max="55" step="1" value="36" />
+        <input type="range" id="tuneTilt" min="0" max="55" step="1" value="48" />
         <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="1">▶</button>
       </div>
     </div>
@@ -1001,55 +1144,55 @@ CABINET_TUNER_HTML = r'''
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>WOOD BORDER WIDTH</span><span id="tunePfWVal" class="text-cyan-300 font-mono">30.0vh</span></div>
+      <div class="tuner-head"><span>WOOD BORDER WIDTH</span><span id="tunePfWVal" class="text-cyan-300 font-mono">26.2vh</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="-1">◀</button>
-        <input type="range" id="tunePfW" min="16" max="65" step="0.5" value="30.0" />
+        <input type="range" id="tunePfW" min="16" max="65" step="0.5" value="26.2" />
         <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="1">▶</button>
       </div>
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="tuneSxVal" class="text-cyan-300 font-mono">1.34x</span></div>
+      <div class="tuner-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="tuneSxVal" class="text-cyan-300 font-mono">1.68x</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="sx" data-dir="-1">◀</button>
-        <input type="range" id="tuneSx" min="0.80" max="1.85" step="0.02" value="1.34" />
+        <input type="range" id="tuneSx" min="0.80" max="1.85" step="0.02" value="1.68" />
         <button type="button" class="tuner-step" data-tunestep="sx" data-dir="1">▶</button>
       </div>
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>TABLE HEIGHT</span><span id="tunePfHVal" class="text-cyan-300 font-mono">50.0vh</span></div>
+      <div class="tuner-head"><span>TABLE HEIGHT</span><span id="tunePfHVal" class="text-cyan-300 font-mono">46.5vh</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="-1">◀</button>
-        <input type="range" id="tunePfH" min="30" max="75" step="0.5" value="50.0" />
+        <input type="range" id="tunePfH" min="30" max="75" step="0.5" value="46.5" />
         <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="1">▶</button>
       </div>
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>3D BOTTOM FLARE</span><span id="tunePerspVal" class="text-cyan-300 font-mono">68vh</span></div>
+      <div class="tuner-head"><span>3D BOTTOM FLARE</span><span id="tunePerspVal" class="text-cyan-300 font-mono">128vh</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="persp" data-dir="-1">◀</button>
-        <input type="range" id="tunePersp" min="35" max="130" step="2" value="68" />
+        <input type="range" id="tunePersp" min="35" max="130" step="2" value="128" />
         <button type="button" class="tuner-step" data-tunestep="persp" data-dir="1">▶</button>
       </div>
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>BACKGLASS WIDTH</span><span id="tuneTopWVal" class="text-cyan-300 font-mono">44.5vh</span></div>
+      <div class="tuner-head"><span>BACKGLASS WIDTH</span><span id="tuneTopWVal" class="text-cyan-300 font-mono">43.0vh</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="topW" data-dir="-1">◀</button>
-        <input type="range" id="tuneTopW" min="25" max="75" step="0.5" value="44.5" />
+        <input type="range" id="tuneTopW" min="25" max="75" step="0.5" value="43.0" />
         <button type="button" class="tuner-step" data-tunestep="topW" data-dir="1">▶</button>
       </div>
     </div>
 
     <div class="tuner-row">
-      <div class="tuner-head"><span>SHOW MORE GLASS (HEIGHT)</span><span id="tuneGlassHVal" class="text-cyan-300 font-mono">36vh</span></div>
+      <div class="tuner-head"><span>SHOW MORE GLASS (HEIGHT)</span><span id="tuneGlassHVal" class="text-cyan-300 font-mono">51vh</span></div>
       <div class="tuner-ctrl">
         <button type="button" class="tuner-step" data-tunestep="glassH" data-dir="-1">◀</button>
-        <input type="range" id="tuneGlassH" min="18" max="58" step="1" value="36" />
+        <input type="range" id="tuneGlassH" min="18" max="58" step="1" value="51" />
         <button type="button" class="tuner-step" data-tunestep="glassH" data-dir="1">▶</button>
       </div>
     </div>
@@ -1064,10 +1207,6 @@ CABINET_TUNER_HTML = r'''
 '''
 
 
-def patch_index_html() -> None:
-    """Bump to v3.9.40, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
-    html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.40", html)
 def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
     """Remove all occurrences of <div ... id="elem_id" ...>...</div> cleanly."""
     tag_re = re.compile(r"<div\b|</div>", re.IGNORECASE)
@@ -1089,10 +1228,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.41, deduplicate 3D buttons/panels, and inject one clean copy of each."""
+    """Bump to v3.9.42, deduplicate 3D buttons/panels, and inject one clean copy of each."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.41", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.41", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.42", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.42", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1334,13 +1473,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.41 — Deduplicate Fullscreen Button, Fix 3D TUNE Button & Coin Pad Sync...")
+    print("Applying v3.9.42 — Bake Tuned 3D Defaults, Metal Bezel w/ Extra Ball & Dark Plunger, Coin Door & Flat TUNE Bar...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.41! Now run:")
-    print('  ./Deploy.sh push "v3.9.41: Deduplicate Fullscreen button, fix 3D TUNE button & Coin pad sync"')
+    print("\n✅ Updated to v3.9.42! Now run:")
+    print('  ./Deploy.sh push "v3.9.42: Bake tuned 3D defaults, metal bezel w/ Extra Ball & dark plunger, coin door & flat TUNE bar"')
 
 
 if __name__ == "__main__":

@@ -1435,15 +1435,15 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 
 /* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-pf-h: 50dvh;
-  --cab-pf-w: 30.0dvh;
-  --cab-top-w: 44.5dvh;
-  --cab-glass-h: 36dvh;
-  --cab-persp: 68dvh;
-  --cab-tilt: 36deg;
-  --cab-sx: 1.34;
+  --cab-pf-h: 46.5dvh;
+  --cab-pf-w: 26.2dvh;
+  --cab-top-w: 43.0dvh;
+  --cab-glass-h: 51dvh;
+  --cab-persp: 128dvh;
+  --cab-tilt: 48deg;
+  --cab-sx: 1.68;
   --cab-ty: 0px;
-  --cab-bot-w: min(760px, 96vw);
+  --cab-bot-w: min(860px, 98vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -1581,20 +1581,29 @@ body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
   display: none !important;
 }
 
-/* === 1.75" Brushed-Metal Front Lockdown Bezel w/ Square Embedded Buttons (A B C D / Up-Down / Launch) === */
+/* Hide the empty #bottomActionRow inside Backglass once buttons dock to Metal Bezel & Coin Door */
+body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow {
+  display: none !important;
+}
+
+/* === Roomy Brushed-Metal Front Lockdown Bezel (Nudge, Up/Down or A-B-C-D, Extra Ball & Dark Plunger) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
-  bottom: 40px !important;
+  bottom: 38px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 98vw !important;
-  min-height: 44px !important;
+  min-height: 46px !important;
   margin: 0 !important;
-  padding: 6px 14px !important;
+  padding: 5px 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
   border-radius: 10px 10px 0 0 !important;
-  /* Authentic 1.75" Brushed Stainless-Steel Front Lockdown Bezel */
+  /* Authentic Brushed Stainless-Steel Front Lockdown Bezel */
   background:
     linear-gradient(180deg, #e5ebf1 0%, #c1cbd4 16%, #94a1ad 52%, #b4bfc9 82%, #68737e 100%) !important;
   border: 2px solid #434d56 !important;
@@ -1604,6 +1613,135 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
     inset 0 -2px 3px rgba(0, 0, 0, 0.42),
     0 -4px 16px rgba(0, 0, 0, 0.75) !important;
   z-index: 60 !important;
+}
+
+/* Square / Rectangular Recessed Buttons embedded right into the Metal Lockdown Bezel */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
+  border-radius: 4px !important;
+  border: 2px solid #2f3740 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 0 #1b2026,
+    0 3px 5px rgba(0, 0, 0, 0.55) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
+  transform: translateY(1px) !important;
+}
+
+/* EXTRA BALL button embedded directly onto the Brushed-Metal Front Lockdown Bezel */
+body.view-3d-cabinet:not(.edit-workbench-open) #btnExtraBall.cab-metal-btn {
+  flex: 0 0 auto !important;
+  padding: 5px 10px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  color: #fff8dc !important;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%) !important;
+  border: 2px solid #2b2118 !important;
+  border-radius: 4px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 160, 0.45),
+    0 2px 0 #1a140f,
+    0 3px 6px rgba(0, 0, 0, 0.6) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnExtraBall.cab-metal-btn:not(:disabled) {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%) !important;
+  color: #1c1005 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 0 10px rgba(251, 191, 36, 0.7),
+    0 2px 0 #451a03 !important;
+}
+
+/* Dark Stationary Round Plunger Knob on the right side of the Metal Bezel (hold longer = stronger shot) */
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
+  flex: 0 0 auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: radial-gradient(circle at 36% 32%, #525964 0%, #262a30 48%, #101216 86%, #050608 100%) !important;
+  border: 3px solid #cfd8e0 !important;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.85),
+    0 3px 8px rgba(0, 0, 0, 0.85) !important;
+  position: relative !important;
+  cursor: pointer !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger::after,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, #3a404a 0%, #15181d 70%, #090b0e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger:active,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch:active {
+  transform: scale(0.92) !important;
+  border-color: #fbbf24 !important;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(251, 191, 36, 0.7) !important;
+}
+
+/* === Vintage Front Coin-Door Strip (Directly Beneath Metal Bezel) w/ Bet Button, Collect & Round Coin Button === */
+#cabApronCoinPad {
+  display: none;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: fixed;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--cab-bot-w);
+  max-width: 98vw;
+  min-height: 36px;
+  padding: 3px 14px;
+  border-radius: 0 0 10px 10px;
+  /* Hammered Dark-Steel Vintage Coin Door Panel */
+  background:
+    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
+    linear-gradient(180deg, #2b2f35 0%, #1a1d21 55%, #111316 100%);
+  border: 2px solid #434d56;
+  border-top: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 24px rgba(0, 0, 0, 0.9);
+  z-index: 58;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
+  padding: 4px 12px !important;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  border-radius: 5px !important;
+  border: 1.5px solid #596570 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.65) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnStartGame {
+  min-width: 148px !important;
+  font-weight: 900 !important;
+  border-color: #fca5a5 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 10px rgba(239, 68, 68, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.75) !important;
 }
 
 /* Square / Rectangular Recessed Buttons embedded right into the Metal Lockdown Bezel */
@@ -1785,6 +1923,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
   top: 8px !important;
   left: 10px !important;
   z-index: 95 !important;
+  transform: none !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #btnCab3dTuner {
   display: inline-flex !important;
