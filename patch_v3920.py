@@ -202,15 +202,37 @@ function getFreshnessBadge(stars) {
 let prefsObserver = null;
 let isApplyingPrefs = false;
 
-function resolveCardTableId(cardEl, idx, tablesArray) {
-  if (cardEl.dataset && cardEl.dataset.tableId) return cardEl.dataset.tableId;
-  const txt = (cardEl.textContent || '').toUpperCase();
-  // Prefer longest matching table name so "MAGIC LINES MOD1" matches before "MAGIC LINES"
-  const byLen = [...tablesArray].sort((a, b) => (b.name || '').length - (a.name || '').length);
-  for (const t of byLen) {
-    if (t.name && txt.includes(t.name.toUpperCase())) return t.id;
+function getCardTitleText(cardEl) {
+  const heading = cardEl.querySelector('h3, h4, .font-oswald, .font-bold');
+  if (heading && heading.textContent) return heading.textContent.trim().toUpperCase();
+  const firstLine = (cardEl.textContent || '').trim().split('\n')[0] || '';
+  return firstLine.trim().toUpperCase();
+}
+
+function resolveCardTableId(cardEl, idx, tablesArray, claimedIds) {
+  if (cardEl.dataset && cardEl.dataset.tableId && !claimedIds.has(cardEl.dataset.tableId)) {
+    return cardEl.dataset.tableId;
   }
-  return tablesArray[idx]?.id || null;
+  const titleTxt = getCardTitleText(cardEl);
+  const fullTxt = (cardEl.textContent || '').toUpperCase();
+  const unclaimed = tablesArray.filter(t => !claimedIds.has(t.id));
+
+  // 1. Exact title match first (prevents "MAGIC LINES" colliding with "MAGIC LINES MOD")
+  for (const t of unclaimed) {
+    if (t.name && titleTxt === t.name.trim().toUpperCase()) return t.id;
+  }
+  // 2. Longest unclaimed table name contained in the card title
+  const byLen = [...unclaimed].sort((a, b) => (b.name || '').length - (a.name || '').length);
+  for (const t of byLen) {
+    if (t.name && titleTxt.includes(t.name.trim().toUpperCase())) return t.id;
+  }
+  // 3. Longest unclaimed table name contained anywhere in the card text
+  for (const t of byLen) {
+    if (t.name && fullTxt.includes(t.name.trim().toUpperCase())) return t.id;
+  }
+  // 4. Positional / first-unclaimed fallback so the last card NEVER loses its stars or ▲/▼ controls
+  if (tablesArray[idx] && !claimedIds.has(tablesArray[idx].id)) return tablesArray[idx].id;
+  return unclaimed[0]?.id || null;
 }
 
 // Enhance #tablesModal & #tablesList with 5-star favorites, freshness %, and ▲/▼ startup ordering
@@ -222,6 +244,7 @@ export function attachTableRankingUI(tablesArray) {
   if (prefsObserver) prefsObserver.disconnect();
 
   try {
+    listEl.classList.add('pb-2');
     applyTableOrder(tablesArray);
 
     // 1. Ensure top Ranking/Order toolbar exists once right above #tablesList
@@ -265,7 +288,7 @@ export function attachTableRankingUI(tablesArray) {
     const rawCards = Array.from(listEl.children);
     const cardById = new Map();
     rawCards.forEach((cardEl, idx) => {
-      const tid = resolveCardTableId(cardEl, idx, tablesArray);
+      const tid = resolveCardTableId(cardEl, idx, tablesArray, cardById);
       if (tid && !cardById.has(tid)) {
         cardEl.dataset.tableId = tid;
         cardById.set(tid, cardEl);
@@ -494,10 +517,10 @@ def bundle_standard_tables() -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version badge and asset cache-busters in www/index.html to v3.9.22."""
+    """Bump version badge and asset cache-busters in www/index.html to v3.9.23."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.22", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.22", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.23", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.23", html)
     write_text("index.html", html)
 
 
@@ -506,14 +529,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.22 — Fix TABLES Modal Freeze + 5-Star Favorites & Startup Order...")
+    print("Applying v3.9.23 — Fix Last Table Entry Stars & Move Controls...")
     write_text("js/ui/tablePrefs.js", TABLE_PREFS_JS)
     patch_main_js()
     bundle_standard_tables()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.22! Now run:")
-    print('  ./Deploy.sh push "v3.9.22: Fix TABLES modal MutationObserver freeze & enable 5-star favorites"')
+    print("\n✅ Updated to v3.9.23! Now run:")
+    print('  ./Deploy.sh push "v3.9.23: Fix last table entry stars & move controls in TABLES modal"')
 
 
 if __name__ == "__main__":

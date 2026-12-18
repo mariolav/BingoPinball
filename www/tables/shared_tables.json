@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "exportedAt": "2026-12-18T03:33:44.456160Z",
+  "exportedAt": "2026-12-18T04:18:58.637818Z",
   "tables": [
     {
       "id": "flipper-squares-1962",
@@ -2574,596 +2574,6 @@
       "updatedAt": "2026-12-17T18:47:40.448084+00:00"
     },
     {
-      "id": "silver-comet-1974",
-      "baseTableId": "silver-comet-1974",
-      "name": "SILVER COMET",
-      "description": "1970s Electromechanical Pinball (Non-Bingo)! 3 Pop Bumpers, A-B-C Top Lanes, 5-Bank Drop Targets, Kickout Saucer, Slingshots & 5-Reel Score Glass.",
-      "geometry": {
-        "PF_W": 460,
-        "PF_H": 760,
-        "LANE_X": 412,
-        "LANE_CENTER": 434,
-        "GATE_PIVOT_Y": 158,
-        "BALL_R": 9,
-        "HOLE_R": 12.8,
-        "holeRows": [],
-        "returnHole": {
-          "x": 214,
-          "y": 696,
-          "r": 15,
-          "isOuthole": true
-        },
-        "starTargets": [],
-        "rolloverLanes": [
-          {
-            "id": "A",
-            "label": "A",
-            "x": 152,
-            "y": 128,
-            "r": 14
-          },
-          {
-            "id": "B",
-            "label": "B",
-            "x": 204,
-            "y": 128,
-            "r": 14
-          },
-          {
-            "id": "C",
-            "label": "C",
-            "x": 256,
-            "y": 128,
-            "r": 14
-          }
-        ],
-        "popBumpers": [
-          {
-            "id": "pb1",
-            "x": 142,
-            "y": 236,
-            "r": 21,
-            "color": "#e63928",
-            "cap": "#fff1a8",
-            "points": 100
-          },
-          {
-            "id": "pb2",
-            "x": 282,
-            "y": 236,
-            "r": 21,
-            "color": "#288ce6",
-            "cap": "#d6f4ff",
-            "points": 100
-          },
-          {
-            "id": "pb3",
-            "x": 209,
-            "y": 289,
-            "r": 21,
-            "color": "#f09e1f",
-            "cap": "#fff5c2",
-            "points": 100
-          }
-        ],
-        "dropTargets": [
-          {
-            "id": 0,
-            "x": 54,
-            "y": 280,
-            "r": 10.5,
-            "points": 500
-          },
-          {
-            "id": 1,
-            "x": 59,
-            "y": 312,
-            "r": 10.5,
-            "points": 500
-          },
-          {
-            "id": 2,
-            "x": 64,
-            "y": 344,
-            "r": 10.5,
-            "points": 500
-          },
-          {
-            "id": 3,
-            "x": 69,
-            "y": 376,
-            "r": 10.5,
-            "points": 500
-          },
-          {
-            "id": 4,
-            "x": 74,
-            "y": 408,
-            "r": 10.5,
-            "points": 500
-          },
-          {
-            "id": 5,
-            "bank": "left",
-            "x": 167,
-            "y": 386,
-            "r": 9.8,
-            "points": 500,
-            "litPoints": 1000,
-            "lit": false,
-            "label": ""
-          },
-          {
-            "id": 6,
-            "bank": "right",
-            "x": 210,
-            "y": 386,
-            "r": 9.8,
-            "points": 500,
-            "litPoints": 1000,
-            "lit": false,
-            "label": ""
-          },
-          {
-            "id": 7,
-            "bank": "right",
-            "x": 249,
-            "y": 386,
-            "r": 9.8,
-            "points": 500,
-            "litPoints": 1000,
-            "lit": false,
-            "label": ""
-          }
-        ],
-        "saucer": {
-          "x": 342,
-          "y": 336,
-          "r": 15.5,
-          "points": 1000,
-          "ejectVx": -5.6,
-          "ejectVy": 3.1
-        },
-        "slingshots": [
-          {
-            "side": "left",
-            "ax": 59,
-            "ay": 510,
-            "bx": 121,
-            "by": 621,
-            "cx": 61,
-            "cy": 589,
-            "kickX": 4.8,
-            "kickY": -3.2,
-            "points": 10,
-            "coverStyle": "ruby"
-          },
-          {
-            "side": "right",
-            "ax": 367,
-            "ay": 513,
-            "bx": 305,
-            "by": 621,
-            "cx": 367,
-            "cy": 587,
-            "kickX": -4.8,
-            "kickY": -3.2,
-            "points": 10,
-            "coverStyle": "ruby"
-          }
-        ],
-        "flippers": [
-          {
-            "side": "left",
-            "x": 122,
-            "y": 623,
-            "length": 66,
-            "restAngle": 0.44,
-            "activeAngle": -0.52
-          },
-          {
-            "side": "right",
-            "x": 307,
-            "y": 623,
-            "length": 66,
-            "restAngle": 2.701592653589793,
-            "activeAngle": 3.661592653589793
-          }
-        ],
-        "posts": [
-          {
-            "x": 43,
-            "y": 148,
-            "r": 10.5,
-            "color": "red"
-          },
-          {
-            "x": 126,
-            "y": 104,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 178,
-            "y": 104,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 230,
-            "y": 104,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 282,
-            "y": 104,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 126,
-            "y": 156,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 178,
-            "y": 156,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 230,
-            "y": 156,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 282,
-            "y": 156,
-            "r": 5.5,
-            "color": "yellow"
-          },
-          {
-            "x": 344,
-            "y": 186,
-            "r": 7.5,
-            "color": "red"
-          },
-          {
-            "x": 374,
-            "y": 266,
-            "r": 7.5,
-            "color": "yellow"
-          },
-          {
-            "x": 368,
-            "y": 404,
-            "r": 8,
-            "color": "red"
-          },
-          {
-            "x": 64,
-            "y": 444,
-            "r": 7.5,
-            "color": "yellow"
-          }
-        ],
-        "wallSegments": [
-          {
-            "x1": 27,
-            "y1": 205,
-            "x2": 27,
-            "y2": 598,
-            "isSpring": true
-          },
-          {
-            "x1": 22,
-            "y1": 594,
-            "x2": 198,
-            "y2": 703,
-            "cx": 110,
-            "cy": 664,
-            "isSpring": true
-          },
-          {
-            "x1": 404,
-            "y1": 205,
-            "x2": 404,
-            "y2": 606,
-            "isSpring": false
-          },
-          {
-            "x1": 404,
-            "y1": 604,
-            "x2": 234,
-            "y2": 703,
-            "isSpring": false
-          },
-          {
-            "x1": 126,
-            "y1": 104,
-            "x2": 126,
-            "y2": 156
-          },
-          {
-            "x1": 178,
-            "y1": 104,
-            "x2": 178,
-            "y2": 156
-          },
-          {
-            "x1": 230,
-            "y1": 104,
-            "x2": 230,
-            "y2": 156
-          },
-          {
-            "x1": 282,
-            "y1": 104,
-            "x2": 282,
-            "y2": 156
-          },
-          {
-            "x1": 60,
-            "y1": 511,
-            "x2": 62,
-            "y2": 590
-          },
-          {
-            "x1": 61,
-            "y1": 589,
-            "x2": 121,
-            "y2": 621
-          },
-          {
-            "x1": 367,
-            "y1": 513,
-            "x2": 367,
-            "y2": 587
-          },
-          {
-            "x1": 367,
-            "y1": 587,
-            "x2": 305,
-            "y2": 621
-          }
-        ],
-        "apronCards": [
-          {
-            "id": "magic",
-            "x": 28,
-            "y": 698,
-            "w": 122,
-            "h": 58,
-            "title": "SILVER COMET \u2022 1974",
-            "lines": [
-              "LIGHT A-B-C LANES",
-              "FOR 2X-5X BONUS.",
-              "CLEAR 5 DROP TARGETS",
-              "FOR 5,000 & EXTRA BALL!"
-            ],
-            "cta": "5 BALLS PER GAME",
-            "accent": "#7c24a8"
-          },
-          {
-            "id": "stars",
-            "x": 278,
-            "y": 698,
-            "w": 122,
-            "h": 58,
-            "title": "SAUCER & BUMPERS",
-            "lines": [
-              "POP BUMPERS: 100 PTS",
-              "SAUCER: 1,000 + BONUS",
-              "SLINGSHOTS: 10 PTS",
-              "Z / SHIFT TO FLIP"
-            ],
-            "cta": "CLICK FOR RULES",
-            "accent": "#b83214"
-          }
-        ],
-        "bottomCover": {
-          "enabled": true,
-          "pts": [
-            {
-              "x": 22,
-              "y": 598
-            },
-            {
-              "x": 96,
-              "y": 649
-            },
-            {
-              "x": 195,
-              "y": 704
-            },
-            {
-              "x": 233,
-              "y": 705
-            },
-            {
-              "x": 317,
-              "y": 656
-            },
-            {
-              "x": 406,
-              "y": 604
-            }
-          ],
-          "curveDy": 19,
-          "style": "emerald"
-        },
-        "_hideBgArt": false,
-        "_customTheme": {
-          "name": "GEN-214",
-          "pattern": "sunburst",
-          "skyTop": "hsl(214, 62%, 11%)",
-          "skyBot": "hsl(214, 58%, 28%)",
-          "bodyTop": "hsl(214, 55%, 15%)",
-          "bodyMid": "hsl(277, 52%, 26%)",
-          "bodyBot": "hsl(52, 64%, 48%)",
-          "accent": "hsl(52, 92%, 74%)",
-          "glassBg": "linear-gradient(180deg, hsl(214, 60%, 14%) 0%, hsl(277, 54%, 26%) 46%, hsl(214, 58%, 18%) 80%, hsl(214, 65%, 9%) 100%)",
-          "marqueeBg": "linear-gradient(180deg, hsl(277, 70%, 38%) 0%, hsl(277, 72%, 24%) 55%, hsl(277, 75%, 14%) 100%)"
-        },
-        "_vectorBg": {
-          "name": "RED ROCKET",
-          "glassBg": "linear-gradient(180deg, #2b0912 0%, #781322 48%, #102542 84%, #081224 100%)",
-          "marqueeBg": "linear-gradient(180deg, #d93829 0%, #991810 55%, #590a06 100%)",
-          "bgGradient": [
-            [
-              0,
-              "#c73232"
-            ],
-            [
-              0.48,
-              "#a82228"
-            ],
-            [
-              0.85,
-              "#19355c"
-            ],
-            [
-              1,
-              "#0e1d36"
-            ]
-          ],
-          "shapes": [
-            {
-              "type": "sunburst",
-              "cx": 214,
-              "cy": 480,
-              "r": 560,
-              "rays": 20,
-              "colorA": "rgba(255,240,190,0.14)",
-              "colorB": "rgba(15,28,58,0.12)"
-            },
-            {
-              "type": "circle",
-              "x": 214,
-              "y": 475,
-              "r": 84,
-              "fill": "rgba(18,38,72,0.55)",
-              "stroke": "#ffe588",
-              "lineWidth": 2.5
-            },
-            {
-              "type": "planet",
-              "x": 96,
-              "y": 186,
-              "r": 16,
-              "rot": -0.35,
-              "colorA": "#ffd166",
-              "colorB": "#e76f51",
-              "ringColor": "#fff3b0"
-            },
-            {
-              "type": "rocket",
-              "x": 214,
-              "y": 448,
-              "rot": 0,
-              "scale": 1.55,
-              "bodyColor": "#f4f1de",
-              "finColor": "#e63946",
-              "windowColor": "#48d6f0"
-            },
-            {
-              "type": "stars",
-              "fill": "#ffffff",
-              "pts": [
-                [
-                  74,
-                  88,
-                  6
-                ],
-                [
-                  140,
-                  58,
-                  5
-                ],
-                [
-                  288,
-                  58,
-                  5
-                ],
-                [
-                  354,
-                  88,
-                  6
-                ],
-                [
-                  64,
-                  340,
-                  6
-                ],
-                [
-                  364,
-                  340,
-                  6
-                ],
-                [
-                  108,
-                  536,
-                  5
-                ],
-                [
-                  320,
-                  536,
-                  5
-                ]
-              ]
-            },
-            {
-              "type": "text",
-              "x": 214,
-              "y": 356,
-              "text": "BLAST OFF",
-              "size": 14,
-              "fill": "#fff3b0",
-              "stroke": "#4a0c12"
-            }
-          ]
-        },
-        "_svgBg": null,
-        "_savedCredits": 15,
-        "rolloverStars": [
-          {
-            "id": "rstar_1797545279052",
-            "x": 114,
-            "y": 346,
-            "r": 16,
-            "points": 100,
-            "litPoints": 1000,
-            "lit": false,
-            "label": "STAR"
-          },
-          {
-            "id": "rstar_1797545292862",
-            "x": 345,
-            "y": 485,
-            "r": 16,
-            "points": 100,
-            "litPoints": 1000,
-            "lit": false,
-            "label": "STAR"
-          },
-          {
-            "id": "rstar_1797545300966",
-            "x": 94,
-            "y": 488,
-            "r": 16,
-            "points": 100,
-            "litPoints": 1000,
-            "lit": false,
-            "label": "STAR"
-          }
-        ]
-      },
-      "updatedAt": "2026-12-17T22:08:51.936744+00:00"
-    },
-    {
       "id": "galactic-ramp-1982",
       "baseTableId": "galactic-ramp-1982",
       "name": "GALACTIC RAMP",
@@ -4653,6 +4063,712 @@
         "_savedCredits": 822
       },
       "updatedAt": "2026-12-18T03:10:04.512831+00:00"
+    },
+    {
+      "id": "silver-comet-1974",
+      "baseTableId": "silver-comet-1974",
+      "name": "SILVER COMET",
+      "description": "1970s Electromechanical Pinball (Non-Bingo)! 3 Pop Bumpers, A-B-C Top Lanes, 5-Bank Drop Targets, Kickout Saucer, Slingshots & 5-Reel Score Glass.",
+      "geometry": {
+        "PF_W": 460,
+        "PF_H": 760,
+        "LANE_X": 412,
+        "LANE_CENTER": 434,
+        "GATE_PIVOT_Y": 158,
+        "BALL_R": 9,
+        "HOLE_R": 12.8,
+        "holeRows": [],
+        "returnHole": {
+          "x": 214,
+          "y": 696,
+          "r": 15,
+          "isOuthole": true
+        },
+        "starTargets": [],
+        "rolloverLanes": [
+          {
+            "id": "A",
+            "label": "A",
+            "x": 152,
+            "y": 128,
+            "r": 14
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "x": 204,
+            "y": 128,
+            "r": 14
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "x": 256,
+            "y": 128,
+            "r": 14
+          }
+        ],
+        "popBumpers": [
+          {
+            "id": "pb1",
+            "x": 142,
+            "y": 236,
+            "r": 21,
+            "color": "#e63928",
+            "cap": "#fff1a8",
+            "points": 100
+          },
+          {
+            "id": "pb2",
+            "x": 282,
+            "y": 236,
+            "r": 21,
+            "color": "#288ce6",
+            "cap": "#d6f4ff",
+            "points": 100
+          },
+          {
+            "id": "pb3",
+            "x": 213,
+            "y": 201,
+            "r": 21,
+            "color": "#f09e1f",
+            "cap": "#fff5c2",
+            "points": 100
+          }
+        ],
+        "dropTargets": [
+          {
+            "id": 0,
+            "x": 75,
+            "y": 274,
+            "r": 10.5,
+            "points": 500
+          },
+          {
+            "id": 1,
+            "x": 100,
+            "y": 314,
+            "r": 10.5,
+            "points": 500
+          },
+          {
+            "id": 2,
+            "x": 137,
+            "y": 351,
+            "r": 10.5,
+            "points": 500
+          },
+          {
+            "id": 3,
+            "x": 167,
+            "y": 394,
+            "r": 10.5,
+            "points": 500
+          },
+          {
+            "id": 4,
+            "x": 281,
+            "y": 387,
+            "r": 10.5,
+            "points": 500
+          },
+          {
+            "id": 5,
+            "bank": "left",
+            "x": 303,
+            "y": 342,
+            "r": 9.8,
+            "points": 500,
+            "litPoints": 1000,
+            "lit": false,
+            "label": ""
+          },
+          {
+            "id": 6,
+            "bank": "right",
+            "x": 326,
+            "y": 294,
+            "r": 9.8,
+            "points": 500,
+            "litPoints": 1000,
+            "lit": false,
+            "label": ""
+          },
+          {
+            "id": 7,
+            "bank": "right",
+            "x": 349,
+            "y": 257,
+            "r": 9.8,
+            "points": 500,
+            "litPoints": 1000,
+            "lit": false,
+            "label": ""
+          }
+        ],
+        "saucer": {
+          "x": 342,
+          "y": 336,
+          "r": 15.5,
+          "points": 1000,
+          "ejectVx": -5.6,
+          "ejectVy": 3.1
+        },
+        "slingshots": [
+          {
+            "side": "left",
+            "ax": 60,
+            "ay": 507,
+            "bx": 122,
+            "by": 618,
+            "cx": 68,
+            "cy": 585,
+            "kickX": 4.8,
+            "kickY": -3.2,
+            "points": 10,
+            "coverStyle": "emerald"
+          },
+          {
+            "side": "right",
+            "ax": 367,
+            "ay": 513,
+            "bx": 305,
+            "by": 621,
+            "cx": 367,
+            "cy": 587,
+            "kickX": -4.8,
+            "kickY": -3.2,
+            "points": 10,
+            "coverStyle": "emerald"
+          }
+        ],
+        "flippers": [
+          {
+            "side": "left",
+            "x": 122,
+            "y": 616,
+            "length": 66,
+            "restAngle": 0.44,
+            "activeAngle": -0.52
+          },
+          {
+            "side": "right",
+            "x": 307,
+            "y": 623,
+            "length": 66,
+            "restAngle": 2.701592653589793,
+            "activeAngle": 3.661592653589793
+          }
+        ],
+        "posts": [
+          {
+            "x": 43,
+            "y": 148,
+            "r": 10.5,
+            "color": "red"
+          },
+          {
+            "x": 126,
+            "y": 104,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 178,
+            "y": 104,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 230,
+            "y": 104,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 282,
+            "y": 104,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 126,
+            "y": 156,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 178,
+            "y": 156,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 230,
+            "y": 156,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 282,
+            "y": 156,
+            "r": 5.5,
+            "color": "yellow"
+          },
+          {
+            "x": 344,
+            "y": 186,
+            "r": 7.5,
+            "color": "red"
+          },
+          {
+            "x": 374,
+            "y": 266,
+            "r": 7.5,
+            "color": "yellow"
+          },
+          {
+            "x": 368,
+            "y": 404,
+            "r": 8,
+            "color": "red"
+          },
+          {
+            "x": 40,
+            "y": 444,
+            "r": 7.5,
+            "color": "yellow"
+          },
+          {
+            "x": 402,
+            "y": 444,
+            "r": 7.5,
+            "color": "yellow"
+          }
+        ],
+        "wallSegments": [
+          {
+            "x1": 27,
+            "y1": 205,
+            "x2": 27,
+            "y2": 598,
+            "isSpring": true
+          },
+          {
+            "x1": 22,
+            "y1": 594,
+            "x2": 198,
+            "y2": 703,
+            "cx": 124,
+            "cy": 664,
+            "isSpring": true
+          },
+          {
+            "x1": 416,
+            "y1": 212,
+            "x2": 416,
+            "y2": 599,
+            "isSpring": true
+          },
+          {
+            "x1": 416,
+            "y1": 600,
+            "x2": 234,
+            "y2": 703,
+            "isSpring": true
+          },
+          {
+            "x1": 126,
+            "y1": 104,
+            "x2": 126,
+            "y2": 156,
+            "isSpring": true
+          },
+          {
+            "x1": 178,
+            "y1": 104,
+            "x2": 178,
+            "y2": 156,
+            "isSpring": true
+          },
+          {
+            "x1": 230,
+            "y1": 104,
+            "x2": 230,
+            "y2": 156,
+            "isSpring": true
+          },
+          {
+            "x1": 282,
+            "y1": 104,
+            "x2": 282,
+            "y2": 156,
+            "isSpring": true
+          },
+          {
+            "x1": 60,
+            "y1": 507,
+            "x2": 68,
+            "y2": 585,
+            "isSpring": true
+          },
+          {
+            "x1": 68,
+            "y1": 585,
+            "x2": 122,
+            "y2": 618,
+            "isSpring": true
+          },
+          {
+            "x1": 367,
+            "y1": 513,
+            "x2": 367,
+            "y2": 587,
+            "isSpring": true
+          },
+          {
+            "x1": 367,
+            "y1": 587,
+            "x2": 305,
+            "y2": 621,
+            "isSpring": true
+          }
+        ],
+        "apronCards": [
+          {
+            "id": "magic",
+            "x": 28,
+            "y": 698,
+            "w": 122,
+            "h": 58,
+            "title": "SILVER COMET \u2022 1974",
+            "lines": [
+              "LIGHT A-B-C LANES",
+              "FOR 2X-5X BONUS.",
+              "CLEAR 5 DROP TARGETS",
+              "FOR 5,000 & EXTRA BALL!"
+            ],
+            "cta": "5 BALLS PER GAME",
+            "accent": "#7c24a8"
+          },
+          {
+            "id": "stars",
+            "x": 278,
+            "y": 698,
+            "w": 122,
+            "h": 58,
+            "title": "SAUCER & BUMPERS",
+            "lines": [
+              "POP BUMPERS: 100 PTS",
+              "SAUCER: 1,000 + BONUS",
+              "SLINGSHOTS: 10 PTS",
+              "Z / SHIFT TO FLIP"
+            ],
+            "cta": "CLICK FOR RULES",
+            "accent": "#b83214"
+          }
+        ],
+        "bottomCover": {
+          "enabled": true,
+          "pts": [
+            {
+              "x": 22,
+              "y": 605
+            },
+            {
+              "x": 107,
+              "y": 660
+            },
+            {
+              "x": 192,
+              "y": 707
+            },
+            {
+              "x": 233,
+              "y": 711
+            },
+            {
+              "x": 324,
+              "y": 660
+            },
+            {
+              "x": 418,
+              "y": 606
+            }
+          ],
+          "curveDy": 19,
+          "style": "classic"
+        },
+        "_hideBgArt": false,
+        "_customTheme": {
+          "name": "GEN-214",
+          "pattern": "sunburst",
+          "skyTop": "hsl(214, 62%, 11%)",
+          "skyBot": "hsl(214, 58%, 28%)",
+          "bodyTop": "hsl(214, 55%, 15%)",
+          "bodyMid": "hsl(277, 52%, 26%)",
+          "bodyBot": "hsl(52, 64%, 48%)",
+          "accent": "hsl(52, 92%, 74%)",
+          "glassBg": "linear-gradient(180deg, hsl(214, 60%, 14%) 0%, hsl(277, 54%, 26%) 46%, hsl(214, 58%, 18%) 80%, hsl(214, 65%, 9%) 100%)",
+          "marqueeBg": "linear-gradient(180deg, hsl(277, 70%, 38%) 0%, hsl(277, 72%, 24%) 55%, hsl(277, 75%, 14%) 100%)"
+        },
+        "_vectorBg": {
+          "name": "RED ROCKET",
+          "glassBg": "linear-gradient(180deg, #2b0912 0%, #781322 48%, #102542 84%, #081224 100%)",
+          "marqueeBg": "linear-gradient(180deg, #d93829 0%, #991810 55%, #590a06 100%)",
+          "bgGradient": [
+            [
+              0,
+              "#c73232"
+            ],
+            [
+              0.48,
+              "#a82228"
+            ],
+            [
+              0.85,
+              "#19355c"
+            ],
+            [
+              1,
+              "#0e1d36"
+            ]
+          ],
+          "shapes": [
+            {
+              "type": "sunburst",
+              "cx": 214,
+              "cy": 480,
+              "r": 560,
+              "rays": 20,
+              "colorA": "rgba(255,240,190,0.14)",
+              "colorB": "rgba(15,28,58,0.12)"
+            },
+            {
+              "type": "circle",
+              "x": 214,
+              "y": 475,
+              "r": 84,
+              "fill": "rgba(18,38,72,0.55)",
+              "stroke": "#ffe588",
+              "lineWidth": 2.5
+            },
+            {
+              "type": "planet",
+              "x": 96,
+              "y": 186,
+              "r": 16,
+              "rot": -0.35,
+              "colorA": "#ffd166",
+              "colorB": "#e76f51",
+              "ringColor": "#fff3b0"
+            },
+            {
+              "type": "rocket",
+              "x": 214,
+              "y": 448,
+              "rot": 0,
+              "scale": 1.55,
+              "bodyColor": "#f4f1de",
+              "finColor": "#e63946",
+              "windowColor": "#48d6f0"
+            },
+            {
+              "type": "stars",
+              "fill": "#ffffff",
+              "pts": [
+                [
+                  74,
+                  88,
+                  6
+                ],
+                [
+                  140,
+                  58,
+                  5
+                ],
+                [
+                  288,
+                  58,
+                  5
+                ],
+                [
+                  354,
+                  88,
+                  6
+                ],
+                [
+                  64,
+                  340,
+                  6
+                ],
+                [
+                  364,
+                  340,
+                  6
+                ],
+                [
+                  108,
+                  536,
+                  5
+                ],
+                [
+                  320,
+                  536,
+                  5
+                ]
+              ]
+            },
+            {
+              "type": "text",
+              "x": 214,
+              "y": 356,
+              "text": "BLAST OFF",
+              "size": 14,
+              "fill": "#fff3b0",
+              "stroke": "#4a0c12"
+            }
+          ]
+        },
+        "_svgBg": null,
+        "_savedCredits": 10,
+        "rolloverStars": [
+          {
+            "id": "rstar_1797545279052",
+            "x": 114,
+            "y": 346,
+            "r": 16,
+            "points": 100,
+            "litPoints": 1000,
+            "lit": false,
+            "label": "STAR"
+          },
+          {
+            "id": "rstar_1797545292862",
+            "x": 345,
+            "y": 485,
+            "r": 16,
+            "points": 100,
+            "litPoints": 1000,
+            "lit": false,
+            "label": "STAR"
+          },
+          {
+            "id": "rstar_1797545300966",
+            "x": 94,
+            "y": 488,
+            "r": 16,
+            "points": 100,
+            "litPoints": 1000,
+            "lit": false,
+            "label": "STAR"
+          }
+        ],
+        "standupTargets": [
+          {
+            "id": "su_1797565659330",
+            "x": 214,
+            "y": 278,
+            "r": 10,
+            "count": 3,
+            "rot": 0,
+            "color": "#ffd000",
+            "targetStyle": "star",
+            "coverStyle": "emerald",
+            "points": 500,
+            "litPoints": 1000,
+            "lit": false,
+            "label": "/N1000 WHEN LIT",
+            "pts": [
+              {
+                "x": 182,
+                "y": 286
+              },
+              {
+                "x": 247,
+                "y": 286
+              },
+              {
+                "x": 244,
+                "y": 270
+              },
+              {
+                "x": 184,
+                "y": 270
+              }
+            ]
+          },
+          {
+            "id": "su_1797566385180",
+            "x": 46,
+            "y": 368,
+            "r": 34,
+            "count": 2,
+            "rot": 4.71238898038469,
+            "color": "#ffd000",
+            "targetStyle": "bullseye",
+            "coverStyle": "emerald",
+            "points": 500,
+            "litPoints": 1000,
+            "lit": false,
+            "label": "",
+            "pts": [
+              {
+                "x": 34,
+                "y": 412
+              },
+              {
+                "x": 82,
+                "y": 383
+              },
+              {
+                "x": 34,
+                "y": 311
+              },
+              {
+                "x": 34,
+                "y": 366
+              }
+            ]
+          },
+          {
+            "id": "su_1797566389118",
+            "x": 404,
+            "y": 309,
+            "r": 14,
+            "count": 3,
+            "rot": 1.5707963267948966,
+            "color": "#ffd000",
+            "targetStyle": "bullseye",
+            "coverStyle": "emerald",
+            "points": 500,
+            "litPoints": 1000,
+            "lit": false,
+            "label": "",
+            "pts": [
+              {
+                "x": 373,
+                "y": 269
+              },
+              {
+                "x": 412,
+                "y": 333
+              },
+              {
+                "x": 416,
+                "y": 426
+              },
+              {
+                "x": 416,
+                "y": 207
+              }
+            ],
+            "locked": true
+          }
+        ]
+      },
+      "updatedAt": "2026-12-18T04:08:57.513349+00:00"
     }
   ]
 }
