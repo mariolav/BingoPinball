@@ -1690,7 +1690,7 @@ body.edit-workbench-open #btnToggleFullscreen {
   display: none !important;
 }
 
-/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode (True Full-Width Playfield & ~1" Wood Rails) === */
+/* === v3.9.33 Full-Screen 3D Arcade Cabinet Mode (Live Tunable Variables) === */
 section:has(#playfieldWrapper),
 div:has(> #playfieldWrapper) {
   perspective: 1150px;
@@ -1700,7 +1700,7 @@ div:has(> #playfieldWrapper) {
 #playfieldWrapper {
   position: relative;
   transform-origin: 50% 56%;
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
   will-change: transform;
 }
 
@@ -1714,13 +1714,15 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
     0 22px 34px rgba(0, 0, 0, 0.74);
 }
 
-/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached flush behind wide 3D playfield!) */
+/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-pf-h: 43.5dvh;
-  /* Exact 468/780 (0.60) native aspect ratio so renderer.js adds ZERO extra tan wood on left/right! */
-  --cab-pf-w: calc(var(--cab-pf-h) * 0.60);
-  /* Match Backglass width 1:1 to the horizontally-expanded playfield top seam (26.1dvh * 1.38 = 36dvh) */
-  --cab-top-w: min(470px, 37.2dvh, 94vw);
+  --cab-pf-h: 45dvh;
+  --cab-pf-w: 27dvh;
+  --cab-top-w: 39dvh;
+  --cab-persp: 66dvh;
+  --cab-tilt: 38deg;
+  --cab-sx: 1.38;
+  --cab-ty: 0px;
   --cab-bot-w: min(740px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
@@ -1818,25 +1820,25 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  perspective: 66dvh !important;
+  perspective: var(--cab-persp) !important;
   perspective-origin: 50% 0% !important;
   overflow: visible !important;
   position: relative !important;
 }
 
-/* Exact native 0.60 canvas ratio + scaleX(1.38) = wide playfield with ONLY sleek ~1-inch wood rails! */
+/* Live-tunable 3D Cabinet Playfield wrapper */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   flex: 0 0 var(--cab-pf-h) !important;
   height: var(--cab-pf-h) !important;
   min-height: 0 !important;
   width: var(--cab-pf-w) !important;
-  max-width: var(--cab-pf-w) !important;
+  max-width: 96vw !important;
   overflow: visible !important;
   background: #2b1307 !important;
   border-left: 2px solid #2b1307 !important;
   border-right: 2px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(42deg) scaleX(1.38) !important;
+  transform: translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
   border-radius: 3px 3px 14px 14px;
   box-shadow:
     0 14px 0 #472511,
@@ -1969,7 +1971,78 @@ body.edit-workbench-open #playfieldWrapper {
 }
 body.edit-workbench-open #btnToggle3DView,
 body.edit-workbench-open #btnToggleFullscreen,
+body.edit-workbench-open #btnToggleTune3D,
+body.edit-workbench-open #cab3dTuner,
 body.edit-workbench-open .cab-side-flip-btn,
 body.edit-workbench-open #cabApronCoinPad {
   display: none !important;
+}
+
+/* Show 🎛️ TUNE button & floating tuner panel ONLY in 🖥️ 3D: CABINET mode */
+#btnToggleTune3D,
+#cab3dTuner {
+  display: none;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnToggleTune3D {
+  display: inline-flex !important;
+  align-items: center;
+}
+body.view-3d-cabinet.tune-3d-open:not(.edit-workbench-open) #cab3dTuner {
+  display: flex !important;
+}
+#cab3dTuner {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 90;
+  width: 248px;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(14, 10, 22, 0.90);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+  color: #fef3c7;
+  font-family: 'Oswald', sans-serif;
+}
+#cab3dTuner .tuner-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#cab3dTuner .tuner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+}
+#cab3dTuner .tuner-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#cab3dTuner .tuner-step {
+  width: 22px;
+  height: 20px;
+  border-radius: 5px;
+  background: #292524;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+#cab3dTuner .tuner-step:hover {
+  background: #44403c;
+}
+#cab3dTuner input[type="range"] {
+  flex: 1 1 auto;
+  accent-color: #fbbf24;
+  height: 16px;
+  cursor: pointer;
 }

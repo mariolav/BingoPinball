@@ -1,27 +1,25 @@
 #!/usr/bin/env python3
 """
-v3.9.32 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.33 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Eliminates the thick tan wood side slabs in 🖥️ 3D: CABINET mode by
-     matching #playfieldWrapper to the exact 468x780 (0.60) canvas aspect ratio
-     so renderer.js draws ZERO extra side wood — leaving ONLY the sleek ~1-inch
-     built-in wooden rails — then expands the actual playfield horizontally
-     with scaleX(1.38) at a 42° 3D cabinet tilt.
-  2. Matches the upright glowing Backglass Headbox width 1:1 flush to the top
-     of the wooden cabinet rails.
-  3. Guarantees the translucent floating glass pad (#cabApronCoinPad) right in
-     front of the apron docks your Coin / Bet / Extra / Collect buttons cleanly.
-  4. Keeps 3D Wooden-Side Red Arcade Flipper Buttons (#cabSideFlipLeft &
-     #cabSideFlipRight) bolted flush to the outer 1-inch walnut rails (shown
-     only on flipper tables), hides #flipperBar in Cabinet mode, and keeps the
-     ⛶ Fullscreen toggle right beside 📐 3D.
-  5. Bumps version badge and asset cache-busters in www/index.html to v3.9.32.
+  1. Adds a live 🎛️ TUNE 3D floating tuner panel on the right side of
+     🖥️ 3D: CABINET mode with smooth sliders & ◀ / ▶ step buttons for:
+       - TILT (0°..55°), SLIDE Y (-120px..+160px), WOOD W (16..65 dvh),
+         STRETCH X (0.80..1.80), HEIGHT (30..75 dvh), 3D FLARE (35..130 dvh),
+         and GLASS W (25..75 dvh).
+  2. Automatically saves/registers your tuned layout in localStorage and
+     includes a 📋 COPY VALUES button (HTTP-safe) so you can share exact
+     numbers to bake in as the permanent default, plus ↺ RESET.
+  3. Keeps the translucent floating glass pad (#cabApronCoinPad), 3D Wooden-Side
+     Red Arcade Flipper Buttons, hidden #flipperBar in Cabinet mode, and ⛶
+     Fullscreen toggle.
+  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.33.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.32: True full-width 3D cabinet playfield (1-in wood rails) & visible apron Coin pad"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.33: Add Live 3D Cabinet Tuner (Tilt, Slide Y, Width, Stretch & Register)"
 """
 
 import re
@@ -49,10 +47,10 @@ def write_text(rel_path: str, content: str) -> None:
 
 
 # =============================================================================
-# 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET (ZERO EXTRA WOOD SLABS)
+# 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET (LIVE TUNABLE VARIABLES)
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode (True Full-Width Playfield & ~1" Wood Rails) === */
+/* === v3.9.33 Full-Screen 3D Arcade Cabinet Mode (Live Tunable Variables) === */
 section:has(#playfieldWrapper),
 div:has(> #playfieldWrapper) {
   perspective: 1150px;
@@ -62,7 +60,7 @@ div:has(> #playfieldWrapper) {
 #playfieldWrapper {
   position: relative;
   transform-origin: 50% 56%;
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
   will-change: transform;
 }
 
@@ -76,13 +74,15 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
     0 22px 34px rgba(0, 0, 0, 0.74);
 }
 
-/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached flush behind wide 3D playfield!) */
+/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-pf-h: 43.5dvh;
-  /* Exact 468/780 (0.60) native aspect ratio so renderer.js adds ZERO extra tan wood on left/right! */
-  --cab-pf-w: calc(var(--cab-pf-h) * 0.60);
-  /* Match Backglass width 1:1 to the horizontally-expanded playfield top seam (26.1dvh * 1.38 = 36dvh) */
-  --cab-top-w: min(470px, 37.2dvh, 94vw);
+  --cab-pf-h: 45dvh;
+  --cab-pf-w: 27dvh;
+  --cab-top-w: 39dvh;
+  --cab-persp: 66dvh;
+  --cab-tilt: 38deg;
+  --cab-sx: 1.38;
+  --cab-ty: 0px;
   --cab-bot-w: min(740px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
@@ -180,25 +180,25 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  perspective: 66dvh !important;
+  perspective: var(--cab-persp) !important;
   perspective-origin: 50% 0% !important;
   overflow: visible !important;
   position: relative !important;
 }
 
-/* Exact native 0.60 canvas ratio + scaleX(1.38) = wide playfield with ONLY sleek ~1-inch wood rails! */
+/* Live-tunable 3D Cabinet Playfield wrapper */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   flex: 0 0 var(--cab-pf-h) !important;
   height: var(--cab-pf-h) !important;
   min-height: 0 !important;
   width: var(--cab-pf-w) !important;
-  max-width: var(--cab-pf-w) !important;
+  max-width: 96vw !important;
   overflow: visible !important;
   background: #2b1307 !important;
   border-left: 2px solid #2b1307 !important;
   border-right: 2px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(42deg) scaleX(1.38) !important;
+  transform: translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
   border-radius: 3px 3px 14px 14px;
   box-shadow:
     0 14px 0 #472511,
@@ -331,20 +331,92 @@ body.edit-workbench-open #playfieldWrapper {
 }
 body.edit-workbench-open #btnToggle3DView,
 body.edit-workbench-open #btnToggleFullscreen,
+body.edit-workbench-open #btnToggleTune3D,
+body.edit-workbench-open #cab3dTuner,
 body.edit-workbench-open .cab-side-flip-btn,
 body.edit-workbench-open #cabApronCoinPad {
   display: none !important;
+}
+
+/* Show 🎛️ TUNE button & floating tuner panel ONLY in 🖥️ 3D: CABINET mode */
+#btnToggleTune3D,
+#cab3dTuner {
+  display: none;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnToggleTune3D {
+  display: inline-flex !important;
+  align-items: center;
+}
+body.view-3d-cabinet.tune-3d-open:not(.edit-workbench-open) #cab3dTuner {
+  display: flex !important;
+}
+#cab3dTuner {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 90;
+  width: 248px;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(14, 10, 22, 0.90);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+  color: #fef3c7;
+  font-family: 'Oswald', sans-serif;
+}
+#cab3dTuner .tuner-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#cab3dTuner .tuner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+}
+#cab3dTuner .tuner-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#cab3dTuner .tuner-step {
+  width: 22px;
+  height: 20px;
+  border-radius: 5px;
+  background: #292524;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+#cab3dTuner .tuner-step:hover {
+  background: #44403c;
+}
+#cab3dTuner input[type="range"] {
+  flex: 1 1 auto;
+  accent-color: #fbbf24;
+  height: 16px;
+  cursor: pointer;
 }
 '''
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.32 3D Cabinet CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.33 3D Cabinet CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.32 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.33 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.33 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.31 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.30 Full-Screen 3D Arcade Cabinet Mode",
@@ -360,17 +432,27 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.32 Full-Screen 3D Cabinet CSS in cabinet.css")
+    print("  [OK] Updated v3.9.33 Full-Screen 3D Cabinet & Live Tuner CSS in cabinet.css")
 
 
 # =============================================================================
-# 2. HTML + SELF-CONTAINED 3D CABINET, SIDE FLIPPERS, COIN PAD & FULLSCREEN JS
+# 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.32 Persistent 3D Tilt / Full-Screen 3D Cabinet / Side Flippers / Apron Coin Pad Script -->
+  <!-- v3.9.33 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Side Flippers Script -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
+      const TUNE_KEY = 'bingoPinball_cab3dTune_v1';
+      const TUNE_DEFAULTS = {
+        tilt: 38,
+        ty: 0,
+        pfW: 27.0,
+        sx: 1.38,
+        pfH: 45.0,
+        persp: 66,
+        topW: 39.0
+      };
       const MODES = [
         { id: 'off',     label: '📐 3D: OFF',     cls: null },
         { id: 'tilt',    label: '📐 3D: TILT',    cls: 'view-3d-tilt' },
@@ -379,6 +461,153 @@ VIEW_3D_SCRIPT_HTML = r'''
 
       let coinOrigParent = null;
       let coinOrigNext = null;
+      let tuneResizeRaf = null;
+      let tuneState = { ...TUNE_DEFAULTS };
+
+      function loadTuneState() {
+        try {
+          const raw = localStorage.getItem(TUNE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              tuneState = { ...TUNE_DEFAULTS, ...parsed };
+            }
+          }
+        } catch (_) {}
+      }
+
+      function saveTuneState() {
+        try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuneState)); } catch (_) {}
+      }
+
+      function applyTuneVars(triggerResize = true) {
+        const s = document.body.style;
+        s.setProperty('--cab-tilt', `${tuneState.tilt}deg`);
+        s.setProperty('--cab-ty', `${tuneState.ty}px`);
+        s.setProperty('--cab-pf-w', `${tuneState.pfW}dvh`);
+        s.setProperty('--cab-sx', `${tuneState.sx}`);
+        s.setProperty('--cab-pf-h', `${tuneState.pfH}dvh`);
+        s.setProperty('--cab-persp', `${tuneState.persp}dvh`);
+        s.setProperty('--cab-top-w', `${tuneState.topW}dvh`);
+
+        const fields = [
+          ['tuneTilt',  'tuneTiltVal',  tuneState.tilt,  v => `${v}°`],
+          ['tuneTy',    'tuneTyVal',    tuneState.ty,    v => `${v}px`],
+          ['tunePfW',   'tunePfWVal',   tuneState.pfW,   v => `${Number(v).toFixed(1)}vh`],
+          ['tuneSx',    'tuneSxVal',    tuneState.sx,    v => `${Number(v).toFixed(2)}x`],
+          ['tunePfH',   'tunePfHVal',   tuneState.pfH,   v => `${Number(v).toFixed(1)}vh`],
+          ['tunePersp', 'tunePerspVal', tuneState.persp, v => `${v}vh`],
+          ['tuneTopW',  'tuneTopWVal',  tuneState.topW,  v => `${Number(v).toFixed(1)}vh`]
+        ];
+        for (const [inId, valId, val, fmt] of fields) {
+          const inp = document.getElementById(inId);
+          const lbl = document.getElementById(valId);
+          if (inp && Number(inp.value) !== Number(val)) inp.value = String(val);
+          if (lbl) lbl.textContent = fmt(val);
+        }
+
+        if (triggerResize && document.body.classList.contains('view-3d-cabinet')) {
+          if (tuneResizeRaf) cancelAnimationFrame(tuneResizeRaf);
+          tuneResizeRaf = requestAnimationFrame(() => {
+            tuneResizeRaf = null;
+            window.dispatchEvent(new Event('resize'));
+          });
+        }
+      }
+
+      function initLiveTunerUI() {
+        loadTuneState();
+        applyTuneVars(false);
+
+        const bindings = [
+          { id: 'tuneTilt',  key: 'tilt',  step: 1,    min: 0,    max: 55 },
+          { id: 'tuneTy',    key: 'ty',    step: 4,    min: -120, max: 160 },
+          { id: 'tunePfW',   key: 'pfW',   step: 0.5,  min: 16,   max: 65 },
+          { id: 'tuneSx',    key: 'sx',    step: 0.02, min: 0.8,  max: 1.85 },
+          { id: 'tunePfH',   key: 'pfH',   step: 0.5,  min: 30,   max: 75 },
+          { id: 'tunePersp', key: 'persp', step: 2,    min: 35,   max: 130 },
+          { id: 'tuneTopW',  key: 'topW',  step: 0.5,  min: 25,   max: 75 }
+        ];
+
+        for (const b of bindings) {
+          const inp = document.getElementById(b.id);
+          if (inp) {
+            inp.addEventListener('input', () => {
+              tuneState[b.key] = Number(inp.value);
+              saveTuneState();
+              applyTuneVars(true);
+            });
+          }
+          document.querySelectorAll(`[data-tunestep="${b.key}"]`).forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const dir = Number(btn.dataset.dir || 1);
+              const raw = Number(tuneState[b.key]) + dir * b.step;
+              const clamped = Math.max(b.min, Math.min(b.max, Math.round(raw * 100) / 100));
+              tuneState[b.key] = clamped;
+              saveTuneState();
+              applyTuneVars(true);
+            });
+          });
+        }
+
+        const msgEl = document.getElementById('cab3dTuneMsg');
+        const showMsg = (txt) => {
+          if (!msgEl) return;
+          msgEl.textContent = txt;
+          setTimeout(() => { if (msgEl.textContent === txt) msgEl.textContent = 'LIVE TUNER • AUTO-SAVED'; }, 2600);
+        };
+
+        document.getElementById('btnTuneSave')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          saveTuneState();
+          showMsg('✅ REGISTERED & SAVED!');
+        });
+
+        document.getElementById('btnTuneReset')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          tuneState = { ...TUNE_DEFAULTS };
+          saveTuneState();
+          applyTuneVars(true);
+          showMsg('↺ RESET TO DEFAULTS');
+        });
+
+        document.getElementById('btnTuneCopy')?.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const summary = JSON.stringify(tuneState);
+          let ok = false;
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(summary);
+              ok = true;
+            }
+          } catch (_) {}
+          if (!ok) {
+            const ta = document.createElement('textarea');
+            ta.value = summary;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { ok = document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+          }
+          showMsg(ok ? '📋 COPIED! PASTE IN CHAT' : summary);
+        });
+
+        document.getElementById('btnTuneClose')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          document.body.classList.remove('tune-3d-open');
+        });
+
+        document.getElementById('btnToggleTune3D')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          document.body.classList.toggle('tune-3d-open');
+        });
+      }
 
       function getCoinActionRow() {
         return document.getElementById('bottomActionRow')
@@ -492,6 +721,7 @@ VIEW_3D_SCRIPT_HTML = r'''
       }
 
       function initView3D() {
+        initLiveTunerUI();
         let current = 'off';
         try { current = localStorage.getItem(STORAGE_KEY) || 'off'; } catch (_) {}
         current = applyMode(current);
@@ -553,11 +783,92 @@ VIEW_3D_SCRIPT_HTML = r'''
 '''
 
 
+CAB3D_TUNER_PANEL_HTML = r'''
+  <!-- v3.9.33 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+  <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
+    <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
+      <span class="text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
+      <button type="button" id="btnTuneClose" class="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 text-[10px] font-bold">✕</button>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>TILT ANGLE</span><span id="tuneTiltVal" class="text-cyan-300 font-mono">38°</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="-1">◀</button>
+        <input type="range" id="tuneTilt" min="0" max="55" step="1" value="38" />
+        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>SLIDE TABLE UP / DOWN</span><span id="tuneTyVal" class="text-cyan-300 font-mono">0px</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="-1">◀</button>
+        <input type="range" id="tuneTy" min="-120" max="160" step="2" value="0" />
+        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>WOOD BORDER WIDTH</span><span id="tunePfWVal" class="text-cyan-300 font-mono">27.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="-1">◀</button>
+        <input type="range" id="tunePfW" min="16" max="65" step="0.5" value="27" />
+        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="tuneSxVal" class="text-cyan-300 font-mono">1.38x</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="-1">◀</button>
+        <input type="range" id="tuneSx" min="0.8" max="1.85" step="0.02" value="1.38" />
+        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>TABLE HEIGHT</span><span id="tunePfHVal" class="text-cyan-300 font-mono">45.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="-1">◀</button>
+        <input type="range" id="tunePfH" min="30" max="75" step="0.5" value="45" />
+        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>3D BOTTOM FLARE</span><span id="tunePerspVal" class="text-cyan-300 font-mono">66vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="-1">◀</button>
+        <input type="range" id="tunePersp" min="35" max="130" step="2" value="66" />
+        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>BACKGLASS WIDTH</span><span id="tuneTopWVal" class="text-cyan-300 font-mono">39.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="-1">◀</button>
+        <input type="range" id="tuneTopW" min="25" max="75" step="0.5" value="39" />
+        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1 pt-1 border-t border-amber-400/30">
+      <button type="button" id="btnTuneSave" class="py-1 rounded text-[10px] font-bold bg-amber-400 text-stone-950 hover:brightness-110">💾 REGISTER</button>
+      <button type="button" id="btnTuneCopy" class="py-1 rounded text-[10px] font-bold bg-cyan-400 text-stone-950 hover:brightness-110">📋 COPY</button>
+      <button type="button" id="btnTuneReset" class="py-1 rounded text-[10px] font-bold bg-stone-800 text-amber-200 border border-stone-600 hover:bg-stone-700">↺ RESET</button>
+    </div>
+    <div id="cab3dTuneMsg" class="text-center text-[9.5px] tracking-wider text-emerald-300">LIVE TUNER • AUTO-SAVED</div>
+  </div>
+'''
+
+
 def patch_index_html() -> None:
-    """Bump to v3.9.32, add ⛶ Fullscreen, 3D side flipper buttons, translucent Coin pad & script."""
+    """Bump to v3.9.33, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.32", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.32", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.33", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.33", html)
 
     # 1. Ensure #btnToggle3DView exists
     if 'id="btnToggle3DView"' not in html:
@@ -594,6 +905,23 @@ def patch_index_html() -> None:
             html = html[:insert_at] + fs_btn + html[insert_at:]
             print("  [OK] Added ⛶ Fullscreen button right beside 📐 3D in index.html")
 
+    # 2b. Ensure compact 🎛️ TUNE button exists right beside ⛶ Fullscreen (visible only in Cabinet mode)
+    if 'id="btnToggleTune3D"' not in html:
+        tune_btn = (
+            '\n        <button type="button" id="btnToggleTune3D" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width & Register)"\n'
+            '          class="absolute top-2 left-[134px] z-20 px-1.5 py-1 rounded-md bg-amber-400/95 '
+            'text-stone-950 font-oswald font-bold text-[10px] sm:text-[11px] border border-amber-100 '
+            'shadow-md hover:brightness-110 active:translate-y-px">\n'
+            '          🎛️ TUNE\n'
+            '        </button>'
+        )
+        idx_fs = html.find('id="btnToggleFullscreen"')
+        end_fs = html.find("</button>", idx_fs) if idx_fs != -1 else -1
+        if end_fs != -1:
+            insert_at = end_fs + len("</button>")
+            html = html[:insert_at] + tune_btn + html[insert_at:]
+            print("  [OK] Added 🎛️ TUNE button right beside ⛶ Fullscreen in index.html")
+
     # 3. Ensure 3D wooden-side red arcade flipper buttons exist inside #playfieldWrapper
     if 'id="cabSideFlipLeft"' not in html:
         side_btns = (
@@ -611,6 +939,16 @@ def patch_index_html() -> None:
         if "</body>" in html:
             html = html.replace("</body>", pad_html + "</body>", 1)
             print("  [OK] Added #cabApronCoinPad translucent front apron Coin/Bet pad to index.html")
+
+    # 4b. Inject/refresh floating #cab3dTuner panel before </body>
+    html = re.sub(
+        r'\s*<!-- v3\.9\.33 Live 3D Cabinet Tuner Panel[^>]*-->\s*<div id="cab3dTuner"[\s\S]*?<div id="cab3dTuneMsg"[\s\S]*?</div>\s*</div>\s*',
+        "\n",
+        html,
+    )
+    if "</body>" in html:
+        html = html.replace("</body>", CAB3D_TUNER_PANEL_HTML.rstrip() + "\n</body>", 1)
+        print("  [OK] Added #cab3dTuner floating live tuner panel to index.html")
 
     # 5. Inject/refresh #view3dToggleScript cleanly before </body>
     html = re.sub(
@@ -633,12 +971,12 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.32 — True Full-Width 3D Cabinet Playfield (Zero Extra Wood) & Apron Coin Pad...")
+    print("Applying v3.9.33 — Live 3D Cabinet Tuner (Tilt, Slide Y, Wood Width, Stretch & Register)...")
     patch_cabinet_css()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.32! Now run:")
-    print('  ./Deploy.sh push "v3.9.32: True full-width 3D cabinet playfield (1-in wood rails) & visible apron Coin pad"')
+    print("\n✅ Updated to v3.9.33! Now run:")
+    print('  ./Deploy.sh push "v3.9.33: Add Live 3D Cabinet Tuner (Tilt, Slide Y, Width, Stretch & Register)"')
 
 
 if __name__ == "__main__":

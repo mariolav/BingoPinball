@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.32" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.33" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.32 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.33 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -173,7 +173,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.32
+              v3.9.33
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -289,7 +289,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.32 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.33 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -503,6 +503,10 @@
             class="px-1.5 py-1 rounded-md bg-stone-900/85 text-amber-200 font-oswald font-bold text-[10px] sm:text-[11px] border border-amber-300/60 shadow-md hover:brightness-125 active:translate-y-px">
             ⛶
           </button>
+        <button type="button" id="btnToggleTune3D" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width & Register)"
+          class="absolute top-2 left-[134px] z-20 px-1.5 py-1 rounded-md bg-amber-400/95 text-stone-950 font-oswald font-bold text-[10px] sm:text-[11px] border border-amber-100 shadow-md hover:brightness-110 active:translate-y-px">
+          🎛️ TUNE
+        </button>
         </div>
         <button type="button" id="btnTableHistory" title="Read the Prohibition Story of Bingo Pinball"
           class="absolute top-2 right-2 z-20 px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 shadow-md hover:brightness-105 active:translate-y-px">
@@ -522,7 +526,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.32) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.33) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -677,7 +681,7 @@
           </div>
         </div>
 
-        <!-- v3.9.32 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.33 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1037,9 +1041,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.32"></script>
+  <script type="module" src="./js/main.js?v=3.9.33"></script>
 
-  <!-- v3.9.32 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.33 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1079,13 +1083,100 @@
     })();
   </script>
 
-  <!-- v3.9.32 Persistent 3D Tilt, Full-Screen 3D Cabinet View & Fullscreen Toggle -->
+  <!-- v3.9.33 Persistent 3D Tilt, Full-Screen 3D Cabinet View & Fullscreen Toggle -->
 <div id="cabApronCoinPad" aria-label="Cabinet Coin & Bet Pad"></div>
+<!-- v3.9.33 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+  <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
+    <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
+      <span class="text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
+      <button type="button" id="btnTuneClose" class="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 text-[10px] font-bold">✕</button>
+    </div>
 
-  <!-- v3.9.32 Persistent 3D Tilt / Full-Screen 3D Cabinet / Side Flippers / Apron Coin Pad Script -->
+    <div class="tuner-row">
+      <div class="tuner-head"><span>TILT ANGLE</span><span id="tuneTiltVal" class="text-cyan-300 font-mono">38°</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="-1">◀</button>
+        <input type="range" id="tuneTilt" min="0" max="55" step="1" value="38" />
+        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>SLIDE TABLE UP / DOWN</span><span id="tuneTyVal" class="text-cyan-300 font-mono">0px</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="-1">◀</button>
+        <input type="range" id="tuneTy" min="-120" max="160" step="2" value="0" />
+        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>WOOD BORDER WIDTH</span><span id="tunePfWVal" class="text-cyan-300 font-mono">27.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="-1">◀</button>
+        <input type="range" id="tunePfW" min="16" max="65" step="0.5" value="27" />
+        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="tuneSxVal" class="text-cyan-300 font-mono">1.38x</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="-1">◀</button>
+        <input type="range" id="tuneSx" min="0.8" max="1.85" step="0.02" value="1.38" />
+        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>TABLE HEIGHT</span><span id="tunePfHVal" class="text-cyan-300 font-mono">45.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="-1">◀</button>
+        <input type="range" id="tunePfH" min="30" max="75" step="0.5" value="45" />
+        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>3D BOTTOM FLARE</span><span id="tunePerspVal" class="text-cyan-300 font-mono">66vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="-1">◀</button>
+        <input type="range" id="tunePersp" min="35" max="130" step="2" value="66" />
+        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>BACKGLASS WIDTH</span><span id="tuneTopWVal" class="text-cyan-300 font-mono">39.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="-1">◀</button>
+        <input type="range" id="tuneTopW" min="25" max="75" step="0.5" value="39" />
+        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1 pt-1 border-t border-amber-400/30">
+      <button type="button" id="btnTuneSave" class="py-1 rounded text-[10px] font-bold bg-amber-400 text-stone-950 hover:brightness-110">💾 REGISTER</button>
+      <button type="button" id="btnTuneCopy" class="py-1 rounded text-[10px] font-bold bg-cyan-400 text-stone-950 hover:brightness-110">📋 COPY</button>
+      <button type="button" id="btnTuneReset" class="py-1 rounded text-[10px] font-bold bg-stone-800 text-amber-200 border border-stone-600 hover:bg-stone-700">↺ RESET</button>
+    </div>
+    <div id="cab3dTuneMsg" class="text-center text-[9.5px] tracking-wider text-emerald-300">LIVE TUNER • AUTO-SAVED</div>
+  </div>
+
+  <!-- v3.9.33 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Side Flippers Script -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
+      const TUNE_KEY = 'bingoPinball_cab3dTune_v1';
+      const TUNE_DEFAULTS = {
+        tilt: 38,
+        ty: 0,
+        pfW: 27.0,
+        sx: 1.38,
+        pfH: 45.0,
+        persp: 66,
+        topW: 39.0
+      };
       const MODES = [
         { id: 'off',     label: '📐 3D: OFF',     cls: null },
         { id: 'tilt',    label: '📐 3D: TILT',    cls: 'view-3d-tilt' },
@@ -1094,6 +1185,153 @@
 
       let coinOrigParent = null;
       let coinOrigNext = null;
+      let tuneResizeRaf = null;
+      let tuneState = { ...TUNE_DEFAULTS };
+
+      function loadTuneState() {
+        try {
+          const raw = localStorage.getItem(TUNE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              tuneState = { ...TUNE_DEFAULTS, ...parsed };
+            }
+          }
+        } catch (_) {}
+      }
+
+      function saveTuneState() {
+        try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuneState)); } catch (_) {}
+      }
+
+      function applyTuneVars(triggerResize = true) {
+        const s = document.body.style;
+        s.setProperty('--cab-tilt', `${tuneState.tilt}deg`);
+        s.setProperty('--cab-ty', `${tuneState.ty}px`);
+        s.setProperty('--cab-pf-w', `${tuneState.pfW}dvh`);
+        s.setProperty('--cab-sx', `${tuneState.sx}`);
+        s.setProperty('--cab-pf-h', `${tuneState.pfH}dvh`);
+        s.setProperty('--cab-persp', `${tuneState.persp}dvh`);
+        s.setProperty('--cab-top-w', `${tuneState.topW}dvh`);
+
+        const fields = [
+          ['tuneTilt',  'tuneTiltVal',  tuneState.tilt,  v => `${v}°`],
+          ['tuneTy',    'tuneTyVal',    tuneState.ty,    v => `${v}px`],
+          ['tunePfW',   'tunePfWVal',   tuneState.pfW,   v => `${Number(v).toFixed(1)}vh`],
+          ['tuneSx',    'tuneSxVal',    tuneState.sx,    v => `${Number(v).toFixed(2)}x`],
+          ['tunePfH',   'tunePfHVal',   tuneState.pfH,   v => `${Number(v).toFixed(1)}vh`],
+          ['tunePersp', 'tunePerspVal', tuneState.persp, v => `${v}vh`],
+          ['tuneTopW',  'tuneTopWVal',  tuneState.topW,  v => `${Number(v).toFixed(1)}vh`]
+        ];
+        for (const [inId, valId, val, fmt] of fields) {
+          const inp = document.getElementById(inId);
+          const lbl = document.getElementById(valId);
+          if (inp && Number(inp.value) !== Number(val)) inp.value = String(val);
+          if (lbl) lbl.textContent = fmt(val);
+        }
+
+        if (triggerResize && document.body.classList.contains('view-3d-cabinet')) {
+          if (tuneResizeRaf) cancelAnimationFrame(tuneResizeRaf);
+          tuneResizeRaf = requestAnimationFrame(() => {
+            tuneResizeRaf = null;
+            window.dispatchEvent(new Event('resize'));
+          });
+        }
+      }
+
+      function initLiveTunerUI() {
+        loadTuneState();
+        applyTuneVars(false);
+
+        const bindings = [
+          { id: 'tuneTilt',  key: 'tilt',  step: 1,    min: 0,    max: 55 },
+          { id: 'tuneTy',    key: 'ty',    step: 4,    min: -120, max: 160 },
+          { id: 'tunePfW',   key: 'pfW',   step: 0.5,  min: 16,   max: 65 },
+          { id: 'tuneSx',    key: 'sx',    step: 0.02, min: 0.8,  max: 1.85 },
+          { id: 'tunePfH',   key: 'pfH',   step: 0.5,  min: 30,   max: 75 },
+          { id: 'tunePersp', key: 'persp', step: 2,    min: 35,   max: 130 },
+          { id: 'tuneTopW',  key: 'topW',  step: 0.5,  min: 25,   max: 75 }
+        ];
+
+        for (const b of bindings) {
+          const inp = document.getElementById(b.id);
+          if (inp) {
+            inp.addEventListener('input', () => {
+              tuneState[b.key] = Number(inp.value);
+              saveTuneState();
+              applyTuneVars(true);
+            });
+          }
+          document.querySelectorAll(`[data-tunestep="${b.key}"]`).forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const dir = Number(btn.dataset.dir || 1);
+              const raw = Number(tuneState[b.key]) + dir * b.step;
+              const clamped = Math.max(b.min, Math.min(b.max, Math.round(raw * 100) / 100));
+              tuneState[b.key] = clamped;
+              saveTuneState();
+              applyTuneVars(true);
+            });
+          });
+        }
+
+        const msgEl = document.getElementById('cab3dTuneMsg');
+        const showMsg = (txt) => {
+          if (!msgEl) return;
+          msgEl.textContent = txt;
+          setTimeout(() => { if (msgEl.textContent === txt) msgEl.textContent = 'LIVE TUNER • AUTO-SAVED'; }, 2600);
+        };
+
+        document.getElementById('btnTuneSave')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          saveTuneState();
+          showMsg('✅ REGISTERED & SAVED!');
+        });
+
+        document.getElementById('btnTuneReset')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          tuneState = { ...TUNE_DEFAULTS };
+          saveTuneState();
+          applyTuneVars(true);
+          showMsg('↺ RESET TO DEFAULTS');
+        });
+
+        document.getElementById('btnTuneCopy')?.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const summary = JSON.stringify(tuneState);
+          let ok = false;
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(summary);
+              ok = true;
+            }
+          } catch (_) {}
+          if (!ok) {
+            const ta = document.createElement('textarea');
+            ta.value = summary;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { ok = document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+          }
+          showMsg(ok ? '📋 COPIED! PASTE IN CHAT' : summary);
+        });
+
+        document.getElementById('btnTuneClose')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          document.body.classList.remove('tune-3d-open');
+        });
+
+        document.getElementById('btnToggleTune3D')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          document.body.classList.toggle('tune-3d-open');
+        });
+      }
 
       function getCoinActionRow() {
         return document.getElementById('bottomActionRow')
@@ -1207,6 +1445,7 @@
       }
 
       function initView3D() {
+        initLiveTunerUI();
         let current = 'off';
         try { current = localStorage.getItem(STORAGE_KEY) || 'off'; } catch (_) {}
         current = applyMode(current);
