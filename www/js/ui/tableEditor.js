@@ -1325,18 +1325,7 @@ export function createTableEditor({
         labelTextInput.value = '';
       } else if (selected.kind === 'textItem') {
         labelTextInput.value = item.text ?? '';
-      } else if (selected.kind === 'standupCorner') {
-      const pts = ensureStandupPts(item);
-      if (pts[selected.corner]) {
-        pts[selected.corner].x = Math.round(Math.max(24, Math.min(416, pts[selected.corner].x + dx)));
-        pts[selected.corner].y = Math.round(Math.max(26, Math.min(710, pts[selected.corner].y + dy)));
-        syncStandupCenter(item);
-      }
-    } else if (selected.kind === 'standupTarget') {
-      const pts = ensureStandupPts(item);
-      item.pts = pts.map(p => clampPlayfield(p.x + dx, p.y + dy));
-      syncStandupCenter(item);
-    } else if (selected.kind === 'helpCard') {
+      } else if (selected.kind === 'helpCard') {
         labelTextInput.value = item.title ?? '';
       } else if (selected.kind === 'saucer') {
         labelTextInput.value = item.label ?? 'SAUCER 1000';
@@ -3799,6 +3788,17 @@ export function createTableEditor({
       const cdy = Math.max(540 - minY, Math.min(754 - maxY, dy));
       bc.enabled = true;
       bc.pts = bc.pts.map(p => ({ x: p.x, y: p.y + cdy }));
+    } else if (selected.kind === 'standupCorner') {
+      const pts = ensureStandupPts(item);
+      if (pts[selected.corner]) {
+        pts[selected.corner].x = Math.round(Math.max(24, Math.min(416, pts[selected.corner].x + dx)));
+        pts[selected.corner].y = Math.round(Math.max(26, Math.min(710, pts[selected.corner].y + dy)));
+        syncStandupCenter(item);
+      }
+    } else if (selected.kind === 'standupTarget') {
+      const pts = ensureStandupPts(item);
+      item.pts = pts.map(p => clampPlayfield(p.x + dx, p.y + dy));
+      syncStandupCenter(item);
     } else if (selected.kind === 'helpCard') {
       item.x = Math.round(Math.max(22, Math.min(418 - item.w, item.x + dx)));
       item.y = Math.round(Math.max(40, Math.min(758 - item.h, item.y + dy)));
