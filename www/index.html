@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.36" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.37" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.36 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.37 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -173,7 +173,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.36
+              v3.9.37
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -289,7 +289,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.36 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.37 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -526,7 +526,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.36) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.37) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -681,7 +681,7 @@
           </div>
         </div>
 
-        <!-- v3.9.36 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.37 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1041,9 +1041,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.36"></script>
+  <script type="module" src="./js/main.js?v=3.9.37"></script>
 
-  <!-- v3.9.36 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.37 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1083,9 +1083,9 @@
     })();
   </script>
 
-  <!-- v3.9.36 Persistent 3D Tilt, Full-Screen 3D Cabinet View & Fullscreen Toggle -->
+  <!-- v3.9.37 Persistent 3D Tilt, Full-Screen 3D Cabinet View & Fullscreen Toggle -->
 <div id="cabApronCoinPad" aria-label="Cabinet Coin & Bet Pad"></div>
-<!-- v3.9.36 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.37 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
     <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
       <span class="text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
@@ -1162,7 +1162,7 @@
     </div>
     <div id="cab3dTuneMsg" class="text-center text-[9.5px] tracking-wider text-emerald-300">LIVE TUNER • AUTO-SAVED</div>
   </div>
-<!-- v3.9.36 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.37 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
     <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
       <span class="text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
@@ -1239,7 +1239,7 @@
     </div>
     <div id="cab3dTuneMsg" class="text-center text-[9.5px] tracking-wider text-emerald-300">LIVE TUNER • AUTO-SAVED</div>
   </div>
-<!-- v3.9.36 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.37 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
     <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
       <span class="text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
@@ -1316,6 +1316,85 @@
     </div>
     <div id="cab3dTuneMsg" class="text-center text-[9.5px] tracking-wider text-emerald-300">LIVE TUNER • AUTO-SAVED</div>
   </div>
+<!-- v3.9.37 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+  <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
+    <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
+      <span class="text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
+      <button type="button" id="btnTuneClose" class="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 text-[10px] font-bold">✕</button>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>TILT ANGLE</span><span id="tuneTiltVal" class="text-cyan-300 font-mono">38°</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="-1">◀</button>
+        <input type="range" id="tuneTilt" min="0" max="55" step="1" value="38" />
+        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>SLIDE TABLE UP / DOWN</span><span id="tuneTyVal" class="text-cyan-300 font-mono">0px</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="-1">◀</button>
+        <input type="range" id="tuneTy" min="-120" max="160" step="2" value="0" />
+        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>WOOD BORDER WIDTH</span><span id="tunePfWVal" class="text-cyan-300 font-mono">27.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="-1">◀</button>
+        <input type="range" id="tunePfW" min="16" max="65" step="0.5" value="27" />
+        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="tuneSxVal" class="text-cyan-300 font-mono">1.38x</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="-1">◀</button>
+        <input type="range" id="tuneSx" min="0.8" max="1.85" step="0.02" value="1.38" />
+        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>TABLE HEIGHT</span><span id="tunePfHVal" class="text-cyan-300 font-mono">45.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="-1">◀</button>
+        <input type="range" id="tunePfH" min="30" max="75" step="0.5" value="45" />
+        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>3D BOTTOM FLARE</span><span id="tunePerspVal" class="text-cyan-300 font-mono">66vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="-1">◀</button>
+        <input type="range" id="tunePersp" min="35" max="130" step="2" value="66" />
+        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="tuner-row">
+      <div class="tuner-head"><span>BACKGLASS WIDTH</span><span id="tuneTopWVal" class="text-cyan-300 font-mono">39.0vh</span></div>
+      <div class="tuner-ctrl">
+        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="-1">◀</button>
+        <input type="range" id="tuneTopW" min="25" max="75" step="0.5" value="39" />
+        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="1">▶</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1 pt-1 border-t border-amber-400/30">
+      <button type="button" id="btnTuneSave" class="py-1 rounded text-[10px] font-bold bg-amber-400 text-stone-950 hover:brightness-110">💾 REGISTER</button>
+      <button type="button" id="btnTuneCopy" class="py-1 rounded text-[10px] font-bold bg-cyan-400 text-stone-950 hover:brightness-110">📋 COPY</button>
+      <button type="button" id="btnTuneReset" class="py-1 rounded text-[10px] font-bold bg-stone-800 text-amber-200 border border-stone-600 hover:bg-stone-700">↺ RESET</button>
+    </div>
+    <div id="cab3dTuneMsg" class="text-center text-[9.5px] tracking-wider text-emerald-300">LIVE TUNER • AUTO-SAVED</div>
+  </div>
+
+  <!-- v3.9.37 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Minimal Mode Sync -->
 <!-- v3.9.33 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   <div id="cab3dTuner" aria-label="Live 3D Cabinet Tuner">
     <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">

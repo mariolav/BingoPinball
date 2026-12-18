@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-v3.9.36 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.37 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
   1. Embeds the front Coin/Bet/Extra/Collect and Nudge/Launch buttons directly
@@ -14,12 +14,12 @@ v3.9.36 Complete Standalone Patcher for BingoPinball (Modular www/ version).
        - Clean minimal Pinball (non-Bingo) glass: hides secondary bonus/lane
          clutter so only Score Reels, Ball/High & Credits show.
        - Compact Bingo glass leaving open space below in 2D mode for future use.
-  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.36.
+  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.37.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.36: Walnut-embedded controls, sharp 3D canvas, item shadows & minimal glass"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.37: Walnut-embedded controls (zero overlap), sharp 3D canvas, shadows & minimal glass"
 """
 
 import re
@@ -50,7 +50,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET (LIVE TUNABLE VARIABLES)
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.36 Minimal Backglass (2D & 3D), Sharp 3D Cabinet & Walnut-Embedded Apron === */
+/* === v3.9.37 Minimal Backglass (2D & 3D), Sharp 3D Cabinet & Walnut-Embedded Apron === */
 
 /* Compact, lower-profile Backglass in BOTH 2D (leaves space below for future widgets) & 3D */
 #backglassPanel {
@@ -271,13 +271,14 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
   justify-content: center !important;
   position: fixed !important;
   left: 50% !important;
-  bottom: 43px !important;
+  bottom: 48px !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 96vw !important;
-  min-height: 36px !important;
+  height: 40px !important;
+  min-height: 40px !important;
   z-index: 55 !important;
-  padding: 6px 16px 5px !important;
+  padding: 5px 16px 4px !important;
   border-radius: 10px 10px 0 0 !important;
   background:
     radial-gradient(circle at 12px 12px, #fde68a 0%, #b45309 2.3px, #2b1307 3.5px, transparent 4px),
@@ -331,14 +332,15 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button:active {
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) {
   position: fixed !important;
   left: 50% !important;
-  bottom: 3px !important;
+  bottom: 4px !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 96vw !important;
-  min-height: 40px !important;
+  height: 44px !important;
+  min-height: 44px !important;
   z-index: 54 !important;
   margin: 0 !important;
-  padding: 4px 16px 6px !important;
+  padding: 5px 16px 6px !important;
   border-radius: 0 0 12px 12px !important;
   background:
     radial-gradient(circle at 12px calc(100% - 11px), #fde68a 0%, #b45309 2.3px, #2b1307 3.5px, transparent 4px),
@@ -367,259 +369,6 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > d
     0 0 0 1.8px #261005,
     0 0 0 3px #cbd5e1,
     0 3px 6px rgba(0, 0, 0, 0.78) !important;
-}
-
-#playfieldWrapper {
-  position: relative;
-  transform-origin: 50% 56%;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
-  will-change: transform;
-}
-
-/* Mode 1: Gentle Lower-Degree 3D Tilt (11° side-by-side play) */
-body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
-  transform: rotateX(11deg) scale(0.965);
-  border-radius: 14px;
-  box-shadow:
-    0 8px 0 #3f210f,
-    0 12px 0 #241107,
-    0 22px 34px rgba(0, 0, 0, 0.74);
-}
-
-/* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Controlled by Live 🎛️ TUNE 3D Variables) */
-body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-pf-h: 45dvh;
-  --cab-pf-w: 27dvh;
-  --cab-top-w: 39dvh;
-  --cab-persp: 66dvh;
-  --cab-tilt: 38deg;
-  --cab-sx: 1.38;
-  --cab-ty: 0px;
-  --cab-bot-w: min(740px, 96vw);
-  background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
-  overflow: hidden !important;
-}
-
-body.view-3d-cabinet:not(.edit-workbench-open) main,
-body.view-3d-cabinet:not(.edit-workbench-open) .cabinet-grid-host,
-body.view-3d-cabinet:not(.edit-workbench-open) body > div.lg\:h-screen {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 0 !important;
-  padding: 4px 6px 4px !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow: hidden !important;
-}
-
-/* Upright Glowing Backglass Headbox standing behind the top arch (flush 1:1 width match) */
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
-  flex: 0 0 auto !important;
-  width: var(--cab-top-w) !important;
-  max-width: var(--cab-top-w) !important;
-  height: auto !important;
-  max-height: 41dvh !important;
-  min-height: 0 !important;
-  padding: 4px 6px !important;
-  gap: 2px !important;
-  overflow: hidden !important;
-  border-radius: 10px 10px 2px 2px !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(255, 210, 95, 0.16) !important;
-  z-index: 25 !important;
-}
-
-/* Keep the full bottom of the Backglass (GAMES / BALLS / WON) cleanly visible with zero scrollbar */
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .marquee-header {
-  padding: 2px 6px !important;
-  margin-bottom: 2px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #tableTitle {
-  font-size: 1.0rem !important;
-  line-height: 1.0 !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-card-sizer {
-  max-width: clamp(132px, 19dvh, 180px) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-cell {
-  font-size: 0.76rem !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion {
-  min-height: 23px !important;
-  padding: 1px 2px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-mult {
-  font-size: 8px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-p5 {
-  font-size: 9px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-p4,
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion .odds-p3 {
-  font-size: 7.5px !important;
-  line-height: 1.0 !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bingoShowtimePanel {
-  display: none !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bingoFeatureRow,
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bingoExtraStrip {
-  margin-top: 2px !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #statusBar,
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #statusText,
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #statusDisplay,
-body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #statusLine {
-  height: 16px !important;
-  min-height: 16px !important;
-  max-height: 16px !important;
-  line-height: 15px !important;
-  font-size: 9.5px !important;
-}
-
-/* Playfield Cabinet Host: deep 3D perspective so bottom flares wide toward the player */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas),
-body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  min-height: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  perspective: var(--cab-persp) !important;
-  perspective-origin: 50% 0% !important;
-  overflow: visible !important;
-  position: relative !important;
-}
-
-/* Live-tunable 3D Cabinet Playfield wrapper */
-body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
-  flex: 0 0 var(--cab-pf-h) !important;
-  height: var(--cab-pf-h) !important;
-  min-height: 0 !important;
-  width: var(--cab-pf-w) !important;
-  max-width: 96vw !important;
-  overflow: visible !important;
-  background: #2b1307 !important;
-  border-left: 2px solid #2b1307 !important;
-  border-right: 2px solid #2b1307 !important;
-  transform-origin: 50% 0% !important;
-  transform: translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
-  border-radius: 3px 3px 14px 14px;
-  box-shadow:
-    0 14px 0 #472511,
-    0 19px 0 #261207,
-    0 34px 52px rgba(0, 0, 0, 0.92);
-}
-
-/* Hide the top red flipper bar over the apron in 3D Cabinet mode (use wooden-side buttons or Z / /) */
-body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
-  display: none !important;
-}
-
-/* Unified Front Wood Apron Control Deck — Upper Recessed Arcade Insert Plate (Coin / Bet / Extra / Collect) */
-#cabApronCoinPad {
-  display: none;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  position: fixed !important;
-  left: 50% !important;
-  bottom: 43px !important;
-  transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 96vw !important;
-  min-height: 36px !important;
-  z-index: 55 !important;
-  padding: 6px 14px 5px !important;
-  border-radius: 10px 10px 0 0 !important;
-  /* Walnut wood outer apron frame with recessed dark-slate arcade faceplate & vintage pinstripes */
-  background:
-    radial-gradient(circle at 12px 12px, #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
-    radial-gradient(circle at calc(100% - 12px) 12px, #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
-    linear-gradient(180deg, #1b222c 0%, #11161d 100%) padding-box,
-    linear-gradient(90deg, #6e3b1b 0%, #9c5b2e 8%, #7a421e 50%, #9c5b2e 92%, #6e3b1b 100%) border-box !important;
-  border-top: 5px solid transparent !important;
-  border-left: 7px solid transparent !important;
-  border-right: 7px solid transparent !important;
-  border-bottom: none !important;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(56, 210, 255, 0.55),
-    inset 0 0 0 3.5px rgba(220, 58, 58, 0.42),
-    0 -4px 16px rgba(0, 0, 0, 0.72) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad > div {
-  position: static !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  gap: 8px !important;
-  background: transparent !important;
-}
-
-/* Recessed Chrome-Bezel Arcade Dome Buttons embedded into the Front Apron Deck */
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
-  padding-top: 4px !important;
-  padding-bottom: 4px !important;
-  font-size: 10.5px !important;
-  border-radius: 9999px !important;
-  border: 2px solid rgba(255, 240, 210, 0.55) !important;
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.42),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.45),
-    0 0 0 2px #0c0a09,
-    0 0 0 3.5px #94a3b8,
-    0 4px 8px rgba(0, 0, 0, 0.85) !important;
-  transition: transform 0.06s ease, filter 0.08s ease !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button:active {
-  transform: translateY(1.5px) scale(0.97) !important;
-  filter: brightness(1.18) !important;
-}
-
-/* Unified Front Wood Apron Control Deck — Lower Walnut Lockbar Rail (L/R Nudge, A-B-C-D / Line 1-2-3, Pull & Launch) */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) {
-  position: fixed !important;
-  left: 50% !important;
-  bottom: 3px !important;
-  transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 96vw !important;
-  min-height: 40px !important;
-  z-index: 54 !important;
-  margin: 0 !important;
-  padding: 4px 14px 6px !important;
-  border-radius: 0 0 12px 12px !important;
-  background:
-    radial-gradient(circle at 12px calc(100% - 11px), #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
-    radial-gradient(circle at calc(100% - 12px) calc(100% - 11px), #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
-    linear-gradient(180deg, #11161d 0%, #0b0e14 100%) padding-box,
-    linear-gradient(90deg, #6e3b1b 0%, #9c5b2e 8%, #7a421e 50%, #9c5b2e 92%, #6e3b1b 100%) border-box !important;
-  border-top: 1px solid rgba(56, 210, 255, 0.25) !important;
-  border-left: 7px solid transparent !important;
-  border-right: 7px solid transparent !important;
-  border-bottom: 6px solid transparent !important;
-  box-shadow:
-    inset 0 -1.5px 0 rgba(56, 210, 255, 0.55),
-    inset 0 -3.5px 0 rgba(220, 58, 58, 0.42),
-    0 10px 26px rgba(0, 0, 0, 0.9) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) button {
-  border-radius: 9999px !important;
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.35),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.45),
-    0 0 0 1.5px #0c0a09,
-    0 0 0 2.8px #94a3b8,
-    0 3px 6px rgba(0, 0, 0, 0.8) !important;
 }
 
 /* 3D Wooden-Side Red Arcade Flipper Buttons (shown ONLY in Cabinet mode on flipper tables) */
@@ -768,12 +517,13 @@ body.view-3d-cabinet.tune-3d-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.36 3D Cabinet CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.37 3D Cabinet CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.36 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.37 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.37 Minimal Backglass",
         "/* === v3.9.36 Minimal Backglass",
         "/* === v3.9.33 Full-Screen 3D Arcade Cabinet Mode",
         "/* === v3.9.32 Full-Screen 3D Arcade Cabinet Mode",
@@ -791,7 +541,7 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.36 Walnut-Embedded Controls & Minimal Backglass CSS in cabinet.css")
+    print("  [OK] Updated v3.9.37 Walnut-Embedded Controls & Minimal Backglass CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1233,10 +983,10 @@ CAB3D_TUNER_PANEL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.36, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
+    """Bump to v3.9.37, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.36", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.36", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.37", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.37", html)
 
     # 1. Ensure #btnToggle3DView exists
     if 'id="btnToggle3DView"' not in html:
@@ -1425,13 +1175,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.36 — Walnut-Embedded Controls, Sharp 3D Canvas, Item Shadows & Minimal Glass...")
+    print("Applying v3.9.37 — Walnut-Embedded Controls (Zero Overlap), Sharp 3D Canvas, Shadows & Minimal Glass...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.36! Now run:")
-    print('  ./Deploy.sh push "v3.9.36: Walnut-embedded controls, sharp 3D canvas, item shadows & minimal glass"')
+    print("\n✅ Updated to v3.9.37! Now run:")
+    print('  ./Deploy.sh push "v3.9.37: Walnut-embedded controls (zero overlap), sharp 3D canvas, shadows & minimal glass"')
 
 
 if __name__ == "__main__":
