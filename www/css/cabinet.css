@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.45 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.46 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {

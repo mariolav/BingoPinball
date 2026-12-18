@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 """
-v3.9.45 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.46 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Ghosts 🔧 TEST (Glass Off) in 3D modes (auto-exits Glass Off if entering 3D).
-  2. Moves 🎛️ 3D TUNER into the ☰ MENU dropdown (ghosted in 2D, active in 3D Cabinet)
-     so the playfield wood arch stays clean (fixes CSS rule that hid the menu item).
+  1. Fixes the Chrome "Page Unresponsive" infinite MutationObserver loop when
+     entering 🛠️ EDIT from 3D (or loading in 2D) via re-entrancy + state-key
+     guards and guarded classList mutations.
+  2. Ghosts 🔧 TEST (Glass Off) in 3D modes and moves 🎛️ 3D TUNER into ☰ MENU
+     (ghosted in 2D, active in 3D Cabinet).
   3. Embeds Nudge (←L ↑UP R→) and Magic Lines (▲▼) / Magic Squares (A B C D)
      inside the brushed-metal lockdown bezel in BOTH 2D and 3D Cabinet modes.
-  4. Removes the separate EXTRA BALL button & manual buy flow, and scans www/js/
-     to hook 1ST -> 2ND -> 3RD EXTRA BALL in strict ascending order directly into
-     BET / ADVANCE credit feeding.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.45.
+  4. Removes the separate EXTRA BALL button & manual buy flow, and hooks
+     1ST -> 2ND -> 3RD EXTRA BALL in ascending order into BET / ADVANCE.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.46.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.45: Fix Menu Tuner CSS & hook credit-fed ascending Extra Balls"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.46: Fix Chrome Page Unresponsive loop when opening Edit in 3D"
 """
 
 import re
@@ -47,7 +48,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.45 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.46 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -643,12 +644,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.45 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.46 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.45 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.46 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.46 Minimal Backglass",
         "/* === v3.9.45 Minimal Backglass",
         "/* === v3.9.44 Minimal Backglass",
         "/* === v3.9.39 Minimal Backglass",
@@ -673,14 +675,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.45 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
+    print("  [OK] Updated v3.9.46 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.45 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Ghosted 3D Test Sync -->
+  <!-- v3.9.46 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -706,6 +708,9 @@ VIEW_3D_SCRIPT_HTML = r'''
       let topCtrlOrigParent = null;
       let topCtrlOrigNext = null;
       let tuneState = { ...TUNE_DEFAULTS };
+      let bodyObs = null;
+      let isSyncing3D = false;
+      let lastSyncKey = '';
 
       function loadTuneState() {
         try {
@@ -764,25 +769,14 @@ VIEW_3D_SCRIPT_HTML = r'''
       function syncTableModeClasses() {
         const flipBar = document.getElementById('flipperBar');
         const hasFlippers = Boolean(flipBar && !flipBar.classList.contains('hidden'));
-        document.body.classList.toggle('has-flippers', hasFlippers);
+        if (document.body.classList.contains('has-flippers') !== hasFlippers) {
+          document.body.classList.toggle('has-flippers', hasFlippers);
+        }
 
         const pinPanel = document.getElementById('pinballGlassPanel');
         const isPinball = Boolean(pinPanel && !pinPanel.classList.contains('hidden'));
-        document.body.classList.toggle('mode-pinball', isPinball);
-      }
-
-      function rememberSlot(el) {
-        if (!el || origSlots.has(el)) return;
-        origSlots.set(el, { parent: el.parentElement, next: el.nextSibling });
-      }
-
-      function restoreSlot(el) {
-        const info = origSlots.get(el);
-        if (!el || !info || !info.parent) return;
-        if (info.next && info.next.parentElement === info.parent) {
-          info.parent.insertBefore(el, info.next);
-        } else {
-          info.parent.appendChild(el);
+        if (document.body.classList.contains('mode-pinball') !== isPinball) {
+          document.body.classList.toggle('mode-pinball', isPinball);
         }
       }
 
@@ -803,40 +797,22 @@ VIEW_3D_SCRIPT_HTML = r'''
         }
         return { btnBet, btnCollect, btnCoin };
       }
-
-      function findTestButton() {
-        for (const id of ['btnTestMode', 'btnGlassOff', 'btnToggleTest', 'btnTest']) {
-          const el = document.getElementById(id);
-          if (el) return el;
-        }
-        const dd = document.getElementById('cabMenuDropdown');
-        if (dd) {
-          for (const b of dd.querySelectorAll('button')) {
-            const t = (b.textContent || '').toUpperCase();
-            if (t.includes('TEST') || t.includes('GLASS')) return b;
-          }
-        }
-        return null;
-      }
-
-      function syncMenuAndTestControls() {
+      function syncMenuAndTestControls(allowAutoExitTest = false) {
         const in3dAny = document.body.classList.contains('view-3d-tilt')
           || document.body.classList.contains('view-3d-cabinet');
-        const inCab = document.body.classList.contains('view-3d-cabinet')
-          && !document.body.classList.contains('edit-workbench-open');
+        const inEdit = document.body.classList.contains('edit-workbench-open');
+        const inCab = document.body.classList.contains('view-3d-cabinet') && !inEdit;
 
-        // 1. Ghost 🔧 TEST (Glass Off) in 3D modes (and auto-exit Glass Off if currently active!)
+        // 1. Ghost 🔧 TEST (Glass Off) in 3D modes (only auto-exit on explicit 3D button click!)
         const testBtn = findTestButton();
         if (testBtn) {
-          if (in3dAny) {
-            const txt = (testBtn.textContent || '').toUpperCase();
-            const isTestOn = testBtn.classList.contains('active')
-              || testBtn.classList.contains('bg-emerald-500')
-              || testBtn.classList.contains('bg-amber-400')
-              || txt.includes('ON')
-              || txt.includes('GLASS: OFF');
-            if (isTestOn && !testBtn.disabled) {
-              try { testBtn.click(); } catch (_) {}
+          if (in3dAny && !inEdit) {
+            if (allowAutoExitTest && !testBtn.disabled) {
+              const txt = (testBtn.textContent || '').toUpperCase();
+              const isTestOn = txt.includes('GLASS: OFF') || txt.includes('TEST: ON') || testBtn.classList.contains('bg-emerald-500');
+              if (isTestOn) {
+                try { testBtn.click(); } catch (_) {}
+              }
             }
             testBtn.disabled = true;
             testBtn.classList.add('cab-ghosted-btn');
@@ -848,7 +824,7 @@ VIEW_3D_SCRIPT_HTML = r'''
           }
         }
 
-        // 2. 🎛️ 3D TUNER inside ☰ MENU: ghosted in 2D / Tilt, active in 🖥️ 3D: CABINET
+        // 2. 🎛️ 3D TUNER inside ☰ MENU: ghosted in 2D / Tilt / Edit, active in 🖥️ 3D: CABINET
         const tunerBtn = document.getElementById('btnCab3dTuner');
         if (tunerBtn) {
           tunerBtn.disabled = !inCab;
@@ -857,64 +833,82 @@ VIEW_3D_SCRIPT_HTML = r'''
             ? 'Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)'
             : 'Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner';
         }
-        if (!inCab) {
+        // Only remove tuner-open if actually present (prevents Chrome MutationObserver loop!)
+        if (!inCab && document.body.classList.contains('tuner-open')) {
           document.body.classList.remove('tuner-open');
         }
       }
 
-      function syncCoinPadDock() {
-        const pad = document.getElementById('cabApronCoinPad');
-        const topCtrl = document.getElementById('cab3dTopControls');
-        const { btnBet, btnCollect, btnCoin } = findActionButtons();
-        const inCab = document.body.classList.contains('view-3d-cabinet')
-          && !document.body.classList.contains('edit-workbench-open');
+      function syncCoinPadDock(force = false, allowAutoExitTest = false) {
+        if (isSyncing3D) return;
+        const in3dAny = document.body.classList.contains('view-3d-tilt')
+          || document.body.classList.contains('view-3d-cabinet');
+        const inEdit = document.body.classList.contains('edit-workbench-open');
+        const inCab = document.body.classList.contains('view-3d-cabinet') && !inEdit;
+        const key = `${inCab}|${in3dAny}|${inEdit}`;
+        if (!force && key === lastSyncKey) return;
 
-        // Portal #cab3dTopControls to document.body in 3D Cabinet so 3D & ⛶ stay flat at top-left
-        if (topCtrl) {
+        isSyncing3D = true;
+        if (bodyObs) bodyObs.disconnect();
+        try {
+          lastSyncKey = key;
+          const pad = document.getElementById('cabApronCoinPad');
+          const topCtrl = document.getElementById('cab3dTopControls');
+          const { btnBet, btnCollect, btnCoin } = findActionButtons();
+
+          // Portal #cab3dTopControls to document.body in 3D Cabinet so 3D & ⛶ stay flat at top-left
+          if (topCtrl) {
+            if (inCab) {
+              if (!topCtrlOrigParent && topCtrl.parentElement !== document.body) {
+                topCtrlOrigParent = topCtrl.parentElement;
+                topCtrlOrigNext = topCtrl.nextSibling;
+              }
+              if (topCtrl.parentElement !== document.body) {
+                document.body.appendChild(topCtrl);
+              }
+            } else if (topCtrlOrigParent && topCtrl.parentElement === document.body) {
+              if (topCtrlOrigNext && topCtrlOrigNext.parentElement === topCtrlOrigParent) {
+                topCtrlOrigParent.insertBefore(topCtrl, topCtrlOrigNext);
+              } else {
+                topCtrlOrigParent.appendChild(topCtrl);
+              }
+            }
+          }
+
+          syncMenuAndTestControls(allowAutoExitTest);
+
+          if (!pad) return;
+          const allBtns = [btnBet, btnCollect, btnCoin].filter(Boolean);
+          if (allBtns.length === 0) return;
+
+          allBtns.forEach((b) => rememberSlot(b));
+          const origRow = origSlots.get(allBtns[0])?.parent;
+          if (origRow && !origRow.id) origRow.id = 'bottomActionRow';
+
           if (inCab) {
-            if (!topCtrlOrigParent && topCtrl.parentElement !== document.body) {
-              topCtrlOrigParent = topCtrl.parentElement;
-              topCtrlOrigNext = topCtrl.nextSibling;
+            for (const b of allBtns) {
+              if (b && b.parentElement !== pad) {
+                pad.appendChild(b);
+              }
             }
-            if (topCtrl.parentElement !== document.body) {
-              document.body.appendChild(topCtrl);
-            }
-          } else if (topCtrlOrigParent && topCtrl.parentElement === document.body) {
-            if (topCtrlOrigNext && topCtrlOrigNext.parentElement === topCtrlOrigParent) {
-              topCtrlOrigParent.insertBefore(topCtrl, topCtrlOrigNext);
-            } else {
-              topCtrlOrigParent.appendChild(topCtrl);
+          } else {
+            for (const b of allBtns) {
+              restoreSlot(b);
             }
           }
-        }
-
-        syncMenuAndTestControls();
-
-        if (!pad) return;
-        const allBtns = [btnBet, btnCollect, btnCoin].filter(Boolean);
-        if (allBtns.length === 0) return;
-
-        allBtns.forEach((b) => rememberSlot(b));
-        const origRow = origSlots.get(allBtns[0])?.parent;
-        if (origRow && !origRow.id) origRow.id = 'bottomActionRow';
-
-        if (inCab) {
-          // Place BET / ADVANCE, COLLECT WIN & round red +10 CREDITS onto the Vintage Front Coin-Door Strip
-          for (const b of allBtns) {
-            if (b && b.parentElement !== pad) {
-              pad.appendChild(b);
-            }
-          }
-        } else {
-          for (const b of allBtns) {
-            restoreSlot(b);
+        } finally {
+          isSyncing3D = false;
+          if (bodyObs) {
+            bodyObs.takeRecords();
+            bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
           }
         }
       }
 
-      function applyMode(modeId) {
+      function applyMode(modeId, fromUserClick = false) {
         const idx = MODES.findIndex(m => m.id === modeId);
         const active = MODES[idx >= 0 ? idx : 0];
+        if (bodyObs) bodyObs.disconnect();
         document.body.classList.remove('view-3d-tilt', 'view-3d-deep', 'view-3d-cabinet');
         if (active.cls) document.body.classList.add(active.cls);
 
@@ -934,7 +928,7 @@ VIEW_3D_SCRIPT_HTML = r'''
         try { localStorage.setItem(STORAGE_KEY, active.id); } catch (_) {}
         applyTuneVars(false);
         syncTableModeClasses();
-        syncCoinPadDock();
+        syncCoinPadDock(true, fromUserClick);
         triggerCanvasResize();
         return active.id;
       }
@@ -1011,35 +1005,35 @@ VIEW_3D_SCRIPT_HTML = r'''
         });
 
         const bindings = [
-          { id: 'tuneTilt',   key: 'tilt',   step: 1,    min: 0,    max: 55 },
-          { id: 'tuneTy',     key: 'ty',     step: 4,    min: -120, max: 160 },
-          { id: 'tunePfW',    key: 'pfW',    step: 0.5,  min: 16,   max: 65 },
-          { id: 'tuneSx',     key: 'sx',     step: 0.02, min: 0.8,  max: 1.85 },
-          { id: 'tunePfH',    key: 'pfH',    step: 0.5,  min: 30,   max: 75 },
-          { id: 'tunePersp',  key: 'persp',  step: 2,    min: 35,   max: 130 },
-          { id: 'tuneTopW',   key: 'topW',   step: 0.5,  min: 25,   max: 75 },
-          { id: 'tuneGlassH', key: 'glassH', step: 1,    min: 18,   max: 58 }
-        ];
+        current = applyMode(current, false);
+        wireSideFlippers();
+        wireLiveTuner();
 
-        for (const b of bindings) {
-          const inp = document.getElementById(b.id);
-          if (inp) {
-            inp.addEventListener('input', () => {
-              tuneState[b.key] = Number(inp.value);
-              saveTuneState();
-              applyTuneVars(b.key === 'pfW' || b.key === 'pfH' || b.key === 'topW' || b.key === 'glassH');
-            });
-          }
-          document.querySelectorAll(`[data-tunestep="${b.key}"]`).forEach(stepBtn => {
-            stepBtn.addEventListener('click', (e) => {
-              e.preventDefault();
-              const dir = Number(stepBtn.dataset.dir || 1);
-              const raw = Number(tuneState[b.key]) + dir * b.step;
-              const clamped = Math.max(b.min, Math.min(b.max, Math.round(raw * 100) / 100));
-              tuneState[b.key] = clamped;
-              saveTuneState();
-              applyTuneVars(b.key === 'pfW' || b.key === 'pfH' || b.key === 'topW' || b.key === 'glassH');
-            });
+        // Watch body class (Edit Mode) safely with re-entrancy & state-key protection
+        bodyObs = new MutationObserver(() => syncCoinPadDock(false, false));
+        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+        const flipBar = document.getElementById('flipperBar');
+        if (flipBar) {
+          const flipObs = new MutationObserver(() => syncTableModeClasses());
+          flipObs.observe(flipBar, { attributes: true, attributeFilter: ['class'] });
+        }
+        const pinPanel = document.getElementById('pinballGlassPanel');
+        if (pinPanel) {
+          const pinObs = new MutationObserver(() => syncTableModeClasses());
+          pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
+        }
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 350);
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(true, false); }, 1200);
+
+        const btn = document.getElementById('btnToggle3DView');
+        if (btn) {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const curIdx = MODES.findIndex(m => m.id === current);
+            const next = MODES[(curIdx + 1) % MODES.length];
+            current = applyMode(next.id, true);
           });
         }
 
@@ -1266,10 +1260,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.45, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
+    """Bump to v3.9.46, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.45", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.45", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.46", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.46", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1609,14 +1603,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.45 — Fix Menu Tuner CSS & Hook Credit-Fed Ascending Extra Balls...")
+    print("Applying v3.9.46 — Fix Chrome Page Unresponsive Loop in 3D/Edit Mode...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.45! Now run:")
-    print('  ./Deploy.sh push "v3.9.45: Fix Menu Tuner CSS & hook credit-fed ascending Extra Balls"')
+    print("\n✅ Updated to v3.9.46! Now run:")
+    print('  ./Deploy.sh push "v3.9.46: Fix Chrome Page Unresponsive loop when opening Edit in 3D"')
 
 
 if __name__ == "__main__":
