@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
 """
-v3.9.39 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.40 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Adds a live SHOW MORE GLASS (HEIGHT) slider (18vh - 58vh) inside
+  1. Fixes 3D Cabinet startup stacking & removes the outer brown cabinet frame
+     immediately on page load (tags .cabinet-grid-host on startup & targets
+     div:has(> #backglassPanel)).
+  2. Adds a live SHOW MORE GLASS (HEIGHT) slider (18vh - 58vh) inside
      🎛️ 3D CABINET TUNER so you can smoothly reveal more or less Backglass.
-  2. Fixes the 4-digit mechanical Credit Counter sizing & vertical digit
+  3. Fixes the 4-digit mechanical Credit Counter sizing & vertical digit
      alignment in the left corner using clean transform scaling (zero clipping).
-  3. Upgrades all ~1/2-inch raised playfield items in renderer.js with realistic
+  4. Upgrades all ~1/2-inch raised playfield items in renderer.js with realistic
      3D directional cast shadows & vertical depth (Posts/Pins, Pop Bumpers,
      Standing Drop Targets, Dynamic Rotating Flippers & Grounded Steel Ball).
-  4. Keeps sharp supersampled 3D canvas (up to 3.25x DPR), untransformed 3D
+  5. Keeps sharp supersampled 3D canvas (up to 3.25x DPR), untransformed 3D
      resize fix, wider 3D Bingo grid, minimal Pinball glass, 1.75" brushed-metal
      front lockdown bezel w/ square buttons, vintage coin-door w/ round red
      plastic Feed Coin button + chrome coin slot, and 3D wooden-side flippers.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.39.
+  6. Bumps version badge and cache-busters in www/index.html to v3.9.40.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.39: Add Backglass Height slider, fix compact credit counter & 3D raised item shadows"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.40: Fix 3D Cabinet startup stacking & remove outer brown box"
 """
 
 import re
@@ -131,7 +134,8 @@ body.view-3d-cabinet:not(.edit-workbench-open) {
 }
 
 body.view-3d-cabinet:not(.edit-workbench-open) main,
-body.view-3d-cabinet:not(.edit-workbench-open) .cabinet-grid-host {
+body.view-3d-cabinet:not(.edit-workbench-open) .cabinet-grid-host,
+body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #backglassPanel) {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -142,6 +146,9 @@ body.view-3d-cabinet:not(.edit-workbench-open) .cabinet-grid-host {
   max-height: 100dvh !important;
   max-width: 100vw !important;
   width: 100vw !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   overflow: hidden !important;
 }
 
@@ -890,6 +897,8 @@ VIEW_3D_SCRIPT_HTML = r'''
       }
 
       function initView3D() {
+        const bgHost = document.getElementById('backglassPanel')?.parentElement;
+        if (bgHost) bgHost.classList.add('cabinet-grid-host');
         loadTuneState();
         let current = 'off';
         try {
@@ -1047,10 +1056,10 @@ CABINET_TUNER_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.39, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
+    """Bump to v3.9.40, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.39", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.39", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.40", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.40", html)
 
     # 1. Ensure top-left 📐 3D button, ⛶ Fullscreen button & 🎛️ TUNE button sit cleanly together
     if 'id="btnToggle3DView"' not in html:
@@ -1316,13 +1325,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.39 — Backglass Height Slider, Centered Compact Counter & 3D Half-Inch Hardware Shadows...")
+    print("Applying v3.9.40 — Fix 3D Cabinet Startup Stacking, Backglass Height Slider & 3D Hardware Shadows...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.39! Now run:")
-    print('  ./Deploy.sh push "v3.9.39: Add Backglass Height slider, fix compact credit counter & 3D raised item shadows"')
+    print("\n✅ Updated to v3.9.40! Now run:")
+    print('  ./Deploy.sh push "v3.9.40: Fix 3D Cabinet startup stacking & remove outer brown box"')
 
 
 if __name__ == "__main__":
