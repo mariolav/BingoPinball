@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
 """
-v3.9.34 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.35 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Fixes renderer.js resize() in 3D modes to measure untransformed
-     clientWidth x clientHeight (instead of post-transform getBoundingClientRect),
-     eliminating the abrupt 3D shrink and making EXPAND FIELD (LEFT/RIGHT)
-     genuinely widen the playing field instead of adding extra wood!
-  2. Keeps the live 🎛️ TUNE 3D floating tuner panel on the right side of
-     🖥️ 3D: CABINET mode with smooth sliders, ◀ / ▶ steppers, 💾 REGISTER,
-     📋 COPY, and ↺ RESET.
-  3. Keeps the translucent floating glass pad (#cabApronCoinPad), 3D Wooden-Side
-     Red Arcade Flipper Buttons, hidden #flipperBar in Cabinet mode, and ⛶
-     Fullscreen toggle.
-  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.34.
+  1. Embeds the front Coin/Bet/Extra/Collect and Nudge/Launch controls into a
+     unified Walnut & Slate Front Apron Control Deck (inspired by classic
+     arcade lockbar panels) with vintage cyan/red pinstripes, corner screws,
+     and recessed chrome-bezel backlit arcade buttons.
+  2. Keeps the renderer.js untransformed 3D resize fix, live 🎛️ TUNE 3D panel,
+     3D Wooden-Side Red Arcade Flipper Buttons, and ⛶ Fullscreen toggle.
+  3. Bumps version badge and asset cache-busters in www/index.html to v3.9.35.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.34: Fix 3D canvas resize so Expand Field widens playfield without extra wood"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.35: Embed front arcade buttons into walnut apron control deck"
 """
 
 import re
@@ -210,7 +206,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
   display: none !important;
 }
 
-/* Translucent Floating Glass Pad in front of the apron for Coin / Bet / Extra / Collect */
+/* Unified Front Wood Apron Control Deck — Upper Recessed Arcade Insert Plate (Coin / Bet / Extra / Collect) */
 #cabApronCoinPad {
   display: none;
 }
@@ -220,47 +216,93 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
   justify-content: center !important;
   position: fixed !important;
   left: 50% !important;
-  bottom: 44px !important;
+  bottom: 43px !important;
   transform: translateX(-50%) !important;
-  width: min(560px, 94vw) !important;
-  min-height: 32px !important;
+  width: var(--cab-bot-w) !important;
+  max-width: 96vw !important;
+  min-height: 36px !important;
   z-index: 55 !important;
-  padding: 4px 8px !important;
-  border-radius: 10px !important;
-  background: rgba(14, 10, 22, 0.62) !important;
-  border: 1px solid rgba(255, 224, 132, 0.42) !important;
-  backdrop-filter: blur(6px) !important;
-  -webkit-backdrop-filter: blur(6px) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.62) !important;
+  padding: 6px 14px 5px !important;
+  border-radius: 10px 10px 0 0 !important;
+  /* Walnut wood outer apron frame with recessed dark-slate arcade faceplate & vintage pinstripes */
+  background:
+    radial-gradient(circle at 12px 12px, #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
+    linear-gradient(180deg, #1b222c 0%, #11161d 100%) padding-box,
+    linear-gradient(90deg, #6e3b1b 0%, #9c5b2e 8%, #7a421e 50%, #9c5b2e 92%, #6e3b1b 100%) border-box !important;
+  border-top: 5px solid transparent !important;
+  border-left: 7px solid transparent !important;
+  border-right: 7px solid transparent !important;
+  border-bottom: none !important;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(56, 210, 255, 0.55),
+    inset 0 0 0 3.5px rgba(220, 58, 58, 0.42),
+    0 -4px 16px rgba(0, 0, 0, 0.72) !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad > div {
   position: static !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
+  gap: 8px !important;
   background: transparent !important;
 }
+
+/* Recessed Chrome-Bezel Arcade Dome Buttons embedded into the Front Apron Deck */
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
   padding-top: 4px !important;
   padding-bottom: 4px !important;
   font-size: 10.5px !important;
+  border-radius: 9999px !important;
+  border: 2px solid rgba(255, 240, 210, 0.55) !important;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.42),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.45),
+    0 0 0 2px #0c0a09,
+    0 0 0 3.5px #94a3b8,
+    0 4px 8px rgba(0, 0, 0, 0.85) !important;
+  transition: transform 0.06s ease, filter 0.08s ease !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button:active {
+  transform: translateY(1.5px) scale(0.97) !important;
+  filter: brightness(1.18) !important;
 }
 
-/* Pinned Wide Front Lockbar Control Deck at bottom edge (L/R Nudge, A-B-C-D / Line 1-2-3, Pull & Launch) */
+/* Unified Front Wood Apron Control Deck — Lower Walnut Lockbar Rail (L/R Nudge, A-B-C-D / Line 1-2-3, Pull & Launch) */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) {
   position: fixed !important;
   left: 50% !important;
-  bottom: 4px !important;
+  bottom: 3px !important;
   transform: translateX(-50%) !important;
   width: var(--cab-bot-w) !important;
   max-width: 96vw !important;
-  z-index: 50 !important;
+  min-height: 40px !important;
+  z-index: 54 !important;
   margin: 0 !important;
-  padding: 4px 8px !important;
-  border-radius: 10px !important;
-  background: rgba(18, 12, 10, 0.92) !important;
-  border: 1px solid rgba(245, 196, 82, 0.45) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78) !important;
+  padding: 4px 14px 6px !important;
+  border-radius: 0 0 12px 12px !important;
+  background:
+    radial-gradient(circle at 12px calc(100% - 11px), #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 11px), #e2e8f0 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
+    linear-gradient(180deg, #11161d 0%, #0b0e14 100%) padding-box,
+    linear-gradient(90deg, #6e3b1b 0%, #9c5b2e 8%, #7a421e 50%, #9c5b2e 92%, #6e3b1b 100%) border-box !important;
+  border-top: 1px solid rgba(56, 210, 255, 0.25) !important;
+  border-left: 7px solid transparent !important;
+  border-right: 7px solid transparent !important;
+  border-bottom: 6px solid transparent !important;
+  box-shadow:
+    inset 0 -1.5px 0 rgba(56, 210, 255, 0.55),
+    inset 0 -3.5px 0 rgba(220, 58, 58, 0.42),
+    0 10px 26px rgba(0, 0, 0, 0.9) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) button {
+  border-radius: 9999px !important;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.45),
+    0 0 0 1.5px #0c0a09,
+    0 0 0 2.8px #94a3b8,
+    0 3px 6px rgba(0, 0, 0, 0.8) !important;
 }
 
 /* 3D Wooden-Side Red Arcade Flipper Buttons (shown ONLY in Cabinet mode on flipper tables) */
@@ -864,10 +906,10 @@ CAB3D_TUNER_PANEL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.34, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
+    """Bump to v3.9.35, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.34", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.34", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.35", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.35", html)
 
     # 1. Ensure #btnToggle3DView exists
     if 'id="btnToggle3DView"' not in html:
@@ -1006,13 +1048,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.34 — Fix 3D Canvas Resize (True Playfield Expansion & Zero Abrupt Shrink)...")
+    print("Applying v3.9.35 — Embedded Walnut Front Apron Control Deck & Recessed Arcade Buttons...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.34! Now run:")
-    print('  ./Deploy.sh push "v3.9.34: Fix 3D canvas resize so Expand Field widens playfield without extra wood"')
+    print("\n✅ Updated to v3.9.35! Now run:")
+    print('  ./Deploy.sh push "v3.9.35: Embed front arcade buttons into walnut apron control deck"')
 
 
 if __name__ == "__main__":
