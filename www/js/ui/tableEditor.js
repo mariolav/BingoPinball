@@ -1277,7 +1277,8 @@ export function createTableEditor({
     if (growBtn) growBtn.disabled = !canResize;
     const _rotBtn = document.getElementById('edRotateBtn');
     const isSu = hasSel && (selected.kind === 'standupTarget' || selected.kind === 'standupCorner');
-    if (_rotBtn) _rotBtn.disabled = !isSu;
+    const canRot = isSu || (hasSel && selected.kind === 'textItem');
+    if (_rotBtn) _rotBtn.disabled = !canRot;
     const _cntBtn = document.getElementById('edStandupCountBtn');
     if (_cntBtn) {
       _cntBtn.disabled = !isSu;
@@ -1716,8 +1717,16 @@ export function createTableEditor({
     }
     for (let i = (g.textItems || []).length - 1; i >= 0; i--) {
       const ti = g.textItems[i];
-      const halfW = Math.max(22, (ti.text || 'TEXT').length * (ti.size || 12) * 0.36);
-      if (Math.abs(pt.x - ti.x) <= halfW && Math.abs(pt.y - ti.y) <= (ti.size || 12) + 6) {
+      const lines = String(ti.text || 'TEXT').split(/\/n|\\n/i);
+      const maxChars = Math.max(4, ...lines.map(l => l.trim().length));
+      const halfW = Math.max(22, maxChars * (ti.size || 12) * 0.38);
+      const halfH = Math.max((ti.size || 12) + 6, lines.length * (ti.size || 12) * 0.65 + 6);
+      const rot = ti.rot || 0;
+      const dx = pt.x - ti.x;
+      const dy = pt.y - ti.y;
+      const lx = dx * Math.cos(-rot) - dy * Math.sin(-rot);
+      const ly = dx * Math.sin(-rot) + dy * Math.cos(-rot);
+      if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
         return { kind: 'textItem', index: i };
       }
     }
@@ -2039,7 +2048,7 @@ export function createTableEditor({
         count: 2,
         rot: 0,
         color: '#ffd000',
-        coverStyle: 'classic',
+        coverStyle: (g.slingshots && g.slingshots[0] && g.slingshots[0].coverStyle) || 'classic',
         points: 500, litPoints: 1000, lit: false, label: ''
       };
       ensureStandupPts(newSu);
@@ -3638,6 +3647,9 @@ export function createTableEditor({
       const cur = targets[0]?.coverStyle || 'classic';
       const next = SLING_STYLES[(SLING_STYLES.indexOf(cur) + 1) % SLING_STYLES.length];
       for (const sl of targets) sl.coverStyle = next;
+      if (!isSlingSel && Array.isArray(gCur.standupTargets)) {
+        for (const su of gCur.standupTargets) su.coverStyle = next;
+      }
       syncLiveTable(false);
       updateSlingStyleButton();
       backglass.setStatus(`🎨 3D SLINGSHOT COVER SET TO "${next.toUpperCase()}" — CLICK 💾 SAVE TO KEEP!`);
@@ -3683,7 +3695,19 @@ export function createTableEditor({
 
   function rotateSelectedStandup(stepDeg = 15) {
     const item = getSelectedItem();
-    if (!item || !selected || (selected.kind !== 'standupTarget' && selected.kind !== 'standupCorner')) return false;
+    if (!item || !selected) return false;
+
+    if (selected.kind === 'textItem') {
+      pushUndo();
+      const curDeg = Math.round(((item.rot || 0) * 180) / Math.PI);
+      const nextDeg = (curDeg + stepDeg + 360) % 360;
+      item.rot = (nextDeg * Math.PI) / 180;
+      syncLiveTable(false);
+      backglass.setStatus(`Rotated text decal to ${nextDeg}° (click Save to keep).`);
+      return true;
+    }
+
+    if (selected.kind !== 'standupTarget' && selected.kind !== 'standupCorner') return false;
     pushUndo();
     const pts = ensureStandupPts(item);
     syncStandupCenter(item);
@@ -3714,7 +3738,7 @@ export function createTableEditor({
     if (!active) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.key && e.key.toLowerCase() === 'r' && selected && selected.kind === 'standupTarget') {
+    if (e.key && e.key.toLowerCase() === 'r' && selected && ['standupTarget', 'standupCorner', 'textItem'].includes(selected.kind)) {
       e.preventDefault();
       rotateSelectedStandup(e.shiftKey ? -15 : 15);
     }

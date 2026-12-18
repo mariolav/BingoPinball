@@ -1056,6 +1056,46 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     ctx.restore();
   }
 
+  // v3.9.14 Shared 3D Acrylic Cover Palette for both Slingshots & Standup Banks (unified table theme!)
+  function resolve3DCoverPalette(styleId) {
+    const th = table?.customTheme || null;
+    const vbg = table?.vectorBg || null;
+    let cTop = '#e03124', cBot = '#8f1410', rimCol = '#faf0d2', stripeCol = '#ffe36e';
+
+    if (styleId === 'match') {
+      if (th) {
+        cTop = th.bodyMid || '#7c3aed';
+        cBot = th.bodyTop || '#3b0764';
+        rimCol = th.accent || '#fde68a';
+        stripeCol = th.accent || '#fde68a';
+      } else if (vbg && Array.isArray(vbg.bgGradient) && vbg.bgGradient.length >= 2) {
+        cTop = vbg.bgGradient[1][1] || vbg.bgGradient[0][1] || '#2e1163';
+        cBot = vbg.bgGradient[0][1] || '#120824';
+        rimCol = '#ffe588';
+        stripeCol = '#ffe588';
+      } else if (table?.artStyle === 'galacticRamp') {
+        cTop = '#1d6f8a'; cBot = '#0f2c3f'; rimCol = '#e0fbfc'; stripeCol = '#48d6f0';
+      } else if (table?.artStyle === 'starlight') {
+        cTop = '#2a4699'; cBot = '#121f4d'; rimCol = '#f5d27a'; stripeCol = '#fff3b0';
+      } else if (table?.artStyle === 'arcade') {
+        cTop = '#1a7a62'; cBot = '#0c3d30'; rimCol = '#f2cf78'; stripeCol = '#ffe875';
+      } else if (table?.artStyle === 'royalTiger' || table?.artStyle === 'pinball70s') {
+        cTop = '#8f1928'; cBot = '#3d0811'; rimCol = '#f2c96b'; stripeCol = '#ffe36e';
+      } else {
+        cTop = '#247870'; cBot = '#12423d'; rimCol = '#e5bd62'; stripeCol = '#fff2b0';
+      }
+    } else if (styleId === 'amber') {
+      cTop = '#fbbf24'; cBot = '#b45309'; rimCol = '#fff7d6'; stripeCol = '#ffffff';
+    } else if (styleId === 'cyan') {
+      cTop = '#38bdf8'; cBot = '#0369a1'; rimCol = '#e0f2fe'; stripeCol = '#bae6fd';
+    } else if (styleId === 'ruby') {
+      cTop = '#ef4444'; cBot = '#991b1b'; rimCol = '#fee2e2'; stripeCol = '#fde68a';
+    } else if (styleId === 'emerald') {
+      cTop = '#34d399'; cBot = '#065f46'; rimCol = '#d1fae5'; stripeCol = '#fef08a';
+    }
+    return { cTop, cBot, rimCol, stripeCol };
+  }
+
   function draw(nowMs) {
     if (!table) return;
     const g = table.geometry;
@@ -2399,20 +2439,24 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
     // Custom Playfield Text Decals (display-only when 0 pts, glows if rollover-scored)
     for (const ti of (physics.textItems || [])) {
+      const tiLines = String(ti.text || 'TEXT').split(/\/n|\\n/i);
+      const tiStep = (ti.size || 13) * 1.15;
+      const tiStartY = -((tiLines.length - 1) * tiStep) / 2;
       ctx.save();
-      const sz = ti.size || 13;
-      ctx.font = `bold ${sz}px Oswald, sans-serif`;
+      ctx.translate(ti.x, ti.y);
+      if (ti.rot) ctx.rotate(ti.rot);
+      ctx.font = `bold ${ti.size || 13}px Oswald, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      if (ti.flash > 0.05 || ti.lit) {
-        ctx.shadowColor = '#ffe56b';
-        ctx.shadowBlur = ti.flash > 0.05 ? 14 : 7;
-      }
       ctx.lineWidth = 3.2;
       ctx.strokeStyle = 'rgba(18, 8, 6, 0.9)';
-      ctx.strokeText(ti.text || 'TEXT', ti.x, ti.y);
-      ctx.fillStyle = ti.flash > 0.1 ? '#ffffff' : (ti.lit ? '#7df9ff' : (ti.color || '#ffe588'));
-      ctx.fillText(ti.text || 'TEXT', ti.x, ti.y);
+      ctx.fillStyle = ti.lit ? '#ffffff' : (ti.color || '#ffe88a');
+      for (let li = 0; li < tiLines.length; li++) {
+        const ln = tiLines[li].trim();
+        if (!ln) continue;
+        ctx.strokeText(ln, 0, tiStartY + li * tiStep);
+        ctx.fillText(ln, 0, tiStartY + li * tiStep);
+      }
       ctx.restore();
     }
 
