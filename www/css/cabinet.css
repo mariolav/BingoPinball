@@ -1367,3 +1367,67 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-user-drag: none;
   -webkit-touch-callout: none;
 }
+
+/* === v3.9.24 GPU Fake-3D Tilted Pinball Cabinet View === */
+section:has(#playfieldWrapper),
+div:has(> #playfieldWrapper) {
+  perspective: 1150px;
+  perspective-origin: 50% 42%;
+}
+
+#playfieldWrapper {
+  position: relative;
+  transform-origin: 50% 56%;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
+  will-change: transform;
+}
+
+/* Mode 1: Classic 3D Cabinet Tilt (14 degrees — comfortable everyday play) */
+body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
+  transform: rotateX(14deg) scale(0.955);
+  border-radius: 14px;
+  box-shadow:
+    0 9px 0 #3f210f,
+    0 13px 0 #241107,
+    0 24px 36px rgba(0, 0, 0, 0.76);
+}
+
+/* Mode 2: Deep Arcade 3D Cabinet Tilt (22 degrees — dramatic standing perspective) */
+body.view-3d-deep:not(.edit-workbench-open) #playfieldWrapper {
+  transform: rotateX(22deg) scale(0.915);
+  transform-origin: 50% 58%;
+  border-radius: 16px;
+  box-shadow:
+    0 13px 0 #472511,
+    0 18px 0 #261207,
+    0 32px 44px rgba(0, 0, 0, 0.84);
+}
+
+/* Subtle diagonal tempered-glass reflection sheen while in 3D view (pure CSS, zero CPU) */
+body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper::after,
+body.view-3d-deep:not(.edit-workbench-open) #playfieldWrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 15;
+  background: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 22%,
+    rgba(255, 255, 255, 0) 40%,
+    rgba(255, 255, 255, 0.04) 62%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 245, 215, 0.28);
+}
+
+/* Always stay 100% flat 2D & hide the 3D toggle button while inside 🛠️ EDIT Mode */
+body.edit-workbench-open #playfieldWrapper {
+  transform: none !important;
+  box-shadow: none !important;
+}
+body.edit-workbench-open #btnToggle3DView {
+  display: none !important;
+}
