@@ -76,8 +76,9 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 
 /* Mode 2: FULL-SCREEN 3D ARCADE CABINET (Upright Backglass attached behind sloped playfield!) */
 body.view-3d-cabinet:not(.edit-workbench-open) {
-  --cab-top-w: min(490px, 52dvh, 92vw);
-  --cab-bot-w: min(740px, 98vw);
+  --cab-top-w: min(440px, 41dvh, 92vw);
+  --cab-pf-w: min(340px, 28.8dvh, 88vw);
+  --cab-bot-w: min(720px, 98vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -104,7 +105,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
   max-width: var(--cab-top-w) !important;
   height: auto !important;
   min-height: 0 !important;
-  max-height: 36dvh !important;
+  max-height: 34dvh !important;
   flex: 0 0 auto !important;
   padding: 5px 8px 6px !important;
   gap: 2px !important;
@@ -188,23 +189,23 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  perspective: 74dvh !important;
+  perspective: 66dvh !important;
   perspective-origin: 50% 0% !important;
 }
 
-/* Hinged flush at Backglass seam, tilted 35° so it flares 55% wider & shows 100% of the bottom apron/holes! */
+/* Hinged at Backglass seam, tilted 42° so playfield expands close to sleek ~1.5" wood rails & flares 1.76x! */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
-  flex: 0 0 46dvh !important;
-  height: 46dvh !important;
+  flex: 0 0 42.5dvh !important;
+  height: 42.5dvh !important;
   min-height: 0 !important;
-  width: var(--cab-top-w) !important;
-  max-width: var(--cab-top-w) !important;
+  width: var(--cab-pf-w) !important;
+  max-width: var(--cab-pf-w) !important;
   overflow: visible !important;
   background: linear-gradient(90deg, #572d13 0%, #874c23 4%, #3d1e0c 10%, #2a1408 50%, #3d1e0c 90%, #874c23 96%, #572d13 100%) !important;
   border-left: 3px solid #2b1307 !important;
   border-right: 3px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(35deg) !important;
+  transform: rotateX(42deg) !important;
   border-radius: 3px 3px 16px 16px;
   box-shadow:
     0 14px 0 #472511,
@@ -212,13 +213,18 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
     0 34px 52px rgba(0, 0, 0, 0.92);
 }
 
-/* v3.9.26 Authentic Wooden-Side Mounted Arcade Flipper Buttons (Visible in 3D Cabinet Mode!) */
+/* Hide the floating red LEFT FLIP / RIGHT FLIP bar on top of the playfield in 3D Cabinet mode */
+body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
+  display: none !important;
+}
+
+/* v3.9.26 Authentic Wooden-Side Mounted Arcade Flipper Buttons (shown ONLY on tables with flippers!) */
 .cab-side-flip-btn {
   display: none;
   position: absolute;
   bottom: 14%;
-  width: 26px;
-  height: 58px;
+  width: 24px;
+  height: 54px;
   z-index: 35;
   padding: 0;
   cursor: pointer;
@@ -232,7 +238,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.06s ease;
 }
 
-body.view-3d-cabinet:not(.edit-workbench-open) .cab-side-flip-btn {
+body.view-3d-cabinet.has-table-flippers:not(.edit-workbench-open) .cab-side-flip-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -278,19 +284,20 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabFrontApronPad {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: var(--cab-bot-w);
-  max-width: 98vw;
-  position: relative;
-  z-index: 40;
-  margin-top: -16px;
-  margin-bottom: 4px;
-  padding: 5px 10px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(16, 12, 22, 0.58) 0%, rgba(10, 8, 16, 0.78) 100%);
+  width: min(560px, 94vw);
+  max-width: 96vw;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 44px;
+  z-index: 45;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(16, 12, 22, 0.56) 0%, rgba(10, 8, 16, 0.78) 100%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 214, 112, 0.42);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 190, 0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 190, 0.22);
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabFrontApronPad #bottomActionRow {
   position: static !important;
@@ -528,6 +535,18 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
         });
         bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+        // Track whether the active table has flippers so wooden-side red buttons hide on flipperless Bingo tables
+        const flipperBarEl = document.getElementById('flipperBar');
+        const syncFlipperPresence = () => {
+          const hasFlips = Boolean(flipperBarEl && !flipperBarEl.classList.contains('hidden'));
+          document.body.classList.toggle('has-table-flippers', hasFlips);
+        };
+        syncFlipperPresence();
+        if (flipperBarEl) {
+          const flipObs = new MutationObserver(syncFlipperPresence);
+          flipObs.observe(flipperBarEl, { attributes: true, attributeFilter: ['class'] });
+        }
+
         const fsBtn = document.getElementById('btnToggleFullscreen');
         if (fsBtn) {
           fsBtn.addEventListener('click', async (e) => {
@@ -565,10 +584,10 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.29, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
+    """Bump to v3.9.30, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.29", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.29", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.30", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.30", html)
 
     # 1. Ensure #btnToggle3DView exists and add compact ⛶ Fullscreen button right beside it
     if 'id="btnToggle3DView"' not in html:
@@ -651,12 +670,12 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.29 — Steeper 35° Cabinet Incline & Full Bottom Playfield View...")
+    print("Applying v3.9.30 — Slim 1.5-Inch Wood Rails, Steeper 42° Tilt & Hide Top Red Flipper Bar...")
     patch_cabinet_css()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.29! Now run:")
-    print('  ./Deploy.sh push "v3.9.29: Steeper 35-deg 3D cabinet incline showing full bottom playfield & apron"')
+    print("\n✅ Updated to v3.9.30! Now run:")
+    print('  ./Deploy.sh push "v3.9.30: Expand playfield to sleek 1.5-in wood rails, 42-deg tilt & hide top red flipper bar"')
 
 
 if __name__ == "__main__":
