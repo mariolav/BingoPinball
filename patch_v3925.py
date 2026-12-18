@@ -1,29 +1,36 @@
 #!/usr/bin/env python3
 """
-v3.9.49 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.50 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Fixes the unclosed CSS box-shadow block in cabinet.css so #cab3dTuner and
-     #cabApronCoinPad never leak onto 2D or Edit screens.
-  2. Widens the Backglass column in Edit (2D) Mode (minmax(290px, 27%)) across
-     the full screen width so the glass is roomy and ☰ MENU is never clipped.
-  3. Strips any stray TUNE button from #playfieldWrapper (keeping 🎛️ 3D TUNER
-     strictly inside ☰ MENU, ghosted in 2D and active in 🖥️ 3D: CABINET).
-  4. Fixes the 3D -> 2D / Edit squeezed playfield on first switch by excluding
-     edit-workbench-open from is3dView and firing a post-transition resize.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.49.
+  1. Automatically recovers a clean, tag-balanced www/index.html baseline from
+     local .git history (pre-3D-tuner v3.9.24) if any prior run left stray TUNE
+     buttons or unbalanced tags, and verifies <div>/<section> balance on save.
+  2. Moves perspective(var(--cab-persp)) directly onto #playfieldWrapper's own
+     transform so position:fixed on the Brushed-Metal Lockdown Bezel is never
+     trapped in the middle of the screen.
+  3. Places #machineInfoPlaque cleanly INSIDE #backglassPanel (below buttons in
+     2D mode) so it never breaks the 2-column 2D grid.
+  4. Keeps wider Backglass in Edit (2D) Mode with ☰ MENU visible, 🎛️ 3D TUNER
+     strictly inside ☰ MENU (ghosted in 2D), 🔧 TEST ghosted in 3D, working ⛶
+     Fullscreen, and credit-fed ascending 1ST->2ND->3RD Extra Balls.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.50.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.49: Fix Tuner/CSS leak, wider Edit glass w/ Menu & instant 3D-to-2D resize"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.50: Recover clean index.html, fix 3D metal bezel positioning & 2D/3D/Edit layout"
 """
 
 import re
+import shutil
+import subprocess
 import sys
+import zlib
 from pathlib import Path
 
-WWW_DIR = Path("/Volume1/MNPpc/BingoPinball/www")
+REPO_DIR = Path("/Volume1/MNPpc/BingoPinball")
+WWW_DIR = REPO_DIR / "www"
 
 
 def read_text(rel_path: str) -> str:
@@ -47,7 +54,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.49 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed Tuner/Coin Rules === */
+/* === v3.9.50 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed 3D Perspective === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -397,12 +404,11 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   border: none !important;
   box-shadow: none !important;
   overflow: visible !important;
-  perspective: var(--cab-persp) !important;
-  perspective-origin: 50% 0% !important;
+  perspective: none !important;
   z-index: 20 !important;
 }
 
-/* 3D Sloped Playfield Deck with Live-Tunable Dimensions, Tilt, Slide & Stretch */
+/* 3D Sloped Playfield Deck with Live-Tunable Dimensions, Tilt, Slide & Stretch (perspective on self so fixed bezel never traps!) */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   flex: 0 0 auto !important;
   width: var(--cab-pf-w) !important;
@@ -411,7 +417,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   min-height: 0 !important;
   transform-origin: 50% 0% !important;
   transform-style: preserve-3d !important;
-  transform: translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
+  transform: perspective(var(--cab-persp)) translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
   border-radius: 3px 3px 16px 16px !important;
   border-left: 3px solid #3c1f0e !important;
   border-right: 3px solid #3c1f0e !important;
@@ -744,12 +750,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.49 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.50 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.49 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.50 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.50 2D/3D Metal Bezel",
         "/* === v3.9.49 2D/3D Metal Bezel",
         "/* === v3.9.48 2D/3D Metal Bezel",
         "/* === v3.9.47 Minimal Backglass",
@@ -778,14 +785,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.49 2D/3D Metal Bezel, Wider Edit Glass & Fixed Tuner/Coin CSS in cabinet.css")
+    print("  [OK] Updated v3.9.50 2D/3D Metal Bezel, Wider Edit Glass & Fixed 3D Perspective CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.49 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
+  <!-- v3.9.50 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Safe Edit Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -1431,33 +1438,135 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
     return html
 
 
-def patch_index_html() -> None:
-    """Bump to v3.9.49, move 🎛️ 3D TUNER into ☰ MENU, strip stray playfield TUNE & add Machine Info Plaque."""
-    html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.49", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.49", html)
+def _is_html_balanced(html: str) -> bool:
+    """Verify critical containers exist and <div>/<section> tags are strictly balanced."""
+    for req in ('id="backglassPanel"', 'id="playfieldWrapper"', 'id="playfieldCanvas"', 'id="cabMenuDropdown"'):
+        if req not in html:
+            return False
+    div_open = len(re.findall(r"<div\b", html, re.IGNORECASE))
+    div_close = len(re.findall(r"</div>", html, re.IGNORECASE))
+    sec_open = len(re.findall(r"<section\b", html, re.IGNORECASE))
+    sec_close = len(re.findall(r"</section>", html, re.IGNORECASE))
+    return div_open == div_close and sec_open == sec_close
 
-    # 1. Strip any existing/duplicate 3D top control bar or standalone 3D/TUNE buttons before inserting ONE clean bar
+
+def _run_git_cmd(args: list[str]) -> str | None:
+    """Run git either natively or via Docker alpine/git (TNAS) and return stdout."""
+    git_bin = shutil.which("git")
+    if git_bin:
+        p = subprocess.run([git_bin, "-C", str(REPO_DIR), *args], capture_output=True, text=True, check=False)
+        if p.returncode == 0:
+            return p.stdout
+    docker_bin = shutil.which("docker") or ("/usr/bin/docker" if Path("/usr/bin/docker").is_file() else None)
+    if docker_bin:
+        p = subprocess.run(
+            [docker_bin, "run", "--rm", "-v", f"{REPO_DIR}:/git", "-w", "/git", "alpine/git", "-c", "safe.directory=/git", *args],
+            capture_output=True, text=True, check=False, timeout=25,
+        )
+        if p.returncode == 0:
+            return p.stdout
+    return None
+
+
+def _read_git_loose_obj(git_dir: Path, sha: str) -> tuple[str, bytes] | None:
+    obj_path = git_dir / "objects" / sha[:2] / sha[2:]
+    if not obj_path.is_file():
+        return None
+    raw = zlib.decompress(obj_path.read_bytes())
+    nul = raw.find(b"\x00")
+    if nul == -1:
+        return None
+    return raw[:nul].decode("ascii", errors="replace").split(" ", 1)[0], raw[nul + 1:]
+
+
+def _recover_clean_index_html_from_git() -> str | None:
+    """Recover the most recent clean pre-tuner (balanced, zero stray TUNE) www/index.html from Git."""
+    log_out = _run_git_cmd(["log", "-n", "40", "--format=%H", "--", "www/index.html"])
+    if log_out:
+        for sha in [ln.strip() for ln in log_out.splitlines() if ln.strip()]:
+            cand = _run_git_cmd(["show", f"{sha}:www/index.html"])
+            if cand and _is_html_balanced(cand) and "cab3dTuner" not in cand and "machineInfoPlaque" not in cand:
+                print(f"  [OK] Recovered pristine balanced www/index.html baseline from Git commit {sha[:8]}")
+                return cand
+        # Secondary pass: any balanced commit
+        for sha in [ln.strip() for ln in log_out.splitlines() if ln.strip()]:
+            cand = _run_git_cmd(["show", f"{sha}:www/index.html"])
+            if cand and _is_html_balanced(cand):
+                print(f"  [OK] Recovered balanced www/index.html from Git commit {sha[:8]}")
+                return cand
+
+    # Pure-Python loose .git object fallback
+    git_dir = REPO_DIR / ".git"
+    head_file = git_dir / "HEAD"
+    if not head_file.is_file():
+        return None
+    head = head_file.read_text(encoding="utf-8").strip()
+    sha = head.split(":", 1)[1].strip() if head.startswith("ref:") else head
+    if head.startswith("ref:") and (git_dir / sha).is_file():
+        sha = (git_dir / sha).read_text(encoding="utf-8").strip()
+    for _ in range(35):
+        if not sha or len(sha) != 40:
+            break
+        c_obj = _read_git_loose_obj(git_dir, sha)
+        if not c_obj or c_obj[0] != "commit":
+            break
+        tree_sha = parent_sha = None
+        for ln in c_obj[1].decode("utf-8", errors="replace").splitlines():
+            if ln.startswith("tree ") and not tree_sha:
+                tree_sha = ln.split(" ", 1)[1].strip()
+            elif ln.startswith("parent ") and not parent_sha:
+                parent_sha = ln.split(" ", 1)[1].strip()
+            elif ln == "":
+                break
+        if tree_sha:
+            cur = tree_sha
+            for part in ("www", "index.html"):
+                t_obj = _read_git_loose_obj(git_dir, cur)
+                cur = None
+                if t_obj and t_obj[0] == "tree":
+                    data, pos = t_obj[1], 0
+                    while pos < len(data):
+                        sp = data.find(b" ", pos)
+                        nul = data.find(b"\x00", sp + 1)
+                        if sp == -1 or nul == -1:
+                            break
+                        if data[sp + 1:nul].decode("utf-8", errors="replace") == part:
+                            cur = data[nul + 1:nul + 21].hex()
+                            break
+                        pos = nul + 21
+                if not cur:
+                    break
+            if cur:
+                b_obj = _read_git_loose_obj(git_dir, cur)
+                if b_obj and b_obj[0] == "blob":
+                    cand = b_obj[1].decode("utf-8", errors="replace")
+                    if _is_html_balanced(cand) and "cab3dTuner" not in cand and "machineInfoPlaque" not in cand:
+                        print(f"  [OK] Recovered pristine balanced www/index.html baseline from .git {sha[:8]}")
+                        return cand
+        sha = parent_sha
+    return None
+
+
+def patch_index_html() -> None:
+    """Recover clean baseline if corrupted, bump to v3.9.50, wire Menu Tuner & safe Machine Info Plaque."""
+    html = read_text("index.html")
+    if not _is_html_balanced(html) or re.search(r'<button\b[^>]*>(?:(?!</button>)[\s\S])*?\bTUNE\b(?:(?!</button>)[\s\S])*?</button>', html, re.IGNORECASE):
+        print("  [INFO] Detected unbalanced tags or legacy TUNE button in index.html — restoring clean Git baseline...")
+        recovered = _recover_clean_index_html_from_git()
+        if recovered:
+            html = recovered
+
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.50", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.50", html)
+
+    # 1. Strip any existing/duplicate 3D top control bar or standalone 3D/TUNE buttons safely (never crossing </button>!)
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
     for btn_id in ("btnToggle3DView", "btnFullscreenCab", "btnCab3dTuner"):
         html = re.sub(
-            rf'\s*<button\b[^>]*\bid="{btn_id}"[^>]*>[\s\S]*?</button>\s*',
+            rf'\s*<button\b[^>]*\bid="{btn_id}"[^>]*>(?:(?!</button>)[\s\S])*?</button>\s*',
             "\n",
             html,
         )
-    # Also strip any stray button whose label contains "TUNE" inside #playfieldWrapper
-    pf_start = html.find('id="playfieldWrapper"')
-    if pf_start != -1:
-        pf_end = html.find("</section>", pf_start)
-        if pf_end == -1:
-            pf_end = min(len(html), pf_start + 3000)
-        pf_chunk = re.sub(
-            r'\s*<button\b[^>]*>[\s\S]*?TUNE[\s\S]*?</button>\s*',
-            "\n",
-            html[pf_start:pf_end],
-            flags=re.IGNORECASE,
-        )
-        html = html[:pf_start] + pf_chunk + html[pf_end:]
     # Remove any empty leftover wrapper div around old top-left 3D controls
     html = re.sub(
         r'\s*<div class="absolute top-2 left-2 z-20 flex items-center gap-1">\s*</div>\s*',
@@ -1500,38 +1609,40 @@ def patch_index_html() -> None:
     if dd_m:
         html = html[:dd_m.end()] + menu_tuner_btn + html[dd_m.end():]
         print("  [OK] Added 🎛️ 3D TUNER button inside #cabMenuDropdown (ghosted in 2D)")
-    else:
-        print("  [WARN] Could not locate #cabMenuDropdown in index.html", file=sys.stderr)
 
-    # 1c. Add compact Machine Info Plaque directly inside #backglassPanel's left column (below glass in 2D)
+    # 1c. Add compact Machine Info Plaque cleanly INSIDE #backglassPanel at the bottom (never breaks 2-col 2D grid!)
     html = strip_balanced_div_by_id(html, "machineInfoPlaque")
     plaque_html = (
         '\n      <div id="machineInfoPlaque" aria-label="Machine Info Plaque">\n'
         '        <span id="machinePlaqueName" class="font-oswald font-bold text-xs tracking-widest text-amber-300">BINGO PINBALL</span>\n'
         '        <span id="machinePlaqueSub" class="font-mono-retro text-[10px] text-amber-200/75">VINTAGE ARCADE CABINET</span>\n'
-        '      </div>'
+        '      </div>\n'
     )
     bg_m = re.search(r'<section\b[^>]*\bid="backglassPanel"[^>]*>|<div\b[^>]*\bid="backglassPanel"[^>]*>', html)
     if bg_m:
-        # Place plaque right after closing tag of #backglassPanel using balanced tag matching
         tag_name = "section" if bg_m.group(0).lower().startswith("<section") else "div"
         tag_re = re.compile(rf"<{tag_name}\b|</{tag_name}>", re.IGNORECASE)
         pos = bg_m.end()
         depth = 1
+        close_start = -1
         while depth > 0:
             tm = tag_re.search(html, pos)
             if not tm:
                 break
-            depth += 1 if tm.group(0).lower().startswith(f"<{tag_name}") else -1
+            if tm.group(0).lower().startswith(f"<{tag_name}"):
+                depth += 1
+            else:
+                depth -= 1
+                if depth == 0:
+                    close_start = tm.start()
             pos = tm.end()
-        if depth == 0:
-            # Wrap #backglassPanel + #machineInfoPlaque inside a flex-col left column if not already wrapped
-            html = html[:pos] + plaque_html + html[pos:]
-            print("  [OK] Added #machineInfoPlaque directly under #backglassPanel for 2D mode")
+        if close_start != -1:
+            html = html[:close_start] + plaque_html + html[close_start:]
+            print("  [OK] Placed #machineInfoPlaque cleanly inside #backglassPanel (preserves 2-col 2D grid)")
 
     # 2. Deduplicate & inject Left & Right 3D wooden-side cabinet flipper buttons inside #playfieldWrapper
     for side_id in ("cabSideFlipLeft", "cabSideFlipRight"):
-        html = re.sub(rf'\s*<button\b[^>]*\bid="{side_id}"[^>]*>[\s\S]*?</button>\s*', "\n", html)
+        html = re.sub(rf'\s*<button\b[^>]*\bid="{side_id}"[^>]*>(?:(?!</button>)[\s\S])*?</button>\s*', "\n", html)
     side_btns = (
         '\n        <button type="button" id="cabSideFlipLeft" class="cab-side-flip-btn" '
         'title="Left Cabinet Flipper Button (Z / Left Shift)" aria-label="Left Flipper"></button>'
@@ -1560,6 +1671,10 @@ def patch_index_html() -> None:
         print("  [OK] Injected clean #cabApronCoinPad, #cab3dTuner & #view3dToggleScript into index.html")
     else:
         print("  [ERROR] Could not locate </body> in index.html", file=sys.stderr)
+        sys.exit(1)
+
+    if not _is_html_balanced(html):
+        print("  [ERROR] Final index.html failed tag-balance verification! Aborting write.", file=sys.stderr)
         sys.exit(1)
 
     write_text("index.html", html)
@@ -1817,14 +1932,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.49 — Fix Tuner/CSS Leak, Wider Edit Glass w/ Menu & Instant 3D-to-2D Resize...")
+    print("Applying v3.9.50 — Recover Clean index.html, Fix 3D Metal Bezel Positioning & 2D/3D/Edit Layout...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.49! Now run:")
-    print('  ./Deploy.sh push "v3.9.49: Fix Tuner/CSS leak, wider Edit glass w/ Menu & instant 3D-to-2D resize"')
+    print("\n✅ Updated to v3.9.50! Now run:")
+    print('  ./Deploy.sh push "v3.9.50: Recover clean index.html, fix 3D metal bezel positioning & 2D/3D/Edit layout"')
 
 
 if __name__ == "__main__":

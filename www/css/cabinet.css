@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.49 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed Tuner/Coin Rules === */
+/* === v3.9.50 2D/3D Metal Bezel, 1-in Wood Rails, Wider Edit Glass & Fixed 3D Perspective === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1718,12 +1718,11 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   border: none !important;
   box-shadow: none !important;
   overflow: visible !important;
-  perspective: var(--cab-persp) !important;
-  perspective-origin: 50% 0% !important;
+  perspective: none !important;
   z-index: 20 !important;
 }
 
-/* 3D Sloped Playfield Deck with Live-Tunable Dimensions, Tilt, Slide & Stretch */
+/* 3D Sloped Playfield Deck with Live-Tunable Dimensions, Tilt, Slide & Stretch (perspective on self so fixed bezel never traps!) */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   flex: 0 0 auto !important;
   width: var(--cab-pf-w) !important;
@@ -1732,7 +1731,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   min-height: 0 !important;
   transform-origin: 50% 0% !important;
   transform-style: preserve-3d !important;
-  transform: translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
+  transform: perspective(var(--cab-persp)) translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
   border-radius: 3px 3px 16px 16px !important;
   border-left: 3px solid #3c1f0e !important;
   border-right: 3px solid #3c1f0e !important;
