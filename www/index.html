@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.43" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.44" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.43 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.44 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -107,6 +107,7 @@
               ☰ MENU
             </button>
             <div id="cabMenuDropdown" class="hidden absolute right-0 mt-1.5 w-40 rounded-xl bg-stone-950/95 border-2 border-amber-400/85 p-1.5 flex-col gap-1.5 z-50">
+            <button type="button" id="btnCab3dTuner" disabled title="Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner" class="cab-ghosted-btn px-2 py-1 rounded text-[11px] font-oswald font-bold bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-400/50">🎛️ 3D TUNER</button>
               <button type="button" id="menuItemHistory" class="px-2 py-1 rounded text-[11px] font-oswald font-bold bg-gradient-to-b from-amber-100 to-amber-300 text-stone-900 border border-amber-50 hover:brightness-105">📜 HISTORY</button>
             </div>
           </div>
@@ -173,7 +174,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.43
+              v3.9.44
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -289,7 +290,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.43 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.44 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -503,10 +504,6 @@
             class="px-1.5 py-1 rounded-md bg-stone-900/85 hover:bg-stone-800 text-amber-200 font-bold text-[11px] leading-none border border-amber-400/50 shadow-md">
             ⛶
           </button>
-          <button type="button" id="btnCab3dTuner" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)"
-            class="px-2 py-1 rounded-md bg-amber-400 hover:brightness-110 text-stone-950 font-oswald font-bold text-[10px] leading-none border border-amber-100 shadow-md whitespace-nowrap">
-            🎛️ TUNE
-          </button>
         </div>
 <div class="absolute top-2 left-2 z-20 flex items-center gap-1">
 <button type="button" id="btnToggleFullscreen" title="Enter Fullscreen Mode"
@@ -536,7 +533,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.43) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.44) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -691,7 +688,7 @@
           </div>
         </div>
 
-        <!-- v3.9.43 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.44 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1051,9 +1048,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.43"></script>
+  <script type="module" src="./js/main.js?v=3.9.44"></script>
 
-  <!-- v3.9.43 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.44 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1092,15 +1089,15 @@
       }
     })();
   </script>
-<!-- v3.9.43 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.44 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   
-<!-- v3.9.43 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.44 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   
-<!-- v3.9.43 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.44 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   
-<!-- v3.9.43 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
-<!-- v3.9.43 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
-<!-- v3.9.43 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.44 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.44 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
+<!-- v3.9.44 Live 3D Cabinet Tuner Panel (Tilt, Slide Y, Wood Width, Stretch X & Register) -->
   <div id="cabApronCoinPad" aria-label="Front Coin Door Controls"></div>
 
   <!-- v3.9.42 Live 3D Cabinet Tuner Floating Panel -->
@@ -1190,7 +1187,7 @@
     <div id="cab3dTunerMsg" class="text-center font-mono text-[9px] text-amber-200/80">LIVE TUNER • AUTO-SAVED</div>
   </div>
 
-  <!-- v3.9.43 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Hardware Deck Sync -->
+  <!-- v3.9.44 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Ghosted 3D Test Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -1299,34 +1296,87 @@
       function findActionButtons() {
         const byId = (id) => document.getElementById(id);
         let btnBet = byId('btnStartGame');
-        let btnExtra = byId('btnExtraBall');
         let btnCollect = byId('btnCollectWin');
         let btnCoin = byId('btnInsertCoin');
 
-        // Text-based fallback in case any button ID differs on older builds
         const bg = document.getElementById('backglassPanel');
-        if (bg && (!btnBet || !btnExtra || !btnCollect || !btnCoin)) {
+        if (bg && (!btnBet || !btnCollect || !btnCoin)) {
           bg.querySelectorAll('button').forEach((b) => {
             const t = (b.textContent || '').toUpperCase();
             if (!btnBet && (t.includes('BET') || t.includes('NEW GAME'))) btnBet = b;
-            else if (!btnExtra && t.includes('EXTRA BALL')) btnExtra = b;
             else if (!btnCollect && t.includes('COLLECT')) btnCollect = b;
             else if (!btnCoin && t.includes('CREDITS')) btnCoin = b;
           });
         }
-        return { btnBet, btnExtra, btnCollect, btnCoin };
+        return { btnBet, btnCollect, btnCoin };
+      }
+
+      function findTestButton() {
+        for (const id of ['btnTestMode', 'btnGlassOff', 'btnToggleTest', 'btnTest']) {
+          const el = document.getElementById(id);
+          if (el) return el;
+        }
+        const dd = document.getElementById('cabMenuDropdown');
+        if (dd) {
+          for (const b of dd.querySelectorAll('button')) {
+            const t = (b.textContent || '').toUpperCase();
+            if (t.includes('TEST') || t.includes('GLASS')) return b;
+          }
+        }
+        return null;
+      }
+
+      function syncMenuAndTestControls() {
+        const in3dAny = document.body.classList.contains('view-3d-tilt')
+          || document.body.classList.contains('view-3d-cabinet');
+        const inCab = document.body.classList.contains('view-3d-cabinet')
+          && !document.body.classList.contains('edit-workbench-open');
+
+        // 1. Ghost 🔧 TEST (Glass Off) in 3D modes (and auto-exit Glass Off if currently active!)
+        const testBtn = findTestButton();
+        if (testBtn) {
+          if (in3dAny) {
+            const txt = (testBtn.textContent || '').toUpperCase();
+            const isTestOn = testBtn.classList.contains('active')
+              || testBtn.classList.contains('bg-emerald-500')
+              || testBtn.classList.contains('bg-amber-400')
+              || txt.includes('ON')
+              || txt.includes('GLASS: OFF');
+            if (isTestOn && !testBtn.disabled) {
+              try { testBtn.click(); } catch (_) {}
+            }
+            testBtn.disabled = true;
+            testBtn.classList.add('cab-ghosted-btn');
+            testBtn.title = 'Glass-Off Test Mode is 2D-only (switch to 3D: OFF)';
+          } else {
+            testBtn.disabled = false;
+            testBtn.classList.remove('cab-ghosted-btn');
+            testBtn.title = 'Toggle Glass-Off Test Mode';
+          }
+        }
+
+        // 2. 🎛️ 3D TUNER inside ☰ MENU: ghosted in 2D / Tilt, active in 🖥️ 3D: CABINET
+        const tunerBtn = document.getElementById('btnCab3dTuner');
+        if (tunerBtn) {
+          tunerBtn.disabled = !inCab;
+          tunerBtn.classList.toggle('cab-ghosted-btn', !inCab);
+          tunerBtn.title = inCab
+            ? 'Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)'
+            : 'Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner';
+        }
+        if (!inCab) {
+          document.body.classList.remove('tuner-open');
+        }
       }
 
       function syncCoinPadDock() {
         const pad = document.getElementById('cabApronCoinPad');
         const topCtrl = document.getElementById('cab3dTopControls');
-        const plungerBtn = document.getElementById('btnPlunger') || document.getElementById('btnLaunch');
-        const metalBezel = plungerBtn ? plungerBtn.parentElement : null;
-        const { btnBet, btnExtra, btnCollect, btnCoin } = findActionButtons();
+        const { btnBet, btnCollect, btnCoin } = findActionButtons();
         const inCab = document.body.classList.contains('view-3d-cabinet')
           && !document.body.classList.contains('edit-workbench-open');
 
-        // Portal #cab3dTopControls to document.body in 3D Cabinet so it stays flat & crisp at top-left!
+        // Portal #cab3dTopControls to document.body in 3D Cabinet so 3D & ⛶ stay flat at top-left
         if (topCtrl) {
           if (inCab) {
             if (!topCtrlOrigParent && topCtrl.parentElement !== document.body) {
@@ -1345,31 +1395,24 @@
           }
         }
 
+        syncMenuAndTestControls();
+
         if (!pad) return;
-        const allBtns = [btnBet, btnExtra, btnCollect, btnCoin].filter(Boolean);
+        const allBtns = [btnBet, btnCollect, btnCoin].filter(Boolean);
         if (allBtns.length === 0) return;
 
-        // Ensure the original parent row is tagged #bottomActionRow so CSS hides it cleanly when empty
         allBtns.forEach((b) => rememberSlot(b));
         const origRow = origSlots.get(allBtns[0])?.parent;
         if (origRow && !origRow.id) origRow.id = 'bottomActionRow';
 
         if (inCab) {
-          // 1. Place EXTRA BALL directly onto the Brushed-Metal Front Lockdown Bezel (before dark plunger)
-          if (btnExtra && metalBezel && plungerBtn) {
-            btnExtra.classList.add('cab-metal-btn');
-            if (btnExtra.parentElement !== metalBezel) {
-              metalBezel.insertBefore(btnExtra, plungerBtn);
-            }
-          }
-          // 2. Place BET, COLLECT WIN & round red +10 CREDITS onto the Vintage Front Coin-Door Strip
-          for (const b of [btnBet, btnCollect, btnCoin]) {
+          // Place BET / ADVANCE, COLLECT WIN & round red +10 CREDITS onto the Vintage Front Coin-Door Strip
+          for (const b of allBtns) {
             if (b && b.parentElement !== pad) {
               pad.appendChild(b);
             }
           }
         } else {
-          if (btnExtra) btnExtra.classList.remove('cab-metal-btn');
           for (const b of allBtns) {
             restoreSlot(b);
           }
@@ -1464,7 +1507,10 @@
         toggleBtn?.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (toggleBtn.disabled || !document.body.classList.contains('view-3d-cabinet')) return;
           document.body.classList.toggle('tuner-open');
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
         });
         closeBtn?.addEventListener('click', (e) => {
           e.preventDefault();

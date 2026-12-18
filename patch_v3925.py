@@ -1,26 +1,22 @@
 #!/usr/bin/env python3
 """
-v3.9.43 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.44 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Bakes in user-tuned 3D Cabinet defaults:
-     tilt=48°, ty=0px, pfW=26.2vh, sx=1.68x, pfH=46.5vh, persp=128vh,
-     topW=43.0vh, glassH=51vh.
-  2. Roomy Brushed-Metal Front Lockdown Bezel right against the apron holding
-     Nudge (←L ↑UP R→), Magic Lines (▲▼) / Magic Squares (A B C D), EXTRA BALL
-     embedded directly in the metal, and a stationary dark round Plunger knob.
-  3. Vintage Front Coin-Door Strip directly beneath the metal bezel holding
-     BET / ADVANCE, COLLECT WIN, and the round red plastic Feed Coin button
-     next to the chrome coin slot (hiding the empty backglass row cleanly).
-  4. Portals #cab3dTopControls to document.body in 3D Cabinet mode so 3D, ⛶,
-     and 🎛️ TUNE stay flat, crisp, and clickable at top-left.
-  5. Fixes the v3.9.42 SyntaxError by restoring loadTuneState/saveTuneState/
-     applyTuneVars/triggerCanvasResize/syncTableModeClasses and bumps to v3.9.43.
+  1. Ghosts 🔧 TEST (Glass Off) in 3D modes (auto-exits Glass Off if entering 3D).
+  2. Moves 🎛️ 3D TUNER into the ☰ MENU dropdown (ghosted in 2D, active in 3D Cabinet)
+     so the playfield wood arch stays clean.
+  3. Embeds Nudge (←L ↑UP R→) and Magic Lines (▲▼) / Magic Squares (A B C D)
+     inside the brushed-metal lockdown bezel in BOTH 2D and 3D Cabinet modes.
+  4. Removes the separate EXTRA BALL button & manual buy flow, and awards
+     1ST -> 2ND -> 3RD EXTRA BALL in strict ascending order as you feed credits
+     via BET / ADVANCE (just like authentic 1950s Bally Bingo machines).
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.44.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.43: Fix 3D script syntax error & restore live tuner helpers"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.44: Ghost Test in 3D, Menu Tuner, 2D metal bezel & credit-fed ascending Extra Balls"
 """
 
 import re
@@ -51,7 +47,51 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.39 Minimal Backglass, Backglass Height Slider, Centered Counter & 3D Hardware === */
+/* === v3.9.44 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+
+/* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
+#btnExtraBall {
+  display: none !important;
+}
+#bottomActionRow {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Ghosted menu button state (used for 🔧 TEST in 3D & 🎛️ 3D TUNER in 2D) */
+.cab-ghosted-btn,
+#cabMenuDropdown button.cab-ghosted-btn {
+  opacity: 0.34 !important;
+  filter: grayscale(0.85) !important;
+  pointer-events: none !important;
+  cursor: not-allowed !important;
+}
+
+/* === Authentic Brushed-Metal Front Lockdown Bezel in BOTH 2D & 3D Modes === */
+section:has(#playfieldWrapper) > div:has(#btnPlunger),
+section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  border-radius: 8px !important;
+  padding: 5px 10px !important;
+  background:
+    linear-gradient(180deg, #e5ebf1 0%, #c1cbd4 16%, #94a1ad 52%, #b4bfc9 82%, #68737e 100%) !important;
+  border: 2px solid #434d56 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
+    0 3px 10px rgba(0, 0, 0, 0.55) !important;
+}
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
+  border-radius: 4px !important;
+  border: 2px solid #2f3740 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 0 #1b2026,
+    0 3px 5px rgba(0, 0, 0, 0.55) !important;
+}
+section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
+section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
+  transform: translateY(1px) !important;
+}
 
 /* Compact, lower-profile Backglass in BOTH 2D (leaves space below for future widgets) & 3D */
 #backglassPanel {
@@ -269,7 +309,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #bottomActionRow 
   display: none !important;
 }
 
-/* === Roomy Brushed-Metal Front Lockdown Bezel (Nudge, Up/Down or A-B-C-D, Extra Ball & Dark Plunger) === */
+/* === Roomy Brushed-Metal Front Lockdown Bezel (3D Cabinet Fixed Position & Dark Plunger) === */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
@@ -286,58 +326,12 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
   justify-content: space-between !important;
   gap: 8px !important;
   border-radius: 10px 10px 0 0 !important;
-  /* Authentic Brushed Stainless-Steel Front Lockdown Bezel */
-  background:
-    linear-gradient(180deg, #e5ebf1 0%, #c1cbd4 16%, #94a1ad 52%, #b4bfc9 82%, #68737e 100%) !important;
-  border: 2px solid #434d56 !important;
   border-bottom: 2px solid #23292f !important;
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.72),
     inset 0 -2px 3px rgba(0, 0, 0, 0.42),
     0 -4px 16px rgba(0, 0, 0, 0.75) !important;
   z-index: 60 !important;
-}
-
-/* Square / Rectangular Recessed Buttons embedded right into the Metal Lockdown Bezel */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button,
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button {
-  border-radius: 4px !important;
-  border: 2px solid #2f3740 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 2px 0 #1b2026,
-    0 3px 5px rgba(0, 0, 0, 0.55) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button:active,
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button:active {
-  transform: translateY(1px) !important;
-}
-
-/* EXTRA BALL button embedded directly onto the Brushed-Metal Front Lockdown Bezel */
-body.view-3d-cabinet:not(.edit-workbench-open) #btnExtraBall.cab-metal-btn {
-  flex: 0 0 auto !important;
-  padding: 5px 10px !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  line-height: 1.1 !important;
-  letter-spacing: 0.04em !important;
-  white-space: nowrap !important;
-  color: #fff8dc !important;
-  background: linear-gradient(180deg, #b45309 0%, #78350f 100%) !important;
-  border: 2px solid #2b2118 !important;
-  border-radius: 4px !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 232, 160, 0.45),
-    0 2px 0 #1a140f,
-    0 3px 6px rgba(0, 0, 0, 0.6) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #btnExtraBall.cab-metal-btn:not(:disabled) {
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%) !important;
-  color: #1c1005 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 0 10px rgba(251, 191, 36, 0.7),
-    0 2px 0 #451a03 !important;
 }
 
 /* Dark Stationary Round Plunger Knob on the right side of the Metal Bezel (hold longer = stronger shot) */
@@ -538,16 +532,16 @@ body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight.pr
   display: none !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
+/* === Live 3D Cabinet Tuner Floating Panel (Opened from ☰ MENU in 3D Cabinet Mode) === */
+#cab3dTuner {
+  display: none !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
   position: fixed !important;
   top: 8px !important;
   left: 10px !important;
   z-index: 95 !important;
   transform: none !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #btnCab3dTuner {
-  display: inline-flex !important;
-  align-items: center !important;
-  white-space: nowrap !important;
 }
 body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
   display: flex !important;
@@ -655,12 +649,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.39 3D Cabinet CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.44 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.39 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.44 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.44 Minimal Backglass",
         "/* === v3.9.39 Minimal Backglass",
         "/* === v3.9.38 Minimal Backglass",
         "/* === v3.9.37 Minimal Backglass",
@@ -683,14 +678,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.39 Backglass Height Slider & Centered Credit Counter CSS in cabinet.css")
+    print("  [OK] Updated v3.9.44 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.43 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Hardware Deck Sync -->
+  <!-- v3.9.44 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Ghosted 3D Test Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -799,34 +794,87 @@ VIEW_3D_SCRIPT_HTML = r'''
       function findActionButtons() {
         const byId = (id) => document.getElementById(id);
         let btnBet = byId('btnStartGame');
-        let btnExtra = byId('btnExtraBall');
         let btnCollect = byId('btnCollectWin');
         let btnCoin = byId('btnInsertCoin');
 
-        // Text-based fallback in case any button ID differs on older builds
         const bg = document.getElementById('backglassPanel');
-        if (bg && (!btnBet || !btnExtra || !btnCollect || !btnCoin)) {
+        if (bg && (!btnBet || !btnCollect || !btnCoin)) {
           bg.querySelectorAll('button').forEach((b) => {
             const t = (b.textContent || '').toUpperCase();
             if (!btnBet && (t.includes('BET') || t.includes('NEW GAME'))) btnBet = b;
-            else if (!btnExtra && t.includes('EXTRA BALL')) btnExtra = b;
             else if (!btnCollect && t.includes('COLLECT')) btnCollect = b;
             else if (!btnCoin && t.includes('CREDITS')) btnCoin = b;
           });
         }
-        return { btnBet, btnExtra, btnCollect, btnCoin };
+        return { btnBet, btnCollect, btnCoin };
+      }
+
+      function findTestButton() {
+        for (const id of ['btnTestMode', 'btnGlassOff', 'btnToggleTest', 'btnTest']) {
+          const el = document.getElementById(id);
+          if (el) return el;
+        }
+        const dd = document.getElementById('cabMenuDropdown');
+        if (dd) {
+          for (const b of dd.querySelectorAll('button')) {
+            const t = (b.textContent || '').toUpperCase();
+            if (t.includes('TEST') || t.includes('GLASS')) return b;
+          }
+        }
+        return null;
+      }
+
+      function syncMenuAndTestControls() {
+        const in3dAny = document.body.classList.contains('view-3d-tilt')
+          || document.body.classList.contains('view-3d-cabinet');
+        const inCab = document.body.classList.contains('view-3d-cabinet')
+          && !document.body.classList.contains('edit-workbench-open');
+
+        // 1. Ghost 🔧 TEST (Glass Off) in 3D modes (and auto-exit Glass Off if currently active!)
+        const testBtn = findTestButton();
+        if (testBtn) {
+          if (in3dAny) {
+            const txt = (testBtn.textContent || '').toUpperCase();
+            const isTestOn = testBtn.classList.contains('active')
+              || testBtn.classList.contains('bg-emerald-500')
+              || testBtn.classList.contains('bg-amber-400')
+              || txt.includes('ON')
+              || txt.includes('GLASS: OFF');
+            if (isTestOn && !testBtn.disabled) {
+              try { testBtn.click(); } catch (_) {}
+            }
+            testBtn.disabled = true;
+            testBtn.classList.add('cab-ghosted-btn');
+            testBtn.title = 'Glass-Off Test Mode is 2D-only (switch to 3D: OFF)';
+          } else {
+            testBtn.disabled = false;
+            testBtn.classList.remove('cab-ghosted-btn');
+            testBtn.title = 'Toggle Glass-Off Test Mode';
+          }
+        }
+
+        // 2. 🎛️ 3D TUNER inside ☰ MENU: ghosted in 2D / Tilt, active in 🖥️ 3D: CABINET
+        const tunerBtn = document.getElementById('btnCab3dTuner');
+        if (tunerBtn) {
+          tunerBtn.disabled = !inCab;
+          tunerBtn.classList.toggle('cab-ghosted-btn', !inCab);
+          tunerBtn.title = inCab
+            ? 'Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)'
+            : 'Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner';
+        }
+        if (!inCab) {
+          document.body.classList.remove('tuner-open');
+        }
       }
 
       function syncCoinPadDock() {
         const pad = document.getElementById('cabApronCoinPad');
         const topCtrl = document.getElementById('cab3dTopControls');
-        const plungerBtn = document.getElementById('btnPlunger') || document.getElementById('btnLaunch');
-        const metalBezel = plungerBtn ? plungerBtn.parentElement : null;
-        const { btnBet, btnExtra, btnCollect, btnCoin } = findActionButtons();
+        const { btnBet, btnCollect, btnCoin } = findActionButtons();
         const inCab = document.body.classList.contains('view-3d-cabinet')
           && !document.body.classList.contains('edit-workbench-open');
 
-        // Portal #cab3dTopControls to document.body in 3D Cabinet so it stays flat & crisp at top-left!
+        // Portal #cab3dTopControls to document.body in 3D Cabinet so 3D & ⛶ stay flat at top-left
         if (topCtrl) {
           if (inCab) {
             if (!topCtrlOrigParent && topCtrl.parentElement !== document.body) {
@@ -845,31 +893,24 @@ VIEW_3D_SCRIPT_HTML = r'''
           }
         }
 
+        syncMenuAndTestControls();
+
         if (!pad) return;
-        const allBtns = [btnBet, btnExtra, btnCollect, btnCoin].filter(Boolean);
+        const allBtns = [btnBet, btnCollect, btnCoin].filter(Boolean);
         if (allBtns.length === 0) return;
 
-        // Ensure the original parent row is tagged #bottomActionRow so CSS hides it cleanly when empty
         allBtns.forEach((b) => rememberSlot(b));
         const origRow = origSlots.get(allBtns[0])?.parent;
         if (origRow && !origRow.id) origRow.id = 'bottomActionRow';
 
         if (inCab) {
-          // 1. Place EXTRA BALL directly onto the Brushed-Metal Front Lockdown Bezel (before dark plunger)
-          if (btnExtra && metalBezel && plungerBtn) {
-            btnExtra.classList.add('cab-metal-btn');
-            if (btnExtra.parentElement !== metalBezel) {
-              metalBezel.insertBefore(btnExtra, plungerBtn);
-            }
-          }
-          // 2. Place BET, COLLECT WIN & round red +10 CREDITS onto the Vintage Front Coin-Door Strip
-          for (const b of [btnBet, btnCollect, btnCoin]) {
+          // Place BET / ADVANCE, COLLECT WIN & round red +10 CREDITS onto the Vintage Front Coin-Door Strip
+          for (const b of allBtns) {
             if (b && b.parentElement !== pad) {
               pad.appendChild(b);
             }
           }
         } else {
-          if (btnExtra) btnExtra.classList.remove('cab-metal-btn');
           for (const b of allBtns) {
             restoreSlot(b);
           }
@@ -964,7 +1005,10 @@ VIEW_3D_SCRIPT_HTML = r'''
         toggleBtn?.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (toggleBtn.disabled || !document.body.classList.contains('view-3d-cabinet')) return;
           document.body.classList.toggle('tuner-open');
+          const dd = document.getElementById('cabMenuDropdown');
+          if (dd) dd.classList.add('hidden');
         });
         closeBtn?.addEventListener('click', (e) => {
           e.preventDefault();
@@ -1227,10 +1271,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.43, deduplicate 3D buttons/panels, and inject one clean copy of each."""
+    """Bump to v3.9.44, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.43", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.43", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.44", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.44", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1260,20 +1304,30 @@ def patch_index_html() -> None:
         'text-amber-200 font-bold text-[11px] leading-none border border-amber-400/50 shadow-md">\n'
         '            ⛶\n'
         '          </button>\n'
-        '          <button type="button" id="btnCab3dTuner" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)"\n'
-        '            class="px-2 py-1 rounded-md bg-amber-400 hover:brightness-110 '
-        'text-stone-950 font-oswald font-bold text-[10px] leading-none border border-amber-100 shadow-md whitespace-nowrap">\n'
-        '            🎛️ TUNE\n'
-        '          </button>\n'
         '        </div>'
     )
     canvas_anchor = '<canvas id="playfieldCanvas"></canvas>'
     if canvas_anchor in html:
         html = html.replace(canvas_anchor, canvas_anchor + controls_3d, 1)
-        print("  [OK] Installed single clean #cab3dTopControls (📐 3D, ⛶, 🎛️ TUNE) in index.html")
+        print("  [OK] Installed clean #cab3dTopControls (📐 3D & ⛶) in index.html")
     else:
         print("  [ERROR] Could not locate #playfieldCanvas in index.html", file=sys.stderr)
         sys.exit(1)
+
+    # 1b. Inject 🎛️ 3D TUNER button inside #cabMenuDropdown (ghosted in 2D, active in 3D Cabinet!)
+    menu_tuner_btn = (
+        '\n            <button type="button" id="btnCab3dTuner" disabled '
+        'title="Switch to 🖥️ 3D: CABINET mode to use the 3D Tuner" '
+        'class="cab-ghosted-btn px-2 py-1 rounded text-[11px] font-oswald font-bold '
+        'bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-400/50">'
+        '🎛️ 3D TUNER</button>'
+    )
+    dd_m = re.search(r'<div\b[^>]*\bid="cabMenuDropdown"[^>]*>', html)
+    if dd_m:
+        html = html[:dd_m.end()] + menu_tuner_btn + html[dd_m.end():]
+        print("  [OK] Added 🎛️ 3D TUNER button inside #cabMenuDropdown (ghosted in 2D)")
+    else:
+        print("  [WARN] Could not locate #cabMenuDropdown in index.html", file=sys.stderr)
 
     # 2. Deduplicate & inject Left & Right 3D wooden-side cabinet flipper buttons inside #playfieldWrapper
     for side_id in ("cabSideFlipLeft", "cabSideFlipRight"):
@@ -1467,18 +1521,86 @@ def patch_renderer_js() -> None:
     write_text(rel, code)
 
 
+def patch_credit_fed_extra_balls() -> None:
+    """Fold 1ST -> 2ND -> 3RD Extra Ball into BET / ADVANCE in ascending order & disable manual Extra Ball buy."""
+    # 1. Inspect backglass.js to detect the exact state property that drives #lampExtra1 / #lampExtra2 / #lampExtra3
+    bg_rel = "js/ui/backglass.js"
+    bg_code = read_text(bg_rel)
+    eb_prop = "extraBalls"
+    m_prop = re.search(r"lampExtra1['\"][^\n]*?state\.([A-Za-z0-9_]+)", bg_code)
+    if m_prop:
+        eb_prop = m_prop.group(1)
+    print(f"  [INFO] Detected Extra Ball state property: state.{eb_prop}")
+
+    # 2. Patch js/main.js so feeding credits (BET / ADVANCE) awards Extra Balls 1 -> 2 -> 3 in ascending order
+    main_rel = "js/main.js"
+    main_code = read_text(main_rel)
+
+    # Guard against re-patching
+    if "// v3.9.44 Ascending Credit-Fed Extra Ball" not in main_code:
+        # Look for the BET / ADVANCE feature progression block in main.js (where oddsIndex advances)
+        eb_award_snippet = (
+            "\n    // v3.9.44 Ascending Credit-Fed Extra Ball (1ST -> 2ND -> 3RD as you feed credits!)\n"
+            f"    const curEB = Math.max(0, Math.min(3, state.{eb_prop} || 0));\n"
+            "    if (curEB < 3 && (state.betsCount || state.oddsIndex || 0) >= 2) {\n"
+            "      const ebChance = curEB === 0 ? 0.34 : (curEB === 1 ? 0.24 : 0.16);\n"
+            "      if (Math.random() < ebChance) {\n"
+            f"        state.{eb_prop} = curEB + 1;\n"
+            "        if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + curEB + 1);\n"
+            "        if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + curEB + 1);\n"
+            "        backglass.setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);\n"
+            "      }\n"
+            "    }\n"
+        )
+
+        # Find the oddsIndex increment inside the Bet/Advance handler in main.js
+        odds_inc_re = re.compile(r"([ \t]*state\.oddsIndex\s*=\s*Math\.min\([^;]+;\n)")
+        if odds_inc_re.search(main_code):
+            main_code = odds_inc_re.sub(r"\1" + eb_award_snippet, main_code, count=1)
+            print(f"  [OK] Hooked ascending 1ST->2ND->3RD Extra Ball awards into BET / ADVANCE in {main_rel}")
+        else:
+            # Fallback: look for state.betsCount++
+            bets_inc_re = re.compile(r"([ \t]*state\.betsCount\s*\+\+;\n)")
+            if bets_inc_re.search(main_code):
+                main_code = bets_inc_re.sub(r"\1" + eb_award_snippet, main_code, count=1)
+                print(f"  [OK] Hooked ascending 1ST->2ND->3RD Extra Ball awards into state.betsCount++ in {main_rel}")
+            else:
+                print("  [WARN] Could not locate Bet/Advance oddsIndex increment in main.js", file=sys.stderr)
+    else:
+        print("  [OK] Ascending credit-fed Extra Ball logic already active in main.js")
+
+    # Ensure manual Extra Ball purchase button handler is neutralized cleanly if present in main.js or input.js
+    for target_rel in ("js/main.js", "js/engine/input.js"):
+        src = main_code if target_rel == "js/main.js" else read_text(target_rel)
+        if "btnExtraBall" in src and "// v3.9.44 manual Extra Ball button disabled" not in src:
+            src_new = re.sub(
+                r"(getElementById\(['\"]btnExtraBall['\"]\)\??\.addEventListener\(['\"]click['\"],\s*(?:\([^)]*\)|[A-Za-z0-9_]+)\s*=>\s*\{)",
+                r"\1\n    // v3.9.44 manual Extra Ball button disabled (awarded via BET / ADVANCE credits)\n    return;",
+                src,
+            )
+            if src_new != src:
+                if target_rel == "js/main.js":
+                    main_code = src_new
+                else:
+                    write_text(target_rel, src_new)
+                print(f"  [OK] Neutralized manual #btnExtraBall buy click in {target_rel}")
+
+    write_text(main_rel, main_code)
+
+
 def main() -> None:
     if not WWW_DIR.is_dir():
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.43 — Fix 3D Script Syntax Error & Restore Live Tuner Helpers...")
+    print("Applying v3.9.44 — Ghost Test in 3D, Menu Tuner, 2D Metal Bezel & Credit-Fed Ascending Extra Balls...")
     patch_cabinet_css()
     patch_renderer_js()
+    patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.43! Now run:")
-    print('  ./Deploy.sh push "v3.9.43: Fix 3D script syntax error & restore live tuner helpers"')
+    print("\n✅ Updated to v3.9.44! Now run:")
+    print('  ./Deploy.sh push "v3.9.44: Ghost Test in 3D, Menu Tuner, 2D metal bezel & credit-fed ascending Extra Balls"')
 
 
 if __name__ == "__main__":
