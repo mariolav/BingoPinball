@@ -1,25 +1,22 @@
 #!/usr/bin/env python3
 """
-v3.9.37 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.38 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Embeds the front Coin/Bet/Extra/Collect and Nudge/Launch buttons directly
-     into a solid Walnut Wood Front Apron Deck (recessed chrome sockets).
-  2. Fixes 3D Cabinet blurriness by supersampling the playfield canvas backing
-     store in 3D Cabinet mode and adds directional 3D drop shadows beneath
-     posts, pop bumpers, and flippers for true tabletop depth.
-  3. Minimizes the Backglass height in BOTH 3D Cabinet and 2D mode:
-       - Smaller marquee banner & title font, compact credit counter moved to
-         the top-left corner.
-       - Clean minimal Pinball (non-Bingo) glass: hides secondary bonus/lane
-         clutter so only Score Reels, Ball/High & Credits show.
-       - Compact Bingo glass leaving open space below in 2D mode for future use.
-  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.37.
+  1. Widens the 5x5 Bingo Grid in 3D Cabinet mode so it fills the space cleanly
+     between the 1X-4X and 5X-8X medallions.
+  2. Authentic 1.75-inch Brushed-Metal Front Lockdown Bezel directly against the
+     apron with square/rectangular recessed buttons embedded in metal (A B C D,
+     Line 1-2-3 UP/DOWN, Nudge & Pull/Launch).
+  3. Vintage Front Coin-Door Panel underneath the metal bezel with a recessed
+     chrome coin slot next to a classic round plastic Feed Coin button.
+  4. Keeps sharp supersampled 3D canvas, directional item shadows & minimal glass,
+     and bumps version badge and asset cache-busters in www/index.html to v3.9.38.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.37: Walnut-embedded controls (zero overlap), sharp 3D canvas, shadows & minimal glass"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.38: Wider 3D Bingo grid, 1.75-in metal bezel w/ square buttons & round coin button"
 """
 
 import re
@@ -50,7 +47,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET (LIVE TUNABLE VARIABLES)
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.37 Minimal Backglass (2D & 3D), Sharp 3D Cabinet & Walnut-Embedded Apron === */
+/* === v3.9.38 Minimal Backglass, Wider Bingo Grid, 1.75" Metal Bezel & Round Coin Button === */
 
 /* Compact, lower-profile Backglass in BOTH 2D (leaves space below for future widgets) & 3D */
 #backglassPanel {
@@ -129,12 +126,12 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
 body.view-3d-cabinet:not(.edit-workbench-open) {
   --cab-pf-h: 52dvh;
   --cab-pf-w: 31.2dvh;
-  --cab-top-w: 41.5dvh;
+  --cab-top-w: 44.5dvh;
   --cab-persp: 68dvh;
   --cab-tilt: 36deg;
   --cab-sx: 1.34;
   --cab-ty: 0px;
-  --cab-bot-w: min(740px, 96vw);
+  --cab-bot-w: min(760px, 96vw);
   background: radial-gradient(ellipse at 50% 24%, #1f162b 0%, #0a070f 68%, #030205 100%) !important;
   overflow: hidden !important;
 }
@@ -178,10 +175,11 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #tableTitle {
   line-height: 1.0 !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-card-sizer {
-  max-width: clamp(114px, 16dvh, 152px) !important;
+  width: 100% !important;
+  max-width: clamp(174px, 24dvh, 236px) !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .bingo-cell {
-  font-size: 0.70rem !important;
+  font-size: 0.82rem !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .odds-medallion {
   min-height: 19px !important;
@@ -261,7 +259,59 @@ body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
   display: none !important;
 }
 
-/* Solid Walnut Wood Front Apron Control Deck — Upper Row (Coin / Bet / Extra / Collect embedded in wood) */
+/* 1.75-inch Brushed-Metal Front Lockdown Bezel right against the apron (Square/Rectangular Embedded Buttons) */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 46px !important;
+  transform: translateX(-50%) !important;
+  width: var(--cab-bot-w) !important;
+  max-width: 96vw !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  z-index: 56 !important;
+  margin: 0 !important;
+  padding: 5px 18px !important;
+  border-radius: 8px 8px 2px 2px !important;
+  background:
+    radial-gradient(circle at 12px 50%, #f8fafc 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) 50%, #f8fafc 0%, #94a3b8 2.2px, #1e293b 3.4px, transparent 4px),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 1px,
+      rgba(15, 23, 42, 0.06) 1px,
+      rgba(15, 23, 42, 0.06) 4px
+    ),
+    linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 16%, #94a3b8 48%, #64748b 82%, #475569 100%) !important;
+  border-top: 2px solid #f8fafc !important;
+  border-left: 2px solid #94a3b8 !important;
+  border-right: 2px solid #64748b !important;
+  border-bottom: 2px solid #1e293b !important;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.55),
+    0 -4px 16px rgba(0, 0, 0, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.78) !important;
+}
+
+/* Square / Rectangular Vintage Buttons embedded cleanly into the Metal Lockdown Bezel (A B C D, UP/DOWN, Nudge, Launch) */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) button {
+  border-radius: 4px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.55),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 2px #1e293b,
+    0 2px 4px rgba(0, 0, 0, 0.72) !important;
+  transition: transform 0.06s ease, filter 0.08s ease !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) button:active {
+  transform: translateY(1.5px) scale(0.97) !important;
+  filter: brightness(1.15) !important;
+}
+
+/* Vintage Front Coin-Door Panel beneath the Metal Lockdown Bezel (Coin Slot + Round Plastic Feed Coin Button) */
 #cabApronCoinPad {
   display: none;
 }
@@ -271,36 +321,37 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad {
   justify-content: center !important;
   position: fixed !important;
   left: 50% !important;
-  bottom: 48px !important;
+  bottom: 4px !important;
   transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 96vw !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  z-index: 55 !important;
-  padding: 5px 16px 4px !important;
-  border-radius: 10px 10px 0 0 !important;
+  width: calc(var(--cab-bot-w) - 18px) !important;
+  max-width: 94vw !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  z-index: 54 !important;
+  padding: 5px 18px !important;
+  border-radius: 0 0 10px 10px !important;
   background:
-    radial-gradient(circle at 12px 12px, #fde68a 0%, #b45309 2.3px, #2b1307 3.5px, transparent 4px),
-    radial-gradient(circle at calc(100% - 12px) 12px, #fde68a 0%, #b45309 2.3px, #2b1307 3.5px, transparent 4px),
     repeating-linear-gradient(
-      90deg,
-      rgba(48, 22, 8, 0.22) 0px,
-      rgba(48, 22, 8, 0.22) 2px,
-      rgba(180, 108, 52, 0.14) 2px,
-      rgba(180, 108, 52, 0.14) 7px
+      135deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 2px,
+      rgba(0, 0, 0, 0.14) 2px,
+      rgba(0, 0, 0, 0.14) 5px
     ),
-    linear-gradient(180deg, #a86432 0%, #834920 48%, #633414 100%) !important;
-  border-top: 2px solid #d4965b !important;
-  border-left: 3px solid #3f1d0b !important;
-  border-right: 3px solid #3f1d0b !important;
-  border-bottom: none !important;
+    linear-gradient(180deg, #27272a 0%, #18181b 55%, #09090b 100%) !important;
+  border-top: none !important;
+  border-left: 2.5px solid #52525b !important;
+  border-right: 2.5px solid #52525b !important;
+  border-bottom: 2.5px solid #3f3f46 !important;
   box-shadow:
-    inset 0 2px 4px rgba(255, 224, 178, 0.28),
-    0 -5px 18px rgba(0, 0, 0, 0.72) !important;
+    inset 0 3px 8px rgba(0, 0, 0, 0.8),
+    0 10px 26px rgba(0, 0, 0, 0.92) !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad > div {
   position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -308,19 +359,19 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad > div {
   background: transparent !important;
 }
 
-/* Recessed Chrome-Bezel Arcade Buttons sunk directly into the Walnut Wood */
+/* Rectangular Arcade Buttons on Front Coin Panel (BET / ADVANCE, EXTRA BALL, COLLECT WIN) */
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button {
+  flex: 1 1 0 !important;
   padding-top: 4px !important;
   padding-bottom: 4px !important;
   font-size: 10.5px !important;
-  border-radius: 9999px !important;
-  border: 2px solid rgba(255, 240, 210, 0.55) !important;
+  border-radius: 4px !important;
+  border: 1.5px solid rgba(226, 232, 240, 0.55) !important;
   box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.42),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.45),
-    0 0 0 2px #261005,
-    0 0 0 3.5px #cbd5e1,
-    0 4px 8px rgba(0, 0, 0, 0.78) !important;
+    inset 0 1px 2px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.5),
+    0 0 0 2px #09090b,
+    0 3px 6px rgba(0, 0, 0, 0.82) !important;
   transition: transform 0.06s ease, filter 0.08s ease !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button:active {
@@ -328,47 +379,46 @@ body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad button:active {
   filter: brightness(1.18) !important;
 }
 
-/* Solid Walnut Wood Front Apron Control Deck — Lower Row (L/R Nudge, A-B-C-D / Line 1-2-3, Pull & Launch) */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) {
-  position: fixed !important;
-  left: 50% !important;
-  bottom: 4px !important;
-  transform: translateX(-50%) !important;
-  width: var(--cab-bot-w) !important;
-  max-width: 96vw !important;
-  height: 44px !important;
-  min-height: 44px !important;
-  z-index: 54 !important;
-  margin: 0 !important;
-  padding: 5px 16px 6px !important;
-  border-radius: 0 0 12px 12px !important;
-  background:
-    radial-gradient(circle at 12px calc(100% - 11px), #fde68a 0%, #b45309 2.3px, #2b1307 3.5px, transparent 4px),
-    radial-gradient(circle at calc(100% - 12px) calc(100% - 11px), #fde68a 0%, #b45309 2.3px, #2b1307 3.5px, transparent 4px),
-    repeating-linear-gradient(
-      90deg,
-      rgba(48, 22, 8, 0.24) 0px,
-      rgba(48, 22, 8, 0.24) 2px,
-      rgba(165, 96, 44, 0.12) 2px,
-      rgba(165, 96, 44, 0.12) 7px
-    ),
-    linear-gradient(180deg, #633414 0%, #4d260d 62%, #361907 100%) !important;
-  border-top: 1px solid rgba(40, 16, 5, 0.55) !important;
-  border-left: 3px solid #3f1d0b !important;
-  border-right: 3px solid #3f1d0b !important;
-  border-bottom: 3px solid #261005 !important;
-  box-shadow:
-    inset 0 -2px 5px rgba(0, 0, 0, 0.55),
-    0 10px 26px rgba(0, 0, 0, 0.9) !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldCanvas) > div:not(#playfieldWrapper):not(#tableEditorBar):not(#flipperBar) button {
+/* Classic Round Plastic Feed Coin Button (+10 CREDITS) seated next to a Chrome Coin Slot! */
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  margin-left: 26px !important;
+  margin-right: 4px !important;
   border-radius: 9999px !important;
+  font-size: 8.5px !important;
+  line-height: 1.0 !important;
+  color: #fffbeb !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
+  background: radial-gradient(circle at 35% 28%, #ff8577 0%, #dc2626 48%, #7f1d1d 100%) !important;
+  border: 2px solid #fca5a5 !important;
   box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.35),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.45),
-    0 0 0 1.8px #261005,
-    0 0 0 3px #cbd5e1,
-    0 3px 6px rgba(0, 0, 0, 0.78) !important;
+    inset 0 2px 4px rgba(255, 255, 255, 0.65),
+    inset 0 -3px 5px rgba(80, 0, 0, 0.65),
+    0 0 0 2px #18181b,
+    0 0 0 3.5px #cbd5e1,
+    0 4px 10px rgba(0, 0, 0, 0.88) !important;
+}
+/* Chrome 25¢ Coin Entry Slot mounted right beside the round plastic Feed Coin button */
+body.view-3d-cabinet:not(.edit-workbench-open) #cabApronCoinPad #btnInsertCoin::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 26px;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 0%, transparent 40%, #09090b 40%, #09090b 60%, transparent 60%, transparent 100%),
+    linear-gradient(180deg, #e2e8f0 0%, #94a3b8 50%, #475569 100%);
+  border: 1.5px solid #cbd5e1;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.7), 0 2px 5px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
 }
 
 /* 3D Wooden-Side Red Arcade Flipper Buttons (shown ONLY in Cabinet mode on flipper tables) */
@@ -517,12 +567,13 @@ body.view-3d-cabinet.tune-3d-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.37 3D Cabinet CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.38 3D Cabinet CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.37 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.38 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.38 Minimal Backglass",
         "/* === v3.9.37 Minimal Backglass",
         "/* === v3.9.36 Minimal Backglass",
         "/* === v3.9.33 Full-Screen 3D Arcade Cabinet Mode",
@@ -541,14 +592,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.37 Walnut-Embedded Controls & Minimal Backglass CSS in cabinet.css")
+    print("  [OK] Updated v3.9.38 Wider Bingo Grid, 1.75\" Metal Bezel & Round Coin Button CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.36 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Minimal Mode Sync -->
+  <!-- v3.9.38 Persistent 3D Tilt / Full-Screen 3D Cabinet / Live 3D Tuner / Minimal Mode Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -560,7 +611,7 @@ VIEW_3D_SCRIPT_HTML = r'''
         sx: 1.34,
         pfH: 52.0,
         persp: 68,
-        topW: 41.5
+        topW: 44.5
       };
       const MODES = [
         { id: 'off',     label: '📐 3D: OFF',     cls: null },
@@ -983,10 +1034,10 @@ CAB3D_TUNER_PANEL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.37, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
+    """Bump to v3.9.38, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.37", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.37", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.38", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.38", html)
 
     # 1. Ensure #btnToggle3DView exists
     if 'id="btnToggle3DView"' not in html:
@@ -1175,13 +1226,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.37 — Walnut-Embedded Controls (Zero Overlap), Sharp 3D Canvas, Shadows & Minimal Glass...")
+    print("Applying v3.9.38 — Wider 3D Bingo Grid, 1.75-in Metal Lockdown Bezel & Round Coin Button...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.37! Now run:")
-    print('  ./Deploy.sh push "v3.9.37: Walnut-embedded controls (zero overlap), sharp 3D canvas, shadows & minimal glass"')
+    print("\n✅ Updated to v3.9.38! Now run:")
+    print('  ./Deploy.sh push "v3.9.38: Wider 3D Bingo grid, 1.75-in metal bezel w/ square buttons & round coin button"')
 
 
 if __name__ == "__main__":
