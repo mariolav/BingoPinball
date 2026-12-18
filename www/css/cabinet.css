@@ -1778,10 +1778,18 @@ body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight.pr
 /* === Live 3D Cabinet Tuner Floating Panel (Right Side of Screen in 3D Cabinet Mode) === */
 #btnCab3dTuner,
 #cab3dTuner {
-  display: none;
+  display: none !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
+  position: fixed !important;
+  top: 8px !important;
+  left: 10px !important;
+  z-index: 95 !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #btnCab3dTuner {
   display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
 }
 body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
   display: flex !important;
@@ -1876,6 +1884,7 @@ body.edit-workbench-open #playfieldWrapper {
   max-width: none !important;
   border: none !important;
 }
+body.edit-workbench-open #cab3dTopControls,
 body.edit-workbench-open #btnToggle3DView,
 body.edit-workbench-open #btnFullscreenCab,
 body.edit-workbench-open #btnCab3dTuner,

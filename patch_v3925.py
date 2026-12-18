@@ -1,28 +1,22 @@
 #!/usr/bin/env python3
 """
-v3.9.40 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.41 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Fixes 3D Cabinet startup stacking & removes the outer brown cabinet frame
-     immediately on page load (tags .cabinet-grid-host on startup & targets
-     div:has(> #backglassPanel)).
-  2. Adds a live SHOW MORE GLASS (HEIGHT) slider (18vh - 58vh) inside
-     🎛️ 3D CABINET TUNER so you can smoothly reveal more or less Backglass.
-  3. Fixes the 4-digit mechanical Credit Counter sizing & vertical digit
-     alignment in the left corner using clean transform scaling (zero clipping).
-  4. Upgrades all ~1/2-inch raised playfield items in renderer.js with realistic
-     3D directional cast shadows & vertical depth (Posts/Pins, Pop Bumpers,
-     Standing Drop Targets, Dynamic Rotating Flippers & Grounded Steel Ball).
-  5. Keeps sharp supersampled 3D canvas (up to 3.25x DPR), untransformed 3D
-     resize fix, wider 3D Bingo grid, minimal Pinball glass, 1.75" brushed-metal
-     front lockdown bezel w/ square buttons, vintage coin-door w/ round red
-     plastic Feed Coin button + chrome coin slot, and 3D wooden-side flippers.
-  6. Bumps version badge and cache-busters in www/index.html to v3.9.40.
+  1. Deduplicates all 3D Cabinet top buttons (📐 3D, ⛶, 🎛️ TUNE), #cab3dTuner,
+     #cabApronCoinPad, and #view3dToggleScript in www/index.html.
+  2. Strictly hides 🎛️ TUNE in 3D: OFF / 3D: TILT and floats the 3D Cabinet
+     top controls flat at top-left (z-index: 95) so 🎛️ TUNE is always crisp
+     and clickable.
+  3. Re-syncs the front Coin Door controls & minimal Pinball glass after async
+     table boot, and keeps the SHOW MORE GLASS slider, centered credit counter,
+     and 3D raised playfield shadows.
+  4. Bumps version badge and cache-busters in www/index.html to v3.9.41.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.40: Fix 3D Cabinet startup stacking & remove outer brown box"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.41: Deduplicate Fullscreen button, fix 3D TUNE button & Coin pad sync"
 """
 
 import re
@@ -463,10 +457,18 @@ body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight.pr
 /* === Live 3D Cabinet Tuner Floating Panel (Right Side of Screen in 3D Cabinet Mode) === */
 #btnCab3dTuner,
 #cab3dTuner {
-  display: none;
+  display: none !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
+  position: fixed !important;
+  top: 8px !important;
+  left: 10px !important;
+  z-index: 95 !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #btnCab3dTuner {
   display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
 }
 body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
   display: flex !important;
@@ -561,6 +563,7 @@ body.edit-workbench-open #playfieldWrapper {
   max-width: none !important;
   border: none !important;
 }
+body.edit-workbench-open #cab3dTopControls,
 body.edit-workbench-open #btnToggle3DView,
 body.edit-workbench-open #btnFullscreenCab,
 body.edit-workbench-open #btnCab3dTuner,
@@ -691,7 +694,11 @@ VIEW_3D_SCRIPT_HTML = r'''
         document.body.classList.toggle('has-flippers', hasFlips);
 
         const pinPanel = document.getElementById('pinballGlassPanel');
-        const isPinball = Boolean(pinPanel && !pinPanel.classList.contains('hidden'));
+        const bingoStage = document.getElementById('bingoCardStage');
+        const isPinball = Boolean(
+          (pinPanel && !pinPanel.classList.contains('hidden')) ||
+          (bingoStage && bingoStage.classList.contains('hidden'))
+        );
         document.body.classList.toggle('mode-pinball', isPinball);
       }
 
@@ -924,7 +931,9 @@ VIEW_3D_SCRIPT_HTML = r'''
           const pinObs = new MutationObserver(() => syncTableModeClasses());
           pinObs.observe(pinPanel, { attributes: true, attributeFilter: ['class'] });
         }
-        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 350);
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 250);
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 900);
+        setTimeout(() => { syncTableModeClasses(); syncCoinPadDock(); }, 1800);
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
@@ -1059,104 +1068,104 @@ def patch_index_html() -> None:
     """Bump to v3.9.40, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
     html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.40", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.40", html)
+def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
+    """Remove all occurrences of <div ... id="elem_id" ...>...</div> cleanly."""
+    tag_re = re.compile(r"<div\b|</div>", re.IGNORECASE)
+    while True:
+        m = re.search(rf'<div\b[^>]*\bid="{re.escape(elem_id)}"[^>]*>', html)
+        if not m:
+            break
+        start = m.start()
+        pos = m.end()
+        depth = 1
+        while depth > 0:
+            tm = tag_re.search(html, pos)
+            if not tm:
+                return html[:start] + html[m.end():]
+            depth += 1 if tm.group(0).lower().startswith("<div") else -1
+            pos = tm.end()
+        html = html[:start] + html[pos:]
+    return html
 
-    # 1. Ensure top-left 📐 3D button, ⛶ Fullscreen button & 🎛️ TUNE button sit cleanly together
-    if 'id="btnToggle3DView"' not in html:
-        controls_3d = (
-            '\n        <div class="absolute top-2 left-2 z-20 flex items-center gap-1">\n'
-            '          <button type="button" id="btnToggle3DView" title="Cycle 3D View: OFF / 3D TILT (11°) / FULL-SCREEN 3D CABINET"\n'
-            '            class="px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 '
-            'text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 '
-            'shadow-md hover:brightness-105 active:translate-y-px">\n'
-            '            📐 3D: OFF\n'
-            '          </button>\n'
-            '          <button type="button" id="btnFullscreenCab" title="Toggle Fullscreen Cabinet Mode"\n'
-            '            class="px-1.5 py-1 rounded-md bg-stone-900/85 hover:bg-stone-800 '
-            'text-amber-200 font-bold text-[11px] leading-none border border-amber-400/50 shadow-md">\n'
-            '            ⛶\n'
-            '          </button>\n'
-            '          <button type="button" id="btnCab3dTuner" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)"\n'
-            '            class="px-1.5 py-1 rounded-md bg-amber-400 hover:brightness-110 '
-            'text-stone-950 font-oswald font-bold text-[10px] leading-none border border-amber-100 shadow-md">\n'
-            '            🎛️ TUNE\n'
-            '          </button>\n'
-            '        </div>'
+
+def patch_index_html() -> None:
+    """Bump to v3.9.41, deduplicate 3D buttons/panels, and inject one clean copy of each."""
+    html = read_text("index.html")
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.41", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.41", html)
+
+    # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
+    html = strip_balanced_div_by_id(html, "cab3dTopControls")
+    for btn_id in ("btnToggle3DView", "btnFullscreenCab", "btnCab3dTuner"):
+        html = re.sub(
+            rf'\s*<button\b[^>]*\bid="{btn_id}"[^>]*>[\s\S]*?</button>\s*',
+            "\n",
+            html,
         )
-        canvas_anchor = '<canvas id="playfieldCanvas"></canvas>'
-        if canvas_anchor in html:
-            html = html.replace(canvas_anchor, canvas_anchor + controls_3d, 1)
-            print("  [OK] Added 📐 3D, ⛶ Fullscreen & 🎛️ TUNE controls in index.html")
-        else:
-            print("  [ERROR] Could not locate #playfieldCanvas in index.html", file=sys.stderr)
-            sys.exit(1)
+    # Remove any empty leftover wrapper div around old top-left 3D controls
+    html = re.sub(
+        r'\s*<div class="absolute top-2 left-2 z-20 flex items-center gap-1">\s*</div>\s*',
+        "\n",
+        html,
+    )
+
+    controls_3d = (
+        '\n        <div id="cab3dTopControls" class="absolute top-2 left-2 z-20 flex items-center gap-1">\n'
+        '          <button type="button" id="btnToggle3DView" title="Cycle 3D View: OFF / 3D TILT (11°) / FULL-SCREEN 3D CABINET"\n'
+        '            class="px-2 py-1 rounded-md bg-gradient-to-b from-amber-100 to-amber-300 '
+        'text-stone-900 font-oswald font-bold text-[10px] sm:text-[11px] tracking-wider border border-amber-50 '
+        'shadow-md hover:brightness-105 active:translate-y-px whitespace-nowrap">\n'
+        '            📐 3D: OFF\n'
+        '          </button>\n'
+        '          <button type="button" id="btnFullscreenCab" title="Toggle Fullscreen Cabinet Mode"\n'
+        '            class="px-1.5 py-1 rounded-md bg-stone-900/85 hover:bg-stone-800 '
+        'text-amber-200 font-bold text-[11px] leading-none border border-amber-400/50 shadow-md">\n'
+        '            ⛶\n'
+        '          </button>\n'
+        '          <button type="button" id="btnCab3dTuner" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)"\n'
+        '            class="px-2 py-1 rounded-md bg-amber-400 hover:brightness-110 '
+        'text-stone-950 font-oswald font-bold text-[10px] leading-none border border-amber-100 shadow-md whitespace-nowrap">\n'
+        '            🎛️ TUNE\n'
+        '          </button>\n'
+        '        </div>'
+    )
+    canvas_anchor = '<canvas id="playfieldCanvas"></canvas>'
+    if canvas_anchor in html:
+        html = html.replace(canvas_anchor, canvas_anchor + controls_3d, 1)
+        print("  [OK] Installed single clean #cab3dTopControls (📐 3D, ⛶, 🎛️ TUNE) in index.html")
     else:
-        if 'id="btnFullscreenCab"' not in html:
-            fs_btn = (
-                '\n        <button type="button" id="btnFullscreenCab" title="Toggle Fullscreen Cabinet Mode"\n'
-                '          class="absolute top-2 left-[94px] z-20 px-1.5 py-1 rounded-md bg-stone-900/85 hover:bg-stone-800 '
-                'text-amber-200 font-bold text-[11px] leading-none border border-amber-400/50 shadow-md">\n'
-                '          ⛶\n'
-                '        </button>'
-            )
-            idx = html.find('id="btnToggle3DView"')
-            end_btn = html.find("</button>", idx)
-            if end_btn != -1:
-                insert_at = end_btn + len("</button>")
-                html = html[:insert_at] + fs_btn + html[insert_at:]
-                print("  [OK] Added ⛶ Fullscreen button beside 📐 3D in index.html")
+        print("  [ERROR] Could not locate #playfieldCanvas in index.html", file=sys.stderr)
+        sys.exit(1)
 
-        if 'id="btnCab3dTuner"' not in html:
-            tuner_btn = (
-                '\n        <button type="button" id="btnCab3dTuner" title="Open Live 3D Cabinet Tuner (Tilt, Slide, Width, Stretch, Glass Height)"\n'
-                '          class="absolute top-2 left-[126px] z-20 px-1.5 py-1 rounded-md bg-amber-400 hover:brightness-110 '
-                'text-stone-950 font-oswald font-bold text-[10px] leading-none border border-amber-100 shadow-md">\n'
-                '          🎛️ TUNE\n'
-                '        </button>'
-            )
-            idx = html.find('id="btnFullscreenCab"')
-            end_btn = html.find("</button>", idx)
-            if end_btn != -1:
-                insert_at = end_btn + len("</button>")
-                html = html[:insert_at] + tuner_btn + html[insert_at:]
-                print("  [OK] Added 🎛️ TUNE button beside ⛶ Fullscreen in index.html")
-
-    # 2. Inject Left & Right 3D wooden-side cabinet flipper buttons inside #playfieldWrapper
-    if 'id="cabSideFlipLeft"' not in html:
-        side_btns = (
-            '\n        <button type="button" id="cabSideFlipLeft" class="cab-side-flip-btn" '
-            'title="Left Cabinet Flipper Button (Z / Left Shift)" aria-label="Left Flipper"></button>'
-            '\n        <button type="button" id="cabSideFlipRight" class="cab-side-flip-btn" '
-            'title="Right Cabinet Flipper Button (/ / Right Shift)" aria-label="Right Flipper"></button>'
-        )
-        canvas_anchor = '<canvas id="playfieldCanvas"></canvas>'
-        if canvas_anchor in html:
-            html = html.replace(canvas_anchor, canvas_anchor + side_btns, 1)
-            print("  [OK] Added 3D wooden-side flipper buttons inside #playfieldWrapper")
-
-    # 3. Ensure #cabApronCoinPad host exists once before </body>
-    if 'id="cabApronCoinPad"' not in html and "</body>" in html:
-        html = html.replace(
-            "</body>",
-            '  <div id="cabApronCoinPad" aria-label="Front Coin Door Controls"></div>\n</body>',
-            1,
-        )
-        print("  [OK] Added #cabApronCoinPad host to index.html")
-
-    # 4. Inject/refresh floating #cab3dTuner panel & #view3dToggleScript right before </body>
-    html = re.sub(
-        r'\s*<!-- v3\.9\.\d+ Live 3D Cabinet Tuner Floating Panel -->\s*<div id="cab3dTuner">[\s\S]*?<div id="cab3dTunerMsg"[^>]*>[^<]*</div>\s*</div>\s*',
-        "\n",
-        html,
+    # 2. Deduplicate & inject Left & Right 3D wooden-side cabinet flipper buttons inside #playfieldWrapper
+    for side_id in ("cabSideFlipLeft", "cabSideFlipRight"):
+        html = re.sub(rf'\s*<button\b[^>]*\bid="{side_id}"[^>]*>[\s\S]*?</button>\s*', "\n", html)
+    side_btns = (
+        '\n        <button type="button" id="cabSideFlipLeft" class="cab-side-flip-btn" '
+        'title="Left Cabinet Flipper Button (Z / Left Shift)" aria-label="Left Flipper"></button>'
+        '\n        <button type="button" id="cabSideFlipRight" class="cab-side-flip-btn" '
+        'title="Right Cabinet Flipper Button (/ / Right Shift)" aria-label="Right Flipper"></button>'
     )
-    html = re.sub(
-        r'\s*<!-- v3\.9\.\d+ Persistent [^>]*-->\s*<script id="view3dToggleScript">[\s\S]*?</script>\s*',
-        "\n",
-        html,
-    )
+    html = html.replace(canvas_anchor, canvas_anchor + side_btns, 1)
+    print("  [OK] Installed 3D wooden-side flipper buttons inside #playfieldWrapper")
+
+    # 3. Strip any existing/duplicate #cabApronCoinPad, #cab3dTuner & #view3dToggleScript (comment-independent!)
+    html = strip_balanced_div_by_id(html, "cabApronCoinPad")
+    html = strip_balanced_div_by_id(html, "cab3dTuner")
+    html = re.sub(r'\s*<!-- v3\.9\.\d+ Live 3D Cabinet Tuner Floating Panel -->\s*', "\n", html)
+    html = re.sub(r'\s*<!-- v3\.9\.\d+ Persistent [^>]*-->\s*', "\n", html)
+    html = re.sub(r'\s*<script\b[^>]*\bid="view3dToggleScript"[^>]*>[\s\S]*?</script>\s*', "\n", html)
+
     if "</body>" in html:
-        html = html.replace("</body>", CABINET_TUNER_HTML.rstrip() + "\n" + VIEW_3D_SCRIPT_HTML.rstrip() + "\n</body>", 1)
-        print("  [OK] Injected v3.9.39 Live 3D Cabinet Tuner (with SHOW MORE GLASS slider) & script into index.html")
+        injected_footer = (
+            '  <div id="cabApronCoinPad" aria-label="Front Coin Door Controls"></div>\n'
+            + CABINET_TUNER_HTML.rstrip()
+            + "\n"
+            + VIEW_3D_SCRIPT_HTML.rstrip()
+            + "\n</body>"
+        )
+        html = html.replace("</body>", injected_footer, 1)
+        print("  [OK] Injected clean #cabApronCoinPad, #cab3dTuner & #view3dToggleScript into index.html")
     else:
         print("  [ERROR] Could not locate </body> in index.html", file=sys.stderr)
         sys.exit(1)
@@ -1325,13 +1334,13 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.40 — Fix 3D Cabinet Startup Stacking, Backglass Height Slider & 3D Hardware Shadows...")
+    print("Applying v3.9.41 — Deduplicate Fullscreen Button, Fix 3D TUNE Button & Coin Pad Sync...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.40! Now run:")
-    print('  ./Deploy.sh push "v3.9.40: Fix 3D Cabinet startup stacking & remove outer brown box"')
+    print("\n✅ Updated to v3.9.41! Now run:")
+    print('  ./Deploy.sh push "v3.9.41: Deduplicate Fullscreen button, fix 3D TUNE button & Coin pad sync"')
 
 
 if __name__ == "__main__":
