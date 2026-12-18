@@ -1513,6 +1513,12 @@ export function createTableEditor({
       const curCnt = isSu ? Math.max(1, Math.min(3, parseInt(item.count, 10) || 1)) : 2;
       _cntBtn.textContent = `🎯 ${curCnt} TGT`;
     }
+    const _styleBtn = document.getElementById('edTargetStyleBtn');
+    if (_styleBtn) {
+      _styleBtn.disabled = !isSu;
+      const curSt = isSu ? String(item.targetStyle || 'bullseye').toUpperCase() : 'BULLSEYE';
+      _styleBtn.textContent = `🎯 FACE: ${curSt}`;
+    }
 
     if (hitPtsInput) {
       hitPtsInput.disabled = !canScore;
@@ -2277,6 +2283,7 @@ export function createTableEditor({
         count: 2,
         rot: 0,
         color: '#ffd000',
+        targetStyle: 'bullseye',
         coverStyle: (g.slingshots && g.slingshots[0] && g.slingshots[0].coverStyle) || 'classic',
         points: 500, litPoints: 1000, lit: false, label: ''
       };
@@ -4094,6 +4101,25 @@ export function createTableEditor({
   document.getElementById('edNextItemBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     stepItemSearch(1);
+  });
+
+
+  // v3.9.16 🎯 FACE Classic Target Style Cycler (BULLSEYE / STAR / STRIPE / SOLID)
+  const TARGET_FACE_STYLES = ['bullseye', 'star', 'stripe', 'solid'];
+  document.getElementById('edTargetStyleBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const item = getSelectedItem();
+    if (!item || !selected || (selected.kind !== 'standupTarget' && selected.kind !== 'standupCorner')) return;
+    if (isRefLocked(selected)) {
+      backglass.setStatus('🔒 Item is LOCKED — unlock it first to change target face style.');
+      return;
+    }
+    pushUndo();
+    const cur = item.targetStyle || 'bullseye';
+    const next = TARGET_FACE_STYLES[(TARGET_FACE_STYLES.indexOf(cur) + 1) % TARGET_FACE_STYLES.length];
+    item.targetStyle = next;
+    syncLiveTable(false);
+    backglass.setStatus(`Target face style set to ${next.toUpperCase()} (press C for color, Save to keep).`);
   });
 
   document.getElementById('edCloseBtn')?.addEventListener('click', () => toggle(false));

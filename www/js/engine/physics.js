@@ -298,6 +298,8 @@ export function createPhysicsEngine({
         pts,
         flash: 0,
         discFlashes: [0, 0, 0],
+        discHitDark: [false, false, false],
+        relightTimer: 0,
         cooldown: 0
       });
     }
@@ -434,6 +436,7 @@ export function createPhysicsEngine({
   }
 
   function resetBalls() {
+    for (const su of standupTargets) { su.discHitDark = [false, false, false]; su.relightTimer = 0; }
     settledBalls.length = 0;
     holes.forEach(h => { h.occupied = false; });
     flippers.forEach(fl => {
@@ -893,6 +896,13 @@ export function createPhysicsEngine({
       if (su.discFlashes) {
         for (let k = 0; k < su.discFlashes.length; k++) su.discFlashes[k] = Math.max(0, su.discFlashes[k] - dt * 4.5);
       }
+      if (su.relightTimer > 0) {
+        su.relightTimer = Math.max(0, su.relightTimer - dt);
+        if (su.relightTimer === 0 && su.discHitDark) {
+          su.discHitDark = [false, false, false];
+          su.flash = 0.7;
+        }
+      }
     }
     const rad = (state.inclinationDeg * Math.PI) / 180;
     const baseG = table.mode === 'pinball' ? 0.115 : (flippers.length > 0 ? 0.085 : 0.048);
@@ -1229,6 +1239,13 @@ export function createPhysicsEngine({
                 su.cooldown = 0.16;
                 su.flash = 1.0;
                 if (su.discFlashes) su.discFlashes[k] = 1.0;
+                if (su.discHitDark) {
+                  su.discHitDark[k] = true;
+                  const cnt = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+                  if (cnt >= 2 && su.discHitDark.slice(0, cnt).every(Boolean)) {
+                    su.relightTimer = 1.25;
+                  }
+                }
                 const ptsAward = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
                 if (audio.playDropTarget) audio.playDropTarget();
                 else audio.playPostThud(0.55);
@@ -1271,6 +1288,13 @@ export function createPhysicsEngine({
                     su.flash = 1.0;
                     const nearK = Math.min(discs.length - 1, Math.floor(t * discs.length));
                     if (su.discFlashes) su.discFlashes[nearK] = 1.0;
+                    if (su.discHitDark) {
+                      su.discHitDark[nearK] = true;
+                      const cnt = Math.max(1, Math.min(3, parseInt(su.count, 10) || 1));
+                      if (cnt >= 2 && su.discHitDark.slice(0, cnt).every(Boolean)) {
+                        su.relightTimer = 1.25;
+                      }
+                    }
                     const ptsAward = su.lit ? (su.litPoints ?? 1000) : (su.points ?? 500);
                     if (audio.playDropTarget) audio.playDropTarget();
                     else audio.playPostThud(0.55);

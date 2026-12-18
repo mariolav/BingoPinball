@@ -1256,7 +1256,7 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     }
 
     // 1970s EM Pinball Elements: 3 Pop Bumpers
-    // Moldable 1/2/3-Target Standup Banks in 3D Acrylic Housing (v3.9.11)
+    // Moldable 1/2/3-Target Standup Banks — Backlit While Active, Goes Dark When Hit (v3.9.16)
     for (const su of (physics.standupTargets || [])) {
       const pts = su.pts;
       if (!pts || pts.length !== 4) continue;
@@ -1282,86 +1282,154 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
         ny = -ny;
       }
 
-      // Resolve 3D Acrylic Cover Plate palette (just like Slingshot!)
-      const styleId = su.coverStyle || 'classic';
-      const th = table.customTheme || null;
-      let cTop = '#e03124', cBot = '#7f110d', rimCol = '#faf0d2', stripeCol = '#ffe36e';
-      if (styleId === 'match' && th) {
-        cTop = th.bodyMid || '#7c3aed';
-        cBot = th.bodyTop || '#3b0764';
-        rimCol = th.accent || '#fde68a';
-        stripeCol = th.accent || '#fde68a';
-      } else if (styleId === 'amber') {
-        cTop = '#fbbf24'; cBot = '#b45309'; rimCol = '#fff7d6'; stripeCol = '#ffffff';
-      } else if (styleId === 'cyan') {
-        cTop = '#38bdf8'; cBot = '#0369a1'; rimCol = '#e0f2fe'; stripeCol = '#bae6fd';
-      } else if (styleId === 'ruby') {
-        cTop = '#ef4444'; cBot = '#991b1b'; rimCol = '#fee2e2'; stripeCol = '#fde68a';
-      } else if (styleId === 'emerald') {
-        cTop = '#34d399'; cBot = '#065f46'; rimCol = '#d1fae5'; stripeCol = '#fef08a';
-      }
+      // Inherit active Slingshot cover style by default so Standups & Slingshots match cleanly!
+      const slingDefaultStyle = (physics.slingshots && physics.slingshots[0] && physics.slingshots[0].coverStyle) || 'match';
+      const styleId = su.coverStyle || slingDefaultStyle;
+      const { cTop, cBot, rimCol, stripeCol } = resolve3DCoverPalette(styleId);
 
-      const discR = Math.max(5.5, Math.min((su.r || 10) * 0.78, fLen / (count * 2.35)));
-      const isLitBank = Boolean(su.lit) || su.flash > 0.1;
+      const faceStyle = su.targetStyle || 'bullseye';
+      const discR = Math.max(5.5, Math.min((su.r || 10) * 0.80, fLen / (count * 2.3)));
+      const faceAngle = Math.atan2(fy, fx);
+      const pulse = 0.86 + 0.14 * Math.sin(nowMs * 0.006);
 
       ctx.save();
 
-      // 1. Backlit playfield insert glow rings in front of each standup target disc
+      // 1. Backlit lamp halo BEHIND each un-hit target disc (goes DARK the moment it is hit!)
       for (let k = 0; k < count; k++) {
         const t = (k + 0.5) / count;
         const dFlash = (su.discFlashes && su.discFlashes[k]) || 0;
-        const gx = p0.x + fx * t + nx * (discR * 1.45);
-        const gy = p0.y + fy * t + ny * (discR * 1.45);
-        if (!state.tilted && (isLitBank || dFlash > 0.08)) {
-          const glow = ctx.createRadialGradient(gx, gy, 1.5, gx, gy, discR * 1.6);
-          glow.addColorStop(0, dFlash > 0.1 ? 'rgba(255, 255, 220, 0.92)' : 'rgba(255, 225, 110, 0.65)');
-          glow.addColorStop(1, 'rgba(255, 180, 40, 0)');
+        const isDark = Boolean(su.discHitDark && su.discHitDark[k]);
+        const gx = p0.x + fx * t + nx * (discR * 0.65);
+        const gy = p0.y + fy * t + ny * (discR * 0.65);
+
+        if (!state.tilted && (!isDark || dFlash > 0.12)) {
+          const glowR = discR * (dFlash > 0.12 ? 2.15 : 1.75);
+          const glow = ctx.createRadialGradient(gx, gy, 1.2, gx, gy, glowR);
+          if (dFlash > 0.12) {
+            glow.addColorStop(0, 'rgba(255, 255, 235, 0.96)');
+            glow.addColorStop(0.55, 'rgba(255, 224, 110, 0.58)');
+            glow.addColorStop(1, 'rgba(255, 180, 40, 0)');
+          } else {
+            glow.addColorStop(0, `rgba(255, 246, 185, ${(0.82 * pulse).toFixed(2)})`);
+            glow.addColorStop(0.5, `rgba(255, 206, 84, ${(0.42 * pulse).toFixed(2)})`);
+            glow.addColorStop(1, 'rgba(255, 170, 30, 0)');
+          }
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(gx, gy, discR * 1.6, 0, Math.PI * 2);
+          ctx.arc(gx, gy, glowR, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // 2. 1, 2, or 3 Circular Standup Target Discs projecting cleanly from the front face!
+      // 2. 1, 2, or 3 Classic Backlit Target Discs (BULLSEYE / STAR / STRIPE / SOLID)
       for (let k = 0; k < count; k++) {
         const t = (k + 0.5) / count;
         const dFlash = (su.discFlashes && su.discFlashes[k]) || 0;
+        const isDark = Boolean(su.discHitDark && su.discHitDark[k]) && dFlash <= 0.12;
         const dx = p0.x + fx * t + nx * (discR * 0.45);
         const dy = p0.y + fy * t + ny * (discR * 0.45);
 
         // Leaf-switch backing shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.beginPath();
-        ctx.arc(dx + 1.5, dy + 2.2, discR + 0.8, 0, Math.PI * 2);
+        ctx.arc(dx + 1.4, dy + 2.0, discR + 0.7, 0, Math.PI * 2);
         ctx.fill();
 
-        const fGrad = ctx.createRadialGradient(dx - discR * 0.28, dy - discR * 0.28, 1.2, dx, dy, discR);
-        if (dFlash > 0.1) {
-          fGrad.addColorStop(0, '#ffffff');
-          fGrad.addColorStop(0.55, '#fff5a8');
-          fGrad.addColorStop(1, '#ffb703');
+        const accentCol = su.color || '#ffd000';
+
+        if (faceStyle === 'bullseye') {
+          // Classic Bally White Bullseye Target (bright backlit ivory when active, dim shadowed when hit!)
+          const ringCol = (accentCol.toLowerCase() === '#ffd000' || accentCol.toLowerCase() === '#f8fafc')
+            ? '#d91e2a'
+            : accentCol;
+          const bGrad = ctx.createRadialGradient(dx - discR * 0.22, dy - discR * 0.22, 1, dx, dy, discR);
+          if (dFlash > 0.12) {
+            bGrad.addColorStop(0, '#ffffff');
+            bGrad.addColorStop(1, '#fff5c2');
+          } else if (isDark) {
+            bGrad.addColorStop(0, '#78716c');
+            bGrad.addColorStop(1, '#3f3a36');
+          } else {
+            bGrad.addColorStop(0, '#ffffff');
+            bGrad.addColorStop(0.7, '#faf3e0');
+            bGrad.addColorStop(1, '#d6c8a8');
+          }
+          ctx.fillStyle = bGrad;
+          ctx.strokeStyle = isDark ? '#1c1917' : '#3b2408';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(dx, dy, discR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Concentric Bullseye Rings (dims cleanly when hit dark)
+          ctx.save();
+          ctx.globalAlpha = isDark ? 0.45 : 0.96;
+          ctx.strokeStyle = ringCol;
+          ctx.lineWidth = Math.max(1.2, discR * 0.19);
+          ctx.beginPath();
+          ctx.arc(dx, dy, discR * 0.68, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(dx, dy, discR * 0.36, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = ringCol;
+          ctx.beginPath();
+          ctx.arc(dx, dy, Math.max(1.4, discR * 0.16), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         } else {
-          fGrad.addColorStop(0, '#fff7c2');
-          fGrad.addColorStop(0.55, su.color || '#ffd000');
-          fGrad.addColorStop(1, '#9a6200');
-        }
-        ctx.fillStyle = fGrad;
-        ctx.strokeStyle = '#3b2408';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(dx, dy, discR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+          // Translucent Colored Target Disc (STAR / STRIPE / SOLID) — backlit bright vs dark matte
+          const fGrad = ctx.createRadialGradient(dx - discR * 0.28, dy - discR * 0.28, 1.2, dx, dy, discR);
+          if (dFlash > 0.12) {
+            fGrad.addColorStop(0, '#ffffff');
+            fGrad.addColorStop(0.55, '#fff5a8');
+            fGrad.addColorStop(1, '#ffb703');
+          } else if (isDark) {
+            fGrad.addColorStop(0, '#57534e');
+            fGrad.addColorStop(0.55, '#332e2a');
+            fGrad.addColorStop(1, '#1c1917');
+          } else {
+            fGrad.addColorStop(0, '#fffce0');
+            fGrad.addColorStop(0.52, accentCol);
+            fGrad.addColorStop(1, '#7a4b00');
+          }
+          ctx.fillStyle = fGrad;
+          ctx.strokeStyle = isDark ? '#1c1917' : '#3b2408';
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.arc(dx, dy, discR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
 
-        // Center chrome rivet on each target disc
-        ctx.fillStyle = '#d0dbe6';
-        ctx.strokeStyle = '#2d353d';
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        ctx.arc(dx, dy, Math.max(1.5, discR * 0.24), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+          if (faceStyle === 'star') {
+            ctx.save();
+            ctx.fillStyle = isDark ? 'rgba(200, 195, 185, 0.35)' : '#ffffff';
+            drawStarOn(ctx, dx, dy, 5, discR * 0.66, discR * 0.29);
+            ctx.fill();
+            ctx.restore();
+          } else if (faceStyle === 'stripe') {
+            ctx.save();
+            ctx.translate(dx, dy);
+            ctx.rotate(faceAngle);
+            ctx.strokeStyle = isDark ? 'rgba(200, 195, 185, 0.32)' : '#ffffff';
+            ctx.lineWidth = Math.max(1.5, discR * 0.26);
+            ctx.beginPath();
+            ctx.moveTo(-discR * 0.68, 0);
+            ctx.lineTo(discR * 0.68, 0);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            // Classic center chrome rivet
+            ctx.fillStyle = isDark ? '#64748b' : '#d0dbe6';
+            ctx.strokeStyle = '#2d353d';
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.arc(dx, dy, Math.max(1.5, discR * 0.24), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
       }
 
       // 3. 3D Elevated Drop Shadow of the Molded Acrylic Housing Cover
