@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-v3.9.54 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.55 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
   1. Verifies HTML tag balance and JS delimiter balance before writing
      www/index.html so a SyntaxError can never slip into #view3dToggleScript.
-  2. Full-Size Edit Mode Backglass + Edge-to-Edge Playable Lockdown Bar:
-     - Expands Edit Workbench to full viewport width (1fr | Tools | 1fr) so the
-       Backglass matches the Table width without squishing.
-     - Displays the Brushed-Metal Lockdown Bar edge-to-edge right under the
-       table in Edit Mode too, with its dark round Plunger wired to launch live
-       test balls so you can test ball movement right while editing.
+  2. Exact Table-Sized Edit Mode Backglass + Visible Edge-to-Edge Lockdown Bar:
+     - Matches #backglassPanel width 1:1 to #playfieldWrapper in Edit Mode,
+       restores normal Bingo Card & 1X-8X wing proportions (fixes v3.9.4
+       100% blow-up), and centers [Glass | Tools | Table] cleanly.
+     - Overrides v3.9.4's high-specificity hide rule so the Brushed-Metal
+       Lockdown Bar (#cabLockdownBar) is visible & playable edge-to-edge right
+       under the table in Edit Mode.
   3. Authentic Edge-to-Edge Brushed-Metal Lockdown Bar (2D, Edit & 3D):
      - Glowing round green START / CREDIT button on the far left (works for
        both Bingo Bet/Advance and Pinball Start alongside the Bet button).
@@ -19,12 +20,12 @@ v3.9.54 Complete Standalone Patcher for BingoPinball (Modular www/ version).
      - Dark round stationary Plunger knob in a chrome cover on the far right.
   4. Zero 2D/Edit bottom bleed + exact 468/780 native playfield ratio (slim 1-in
      scaled wood side rails only, zero extra wood slabs) + compact apron decals.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.54.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.55.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.54: Full-size Edit glass, playable edge-to-edge Edit Lockdown Bar & unified Start/Bet"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.55: Exact table-sized Edit glass & visible edge-to-edge Edit Lockdown Bar"
 """
 
 import re
@@ -59,7 +60,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: 2D/3D AUTHENTIC LOCKDOWN BAR, 1-IN WOOD RAILS, COIN DOOR & 3D CABINET
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.54 Full-Size Edit Glass, Playable Edit Lockdown Bar & Authentic 2D/3D Hardware === */
+/* === v3.9.55 Exact Table-Sized Edit Glass, Playable Edit Lockdown Bar & Authentic 2D/3D Hardware === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -107,28 +108,26 @@ body.view-3d-cabinet #machineInfoPlaque,
 body.edit-workbench-open #machineInfoPlaque {
   display: none !important;
 }
-
-/* Clean Minimal Pinball ("Non-Bingo") Backglass: hide cluttered secondary light ladders */
-body.mode-pinball #pinballLanesBox,
-body.mode-pinball #pinballDropsBox,
-body.mode-pinball #pinballBonusLadder,
-body.mode-pinball .pinball-bonus-ladder,
-body.mode-pinball .pinball-secondary-lights {
-  display: none !important;
-}
-
-/* === Full-Size Un-Squished Backglass + Playable Edge-to-Edge Lockdown Bar in Edit (2D) Mode === */
+/* === Exact Table-Sized Backglass + Visible Edge-to-Edge Lockdown Bar in Edit (2D) Mode === */
 @media (min-width: 1024px) {
   body.edit-workbench-open main,
   body.edit-workbench-open .cabinet-grid-host {
     width: 100vw !important;
     max-width: 100vw !important;
-    grid-template-columns: minmax(0, 1fr) minmax(272px, 294px) minmax(0, 1fr) !important;
-    gap: 8px !important;
+    grid-template-columns: auto minmax(272px, 294px) auto !important;
+    justify-content: center !important;
+    gap: 10px !important;
   }
   body.edit-workbench-open #backglassPanel {
+    width: calc((100dvh - 70px) * 0.60) !important;
+    min-width: 340px !important;
+    max-width: 44vw !important;
     opacity: 1 !important;
     overflow-y: auto !important;
+  }
+  /* Override v3.9.4's max-width: 100% blow-up so the 5x5 Bingo Card & 1X-8X wings stay crisp! */
+  body.edit-workbench-open #backglassPanel .bingo-card-sizer {
+    max-width: clamp(172px, 26dvh, 236px) !important;
   }
   body.edit-workbench-open #backglassPanel #oddsLeftWing,
   body.edit-workbench-open #backglassPanel #oddsRightWing {
@@ -137,7 +136,7 @@ body.mode-pinball .pinball-secondary-lights {
   body.edit-workbench-open #backglassPanel #bottomActionRow {
     display: grid !important;
   }
-  /* Keep the Brushed-Metal Lockdown Bar visible & playable at the bottom of the table in Edit Mode! */
+  /* Keep the Brushed-Metal Lockdown Bar visible & playable edge-to-edge at the bottom in Edit Mode! */
   body.edit-workbench-open section:has(#playfieldWrapper) {
     display: flex !important;
     flex-direction: column !important;
@@ -158,8 +157,10 @@ body.mode-pinball .pinball-secondary-lights {
     margin: 0 auto !important;
     border-radius: 10px 10px 2px 2px !important;
   }
-  body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnPlunger),
-  body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  /* High-specificity override beating v3.9.4's hide rule so the Lockdown Bar ALWAYS shows in Edit Mode */
+  html body.edit-workbench-open section:has(#playfieldCanvas):has(#playfieldWrapper) > div:not(#playfieldWrapper):not(#tableEditorBar):has(#btnPlunger),
+  html body.edit-workbench-open section:has(#playfieldCanvas):has(#playfieldWrapper) > div:not(#playfieldWrapper):not(#tableEditorBar):has(#btnLaunch),
+  html body.edit-workbench-open #cabLockdownBar {
     display: flex !important;
   }
 }
@@ -616,12 +617,13 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.54 Authentic Lockdown Bar & Edit Workbench CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.55 Exact Table-Sized Edit Glass & Lockdown Bar CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.54 3D CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.55 3D CSS block before appending
     for marker in [
+        "/* === v3.9.55 Exact Table-Sized Edit Glass",
         "/* === v3.9.54 Full-Size Edit Glass",
         "/* === v3.9.53 Authentic Lockdown Bar",
         "/* === v3.9.52 Fix 2D Bottom Bleed",
@@ -655,7 +657,7 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.54 Full-Size Edit Glass & Playable Lockdown Bar CSS in cabinet.css")
+    print("  [OK] Updated v3.9.55 Exact Table-Sized Edit Glass & Visible Edit Lockdown Bar CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1172,6 +1174,9 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
         // Inject classic glowing round START / CREDIT button on the FAR LEFT of the Lockdown Bar
         const plungerBtn = document.getElementById('btnPlunger') || document.getElementById('btnLaunch');
         const lockdownBar = plungerBtn ? plungerBtn.parentElement : null;
+        if (lockdownBar && !lockdownBar.id) {
+          lockdownBar.id = 'cabLockdownBar';
+        }
         if (lockdownBar && !document.getElementById('btnLockdownStart')) {
           const oldCr = document.getElementById('btnMetalCredit');
           if (oldCr) oldCr.remove();
@@ -1202,21 +1207,30 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           };
           plungerBtn.addEventListener('pointerdown', relayEditPlunger('pointerdown'), true);
           plungerBtn.addEventListener('pointerup', relayEditPlunger('pointerup'), true);
+          plungerBtn.addEventListener('pointerleave', relayEditPlunger('pointerleave'), true);
           plungerBtn.addEventListener('pointercancel', relayEditPlunger('pointercancel'), true);
-          plungerBtn.addEventListener('pointerleave', relayEditPlunger('pointerup'), true);
         }
 
-        // Keep Brushed-Metal Lockdown Bar matched pixel-for-pixel edge-to-edge with wood frame in 2D, Edit & Tilt
+        // Keep Brushed-Metal Lockdown Bar & Edit Backglass matched pixel-for-pixel to the table width
         const pfWrapper = document.getElementById('playfieldWrapper');
         const syncLockdownBarWidth = () => {
-          if (!lockdownBar || !pfWrapper) return;
-          const inCab = document.body.classList.contains('view-3d-cabinet')
-            && !document.body.classList.contains('edit-workbench-open');
-          if (inCab) {
-            lockdownBar.style.width = '';
-          } else {
-            const w = pfWrapper.offsetWidth;
-            if (w > 120) lockdownBar.style.width = `${w}px`;
+          if (!pfWrapper) return;
+          const isEdit = document.body.classList.contains('edit-workbench-open');
+          const inCab = document.body.classList.contains('view-3d-cabinet') && !isEdit;
+          const w = pfWrapper.offsetWidth;
+          if (lockdownBar) {
+            if (inCab) {
+              lockdownBar.style.removeProperty('width');
+            } else if (w > 120) {
+              lockdownBar.style.setProperty('width', `${w}px`, 'important');
+            }
+          }
+          if (bgPanel) {
+            if (isEdit && w > 220) {
+              bgPanel.style.setProperty('width', `${w}px`, 'important');
+            } else if (!isEdit) {
+              bgPanel.style.removeProperty('width');
+            }
           }
         };
         if (pfWrapper && typeof ResizeObserver !== 'undefined') {
@@ -1418,7 +1432,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.54 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.55 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1426,8 +1440,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.54", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.54", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.55", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.55", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1509,14 +1523,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.54 — Full-Size Edit Glass, Playable Edge-to-Edge Edit Lockdown Bar & Unified Start/Bet...")
+    print("Applying v3.9.55 — Exact Table-Sized Edit Glass & Visible Edge-to-Edge Edit Lockdown Bar...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.54! Now run:")
-    print('  ./Deploy.sh push "v3.9.54: Full-size Edit glass, playable edge-to-edge Edit Lockdown Bar & unified Start/Bet"')
+    print("\n✅ Updated to v3.9.55! Now run:")
+    print('  ./Deploy.sh push "v3.9.55: Exact table-sized Edit glass & visible edge-to-edge Edit Lockdown Bar"')
 
 
 if __name__ == "__main__":
