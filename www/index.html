@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.27" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.28" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.27 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.28 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -173,7 +173,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.27
+              v3.9.28
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -289,7 +289,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.27 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.28 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -522,7 +522,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.27) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.28) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -677,7 +677,7 @@
           </div>
         </div>
 
-        <!-- v3.9.27 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.28 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1037,9 +1037,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.27"></script>
+  <script type="module" src="./js/main.js?v=3.9.28"></script>
 
-  <!-- v3.9.27 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.28 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1095,12 +1095,47 @@
         setTimeout(() => window.dispatchEvent(new Event('resize')), 380);
       }
 
+      // v3.9.28 Dock #bottomActionRow (Coin / Bet / Extra / Collect) into translucent front apron pad in 3D Cabinet Mode
+      let origActionParent = null;
+      let origActionNext = null;
+      function syncApronCoinPad(isCabinetMode) {
+        const actionRow = document.getElementById('bottomActionRow');
+        const pfWrap = document.getElementById('playfieldWrapper');
+        if (!actionRow || !pfWrap || !pfWrap.parentElement) return;
+        const pfSection = pfWrap.parentElement;
+
+        let pad = document.getElementById('cabFrontApronPad');
+        if (!pad) {
+          pad = document.createElement('div');
+          pad.id = 'cabFrontApronPad';
+          pfSection.insertBefore(pad, pfWrap.nextSibling);
+        }
+
+        const shouldDock = Boolean(isCabinetMode) && !document.body.classList.contains('edit-workbench-open');
+        if (shouldDock) {
+          if (!origActionParent && actionRow.parentElement !== pad) {
+            origActionParent = actionRow.parentElement;
+            origActionNext = actionRow.nextSibling;
+          }
+          if (actionRow.parentElement !== pad) {
+            pad.appendChild(actionRow);
+          }
+        } else if (origActionParent && actionRow.parentElement === pad) {
+          if (origActionNext && origActionNext.parentElement === origActionParent) {
+            origActionParent.insertBefore(actionRow, origActionNext);
+          } else {
+            origActionParent.appendChild(actionRow);
+          }
+        }
+      }
+
       function applyMode(modeId, shouldResize = false) {
         const mappedId = modeId === 'deep' ? 'cabinet' : modeId;
         const idx = MODES.findIndex(m => m.id === mappedId);
         const active = MODES[idx >= 0 ? idx : 0];
         document.body.classList.remove('view-3d-tilt', 'view-3d-deep', 'view-3d-cabinet');
         if (active.cls) document.body.classList.add(active.cls);
+        syncApronCoinPad(active.id === 'cabinet');
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
@@ -1177,6 +1212,12 @@
             current = applyMode(next.id, true);
           });
         }
+
+        // Automatically restore Coin/Bet bar to Backglass if 🛠️ EDIT workbench opens, and re-dock when it closes
+        const bodyObs = new MutationObserver(() => {
+          syncApronCoinPad(document.body.classList.contains('view-3d-cabinet'));
+        });
+        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
         const fsBtn = document.getElementById('btnToggleFullscreen');
         if (fsBtn) {

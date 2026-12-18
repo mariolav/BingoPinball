@@ -102,11 +102,11 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #backglassPanel) {
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
   width: var(--cab-top-w) !important;
   max-width: var(--cab-top-w) !important;
-  height: 36dvh !important;
-  min-height: 215px !important;
-  max-height: 36dvh !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 42dvh !important;
   flex: 0 0 auto !important;
-  padding: 5px 8px !important;
+  padding: 5px 8px 6px !important;
   gap: 2px !important;
   z-index: 25 !important;
   border-radius: 12px 12px 3px 3px !important;
@@ -116,9 +116,15 @@ body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel {
     0 0 32px rgba(255, 198, 72, 0.16) !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
+  scrollbar-width: none !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel::-webkit-scrollbar {
+  display: none !important;
 }
 
-/* Compact headbox internals so Marquee + Bingo/Score Reels + Coin/Bet Row fit crisply */
+/* Compact headbox internals so Marquee + Bingo/Score Reels + Games/Balls/Won fit 100% cleanly */
+body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel .marquee-header {
+  padding: 3px 8px !important;
   margin-bottom: 2px !important;
 }
 body.view-3d-cabinet:not(.edit-workbench-open) #backglassPanel #tableTitle {
@@ -173,6 +179,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   max-width: var(--cab-bot-w) !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
+  position: relative !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -181,11 +188,11 @@ body.view-3d-cabinet:not(.edit-workbench-open) div:has(> #playfieldWrapper) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  perspective: 720px !important;
+  perspective: 680px !important;
   perspective-origin: 50% 0% !important;
 }
 
-/* Hinged flush at the Backglass seam (var(--cab-top-w)), flaring wider toward the flippers (19° trapezoid!) */
+/* Hinged flush at the Backglass seam (var(--cab-top-w)), flaring wider toward the flippers (24° incline!) */
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   flex: 1 1 auto !important;
   min-height: 0 !important;
@@ -196,12 +203,12 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   border-left: 3px solid #2b1307 !important;
   border-right: 3px solid #2b1307 !important;
   transform-origin: 50% 0% !important;
-  transform: rotateX(19deg) !important;
+  transform: rotateX(24deg) !important;
   border-radius: 3px 3px 16px 16px;
   box-shadow:
-    0 12px 0 #472511,
-    0 17px 0 #261207,
-    0 32px 50px rgba(0, 0, 0, 0.92);
+    0 14px 0 #472511,
+    0 19px 0 #261207,
+    0 34px 52px rgba(0, 0, 0, 0.92);
 }
 
 /* v3.9.26 Authentic Wooden-Side Mounted Arcade Flipper Buttons (Visible in 3D Cabinet Mode!) */
@@ -249,19 +256,69 @@ body.view-3d-cabinet:not(.edit-workbench-open) .cab-side-flip-btn {
   height: 36px;
   border-radius: 9999px;
   background: radial-gradient(circle at 38% 32%, #ff9b8a 0%, #e0241b 48%, #7a0a07 100%);
-/* Wider front lockbar control deck below the flared bottom: ample room for Coin, A-B-C-D & Line 1-2-3! */
-body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:not(#playfieldWrapper) {
+  border: 2px solid #cbd5e1;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5), 0 0 8px rgba(224, 36, 27, 0.55);
+  transition: transform 0.06s ease, filter 0.06s ease;
+}
+#cabSideFlipLeft.pressed {
+  transform: translateX(4px);
+  filter: brightness(1.22);
+}
+#cabSideFlipRight.pressed {
+  transform: translateX(-4px);
+  filter: brightness(1.22);
+}
+
+/* v3.9.28 Translucent Apron Front Pad for Coin, Bet, Extra Ball & Collect Win in 3D Cabinet Mode */
+#cabFrontApronPad {
+  display: none;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabFrontApronPad {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--cab-bot-w);
+  max-width: 98vw;
+  position: relative;
+  z-index: 40;
+  margin-top: -16px;
+  margin-bottom: 4px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(16, 12, 22, 0.58) 0%, rgba(10, 8, 16, 0.78) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 214, 112, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 190, 0.22);
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabFrontApronPad #bottomActionRow {
+  position: static !important;
+  margin-top: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  gap: 6px !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #cabFrontApronPad #bottomActionRow button {
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+  font-size: 11px !important;
+}
+
+/* Translucent front lockbar control deck below the flared bottom: room for A-B-C-D, Line 1-2-3 & Pull */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:not(#playfieldWrapper):not(#cabFrontApronPad) {
   width: var(--cab-bot-w) !important;
   max-width: var(--cab-bot-w) !important;
   flex-shrink: 0 !important;
   position: relative;
-  z-index: 30;
-  margin-top: 8px !important;
-  padding: 5px 10px !important;
+  z-index: 35;
+  margin-top: 2px !important;
+  padding: 4px 10px !important;
   border-radius: 10px !important;
-  background: linear-gradient(180deg, rgba(64, 34, 15, 0.94) 0%, rgba(30, 15, 7, 0.97) 100%) !important;
-  border: 1.5px solid rgba(227, 184, 89, 0.55) !important;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 224, 140, 0.3) !important;
+  background: linear-gradient(180deg, rgba(36, 20, 10, 0.76) 0%, rgba(16, 9, 5, 0.88) 100%) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(227, 184, 89, 0.45) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 224, 140, 0.25) !important;
   overflow: visible !important;
 }
 
@@ -346,12 +403,47 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
         setTimeout(() => window.dispatchEvent(new Event('resize')), 380);
       }
 
+      // v3.9.28 Dock #bottomActionRow (Coin / Bet / Extra / Collect) into translucent front apron pad in 3D Cabinet Mode
+      let origActionParent = null;
+      let origActionNext = null;
+      function syncApronCoinPad(isCabinetMode) {
+        const actionRow = document.getElementById('bottomActionRow');
+        const pfWrap = document.getElementById('playfieldWrapper');
+        if (!actionRow || !pfWrap || !pfWrap.parentElement) return;
+        const pfSection = pfWrap.parentElement;
+
+        let pad = document.getElementById('cabFrontApronPad');
+        if (!pad) {
+          pad = document.createElement('div');
+          pad.id = 'cabFrontApronPad';
+          pfSection.insertBefore(pad, pfWrap.nextSibling);
+        }
+
+        const shouldDock = Boolean(isCabinetMode) && !document.body.classList.contains('edit-workbench-open');
+        if (shouldDock) {
+          if (!origActionParent && actionRow.parentElement !== pad) {
+            origActionParent = actionRow.parentElement;
+            origActionNext = actionRow.nextSibling;
+          }
+          if (actionRow.parentElement !== pad) {
+            pad.appendChild(actionRow);
+          }
+        } else if (origActionParent && actionRow.parentElement === pad) {
+          if (origActionNext && origActionNext.parentElement === origActionParent) {
+            origActionParent.insertBefore(actionRow, origActionNext);
+          } else {
+            origActionParent.appendChild(actionRow);
+          }
+        }
+      }
+
       function applyMode(modeId, shouldResize = false) {
         const mappedId = modeId === 'deep' ? 'cabinet' : modeId;
         const idx = MODES.findIndex(m => m.id === mappedId);
         const active = MODES[idx >= 0 ? idx : 0];
         document.body.classList.remove('view-3d-tilt', 'view-3d-deep', 'view-3d-cabinet');
         if (active.cls) document.body.classList.add(active.cls);
+        syncApronCoinPad(active.id === 'cabinet');
 
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
@@ -429,6 +521,12 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
           });
         }
 
+        // Automatically restore Coin/Bet bar to Backglass if 🛠️ EDIT workbench opens, and re-dock when it closes
+        const bodyObs = new MutationObserver(() => {
+          syncApronCoinPad(document.body.classList.contains('view-3d-cabinet'));
+        });
+        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
         const fsBtn = document.getElementById('btnToggleFullscreen');
         if (fsBtn) {
           fsBtn.addEventListener('click', async (e) => {
@@ -466,10 +564,10 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.27, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
+    """Bump to v3.9.28, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.27", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.27", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.28", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.28", html)
 
     # 1. Ensure #btnToggle3DView exists and add compact ⛶ Fullscreen button right beside it
     if 'id="btnToggle3DView"' not in html:
@@ -552,12 +650,12 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.27 — Flush Glass-to-Wood Match & Wider Flared Bottom Control Deck...")
+    print("Applying v3.9.28 — Translucent Apron Coin Pad, Full Backglass & 24° Cabinet Incline...")
     patch_cabinet_css()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.27! Now run:")
-    print('  ./Deploy.sh push "v3.9.27: Match 3D wood cabinet width to backglass & widen flared bottom control deck"')
+    print("\n✅ Updated to v3.9.28! Now run:")
+    print('  ./Deploy.sh push "v3.9.28: Translucent front apron Coin/Bet pad, full backglass & 24-deg 3D incline"')
 
 
 if __name__ == "__main__":
