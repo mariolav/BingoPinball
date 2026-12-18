@@ -1368,7 +1368,26 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.56 Locked Edit Size, Clean Glass (Start on Lockdown Bar, Coin/Collect in Menu) === */
+/* === v3.9.57 Credit-Fed Extra Ball Lamps + Locked Edit Size & Clean Glass === */
+
+/* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
+#bingoExtraStrip > *.bet-flash,
+#bingoExtraStrip .bet-flash {
+  background: linear-gradient(180deg, #fff7c2 0%, #f59e0b 55%, #b45309 100%) !important;
+  color: #1c1917 !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), 0 0 22px rgba(245, 158, 11, 0.72) !important;
+  text-shadow: none !important;
+}
+#bingoExtraStrip > *.eb-awarded,
+#bingoExtraStrip .eb-awarded {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #b45309 100%) !important;
+  color: #1c1917 !important;
+  border-color: #fef9c3 !important;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  text-shadow: none !important;
+  font-weight: 900 !important;
+}
 
 /* Remove EXTRA BALL, START/BET, COLLECT WIN & +10 CREDITS from the Backglass (moved to Lockdown Bar & ☰ MENU) */
 #btnExtraBall,

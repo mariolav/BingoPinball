@@ -652,6 +652,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       const b = document.getElementById(`showBulb${i}`);
       if (b) b?.classList.remove('bulb-lit');
     }
+    syncCreditFedExtraBallLamps();
     SHOW_MED_IDS.forEach((id, idx) => {
       const m = document.getElementById(id);
       if (m) m?.classList.remove(SHOW_MED_CLASSES[idx]);
@@ -725,6 +726,24 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
     return best;
   }
+
+
+  // === v3.9.57 START Credit-Fed Extra Ball Helper ===
+  const EXTRA_BALL_LAMP_IDS_V3957 = ['lampExtra1', 'lampExtra2', 'lampExtra3'];
+
+  function syncCreditFedExtraBallLamps() {
+    const tbl = getTable();
+    const isBingo = Boolean(tbl && tbl.mode !== 'pinball');
+    const awarded = isBingo && !state.tilted ? Math.max(0, Math.min(3, Number(state.extraBallsAwarded) || 0)) : 0;
+    EXTRA_BALL_LAMP_IDS_V3957.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const isLit = idx < awarded;
+      el.classList.toggle('eb-awarded', isLit);
+      el.classList.toggle('lamp-amber-lit', isLit);
+    });
+  }
+  // === v3.9.57 END Credit-Fed Extra Ball Helper ===
 
   function applyRestingShowtimeState() {
     const tbl = getTable();
@@ -821,37 +840,44 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
     const tbl = getTable();
     if (!tbl || tbl.mode === 'pinball') return;
-    // v3.9.48 Ascending Credit-Fed Extra Ball (flickers with options, can award on ANY credit fed, higher odds with more credits!)
-    if (totalSteps === 12) {
-      const gameKey = `${state.gamesPlayed || 0}_${state.ballsShot || 0}`;
-      if (state._ebGameKey !== gameKey) {
-        state._ebGameKey = gameKey;
+    // === v3.9.57 START Pre-Ball-1 Extra Ball ===
+    if (totalSteps !== 16 && !state.tilted && state.phase === 'BETTING' && (state.ballsShot || 0) === 0) {
+      const curGameNum = Number(state.gamesPlayed) || 0;
+      if (state._ebTrackedGame !== curGameNum) {
+        state._ebTrackedGame = curGameNum;
         state._ebCreditsFed = 0;
       }
       state._ebCreditsFed = (state._ebCreditsFed || 0) + 1;
-      const curEB = Math.max(0, Math.min(3, state.extraBalls || 0));
-      if (curEB < 3) {
-        // Can happen on ANY credit fed (1st credit ~22%, climbing +11% per extra credit fed up to 88%!)
-        const ebChance = Math.min(0.88, 0.11 + state._ebCreditsFed * 0.11 - curEB * 0.08);
+      const fed = state._ebCreditsFed;
+      const maxEB = Math.max(0, Math.min(3, tbl.features?.extraBallsMax ?? 3));
+      const curEB = Math.max(0, Number(state.extraBallsAwarded) || 0);
+
+      // Ascending 1ST -> 2ND -> 3RD Extra Ball chance (grows higher as more credits are fed!)
+      if (curEB < maxEB) {
+        const tierBase = [0.16, 0.10, 0.06][curEB] ?? 0.06;
+        const tierSlope = [0.06, 0.05, 0.04][curEB] ?? 0.04;
+        const tierCap = [0.62, 0.50, 0.38][curEB] ?? 0.38;
+        const ebChance = Math.min(tierCap, tierBase + fed * tierSlope);
         if (Math.random() < ebChance) {
           const nextEB = curEB + 1;
-          state.extraBalls = nextEB;
-          if ('extraBalls' in state && ebPropFallback(state)) state.extraBalls = nextEB;
-          if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + nextEB);
-          if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + nextEB);
-          if (typeof state.ballsRemaining === 'number') state.ballsRemaining += 1;
-          if (typeof state.ballsLeft === 'number') state.ballsLeft += 1;
-          const ord = nextEB === 1 ? '1ST' : (nextEB === 2 ? '2ND' : '3RD');
+          const baseBalls = tbl.features?.ballsPerGame || 5;
+          state.extraBallsAwarded = nextEB;
+          state.ballsRemaining = baseBalls + nextEB;
+          const ord = nextEB === 1 ? '1st' : (nextEB === 2 ? '2nd' : '3rd');
           setTimeout(() => {
-            if (audio && audio.playWinChime) audio.playWinChime();
-            setStatus(`★ ${ord} EXTRA BALL AWARDED!`);
+            if (audio && audio.playStepperDing) audio.playStepperDing(1.12 + nextEB * 0.08);
+            else if (audio && audio.playWinChime) audio.playWinChime();
+            syncCreditFedExtraBallLamps();
             updateUI();
-          }, totalSteps * stepMs + 40);
+            if (typeof setStatus === 'function') {
+              setStatus(`★ ${ord} Extra Ball lit! (${state.ballsRemaining} balls ready before Ball 1)`);
+            }
+          }, totalSteps * stepMs + 35);
         }
       }
     }
-    function ebPropFallback(st) { return typeof st.extraBalls === 'number'; }
-    // END v3.9.48 Extra Ball
+    // === v3.9.57 END Pre-Ball-1 Extra Ball ===
+
 
 
 
@@ -1130,22 +1156,6 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
       if (pick === 'odds') {
         state.oddsIndex++;
-
-    // v3.9.45 Ascending Credit-Fed Extra Ball (1ST -> 2ND -> 3RD as you feed credits!)
-    const curEB = Math.max(0, Math.min(3, state.extraBalls || 0));
-    if (curEB < 3 && (state.betsCount || state.betCount || state.oddsIndex || 0) >= 2) {
-      const ebChance = curEB === 0 ? 0.34 : (curEB === 1 ? 0.24 : 0.16);
-      if (Math.random() < ebChance) {
-        state.extraBalls = curEB + 1;
-        if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + curEB + 1);
-        if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + curEB + 1);
-        if (typeof backglass !== 'undefined' && backglass?.setStatus) {
-          backglass.setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);
-        } else if (typeof setStatus === 'function') {
-          setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);
-        }
-      }
-    }
         const m = table.oddsSteps[state.oddsIndex];
         awardLampIds = [`odds${m}x`, `bigOdds${m}x`];
         dingPitch = 0.96 + state.oddsIndex * 0.08;
