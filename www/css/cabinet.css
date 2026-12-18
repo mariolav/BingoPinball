@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.44 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.45 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1847,12 +1847,6 @@ body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight.pr
   filter: brightness(1.25);
 }
 
-/* === Live 3D Cabinet Tuner Floating Panel (Right Side of Screen in 3D Cabinet Mode) === */
-#btnCab3dTuner,
-#cab3dTuner {
-  display: none !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
 /* === Live 3D Cabinet Tuner Floating Panel (Opened from ☰ MENU in 3D Cabinet Mode) === */
 #cab3dTuner {
   display: none !important;

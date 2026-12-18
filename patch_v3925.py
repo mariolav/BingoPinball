@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-v3.9.44 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.45 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
   1. Ghosts 🔧 TEST (Glass Off) in 3D modes (auto-exits Glass Off if entering 3D).
   2. Moves 🎛️ 3D TUNER into the ☰ MENU dropdown (ghosted in 2D, active in 3D Cabinet)
-     so the playfield wood arch stays clean.
+     so the playfield wood arch stays clean (fixes CSS rule that hid the menu item).
   3. Embeds Nudge (←L ↑UP R→) and Magic Lines (▲▼) / Magic Squares (A B C D)
      inside the brushed-metal lockdown bezel in BOTH 2D and 3D Cabinet modes.
-  4. Removes the separate EXTRA BALL button & manual buy flow, and awards
-     1ST -> 2ND -> 3RD EXTRA BALL in strict ascending order as you feed credits
-     via BET / ADVANCE (just like authentic 1950s Bally Bingo machines).
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.44.
+  4. Removes the separate EXTRA BALL button & manual buy flow, and scans www/js/
+     to hook 1ST -> 2ND -> 3RD EXTRA BALL in strict ascending order directly into
+     BET / ADVANCE credit feeding.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.45.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.44: Ghost Test in 3D, Menu Tuner, 2D metal bezel & credit-fed ascending Extra Balls"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.45: Fix Menu Tuner CSS & hook credit-fed ascending Extra Balls"
 """
 
 import re
@@ -47,7 +47,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: GENTLE 11° TILT + FULL-WIDTH 3D CABINET + METAL BEZEL + COIN DOOR
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.44 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
+/* === v3.9.45 Minimal Backglass, 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -526,12 +526,6 @@ body.view-3d-cabinet.has-flippers:not(.edit-workbench-open) #cabSideFlipRight.pr
   filter: brightness(1.25);
 }
 
-/* === Live 3D Cabinet Tuner Floating Panel (Right Side of Screen in 3D Cabinet Mode) === */
-#btnCab3dTuner,
-#cab3dTuner {
-  display: none !important;
-}
-body.view-3d-cabinet:not(.edit-workbench-open) #cab3dTopControls {
 /* === Live 3D Cabinet Tuner Floating Panel (Opened from ☰ MENU in 3D Cabinet Mode) === */
 #cab3dTuner {
   display: none !important;
@@ -649,12 +643,13 @@ body.edit-workbench-open .cab-side-flip-btn {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.44 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.45 3D Cabinet & 2D Metal Bezel CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.44 3D view CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.45 3D view CSS block before appending
     for marker in [
+        "/* === v3.9.45 Minimal Backglass",
         "/* === v3.9.44 Minimal Backglass",
         "/* === v3.9.39 Minimal Backglass",
         "/* === v3.9.38 Minimal Backglass",
@@ -678,14 +673,14 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.44 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
+    print("  [OK] Updated v3.9.45 2D/3D Metal Bezel, Menu Tuner & Ghosted 3D Test CSS in cabinet.css")
 
 
 # =============================================================================
 # 2. HTML + SELF-CONTAINED 3D CABINET, LIVE TUNER, SIDE FLIPPERS & COIN PAD JS
 # =============================================================================
 VIEW_3D_SCRIPT_HTML = r'''
-  <!-- v3.9.44 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Ghosted 3D Test Sync -->
+  <!-- v3.9.45 Persistent 3D Tilt / Full-Screen 3D Cabinet / Menu Tuner / Ghosted 3D Test Sync -->
   <script id="view3dToggleScript">
     (function () {
       const STORAGE_KEY = 'bingoPinball_view3d_v2';
@@ -1271,10 +1266,10 @@ def strip_balanced_div_by_id(html: str, elem_id: str) -> str:
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.44, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
+    """Bump to v3.9.45, move 🎛️ 3D TUNER into ☰ MENU, deduplicate 3D buttons, and inject clean panels."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.44", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.44", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.45", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.45", html)
 
     # 1. Strip any existing/duplicate 3D top control bar or standalone 3D buttons before inserting ONE clean bar
     html = strip_balanced_div_by_id(html, "cab3dTopControls")
@@ -1523,7 +1518,6 @@ def patch_renderer_js() -> None:
 
 def patch_credit_fed_extra_balls() -> None:
     """Fold 1ST -> 2ND -> 3RD Extra Ball into BET / ADVANCE in ascending order & disable manual Extra Ball buy."""
-    # 1. Inspect backglass.js to detect the exact state property that drives #lampExtra1 / #lampExtra2 / #lampExtra3
     bg_rel = "js/ui/backglass.js"
     bg_code = read_text(bg_rel)
     eb_prop = "extraBalls"
@@ -1532,60 +1526,82 @@ def patch_credit_fed_extra_balls() -> None:
         eb_prop = m_prop.group(1)
     print(f"  [INFO] Detected Extra Ball state property: state.{eb_prop}")
 
-    # 2. Patch js/main.js so feeding credits (BET / ADVANCE) awards Extra Balls 1 -> 2 -> 3 in ascending order
-    main_rel = "js/main.js"
-    main_code = read_text(main_rel)
+    eb_award_snippet = (
+        "\n    // v3.9.45 Ascending Credit-Fed Extra Ball (1ST -> 2ND -> 3RD as you feed credits!)\n"
+        f"    const curEB = Math.max(0, Math.min(3, state.{eb_prop} || 0));\n"
+        "    if (curEB < 3 && (state.betsCount || state.betCount || state.oddsIndex || 0) >= 2) {\n"
+        "      const ebChance = curEB === 0 ? 0.34 : (curEB === 1 ? 0.24 : 0.16);\n"
+        "      if (Math.random() < ebChance) {\n"
+        f"        state.{eb_prop} = curEB + 1;\n"
+        "        if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + curEB + 1);\n"
+        "        if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + curEB + 1);\n"
+        "        if (typeof backglass !== 'undefined' && backglass?.setStatus) {\n"
+        "          backglass.setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);\n"
+        "        } else if (typeof setStatus === 'function') {\n"
+        "          setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);\n"
+        "        }\n"
+        "      }\n"
+        "    }\n"
+    )
 
-    # Guard against re-patching
-    if "// v3.9.44 Ascending Credit-Fed Extra Ball" not in main_code:
-        # Look for the BET / ADVANCE feature progression block in main.js (where oddsIndex advances)
-        eb_award_snippet = (
-            "\n    // v3.9.44 Ascending Credit-Fed Extra Ball (1ST -> 2ND -> 3RD as you feed credits!)\n"
-            f"    const curEB = Math.max(0, Math.min(3, state.{eb_prop} || 0));\n"
-            "    if (curEB < 3 && (state.betsCount || state.oddsIndex || 0) >= 2) {\n"
-            "      const ebChance = curEB === 0 ? 0.34 : (curEB === 1 ? 0.24 : 0.16);\n"
-            "      if (Math.random() < ebChance) {\n"
-            f"        state.{eb_prop} = curEB + 1;\n"
-            "        if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + curEB + 1);\n"
-            "        if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + curEB + 1);\n"
-            "        backglass.setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);\n"
-            "      }\n"
-            "    }\n"
-        )
+    # Search across all JS modules for the Bet/Advance odds progression line
+    js_files = sorted(WWW_DIR.glob("js/**/*.js"))
+    hooked_file = None
 
-        # Find the oddsIndex increment inside the Bet/Advance handler in main.js
-        odds_inc_re = re.compile(r"([ \t]*state\.oddsIndex\s*=\s*Math\.min\([^;]+;\n)")
-        if odds_inc_re.search(main_code):
-            main_code = odds_inc_re.sub(r"\1" + eb_award_snippet, main_code, count=1)
-            print(f"  [OK] Hooked ascending 1ST->2ND->3RD Extra Ball awards into BET / ADVANCE in {main_rel}")
-        else:
-            # Fallback: look for state.betsCount++
-            bets_inc_re = re.compile(r"([ \t]*state\.betsCount\s*\+\+;\n)")
-            if bets_inc_re.search(main_code):
-                main_code = bets_inc_re.sub(r"\1" + eb_award_snippet, main_code, count=1)
-                print(f"  [OK] Hooked ascending 1ST->2ND->3RD Extra Ball awards into state.betsCount++ in {main_rel}")
-            else:
-                print("  [WARN] Could not locate Bet/Advance oddsIndex increment in main.js", file=sys.stderr)
-    else:
-        print("  [OK] Ascending credit-fed Extra Ball logic already active in main.js")
+    # First check if already hooked in any file
+    for p in js_files:
+        txt = p.read_text(encoding="utf-8")
+        if "// v3.9.45 Ascending Credit-Fed Extra Ball" in txt or "// v3.9.44 Ascending Credit-Fed Extra Ball" in txt:
+            hooked_file = str(p.relative_to(WWW_DIR))
+            print(f"  [OK] Ascending credit-fed Extra Ball logic already active in {hooked_file}")
+            break
 
-    # Ensure manual Extra Ball purchase button handler is neutralized cleanly if present in main.js or input.js
-    for target_rel in ("js/main.js", "js/engine/input.js"):
-        src = main_code if target_rel == "js/main.js" else read_text(target_rel)
-        if "btnExtraBall" in src and "// v3.9.44 manual Extra Ball button disabled" not in src:
+    if not hooked_file:
+        # Try matching any oddsIndex increment or Bet/Advance credit-deduction progression
+        patterns = [
+            re.compile(r"([ \t]*state\.oddsIndex\s*=\s*Math\.min\([^\n;]+;\n)"),
+            re.compile(r"([ \t]*state\.oddsIndex\s*\+\+;\n)"),
+            re.compile(r"([ \t]*state\.oddsIndex\s*\+=\s*1;\n)"),
+            re.compile(r"([ \t]*state\.betsCount\s*\+\+;\n)"),
+            re.compile(r"([ \t]*state\.betCount\s*\+\+;\n)"),
+            re.compile(r"([ \t]*runSequentialPayoutAndShowtimeShow\(12[^\n;]*;\n)"),
+        ]
+        # Prioritize main.js and backglass.js first
+        priority = ["js/main.js", "js/ui/backglass.js", "js/engine/input.js"]
+        ordered_paths = [WWW_DIR / rel for rel in priority if (WWW_DIR / rel).is_file()]
+        ordered_paths += [p for p in js_files if p not in ordered_paths]
+
+        for pat in patterns:
+            for p in ordered_paths:
+                txt = p.read_text(encoding="utf-8")
+                if pat.search(txt):
+                    rel_p = str(p.relative_to(WWW_DIR))
+                    new_txt = pat.sub(r"\1" + eb_award_snippet, txt, count=1)
+                    write_text(rel_p, new_txt)
+                    hooked_file = rel_p
+                    print(f"  [OK] Hooked ascending 1ST->2ND->3RD Extra Ball awards into BET / ADVANCE in {rel_p}")
+                    break
+            if hooked_file:
+                break
+
+    if not hooked_file:
+        print("  [WARN] Could not auto-locate Bet/Advance odds progression across www/js/", file=sys.stderr)
+
+    # Neutralize manual Extra Ball button click handler wherever it lives
+    for target_rel in ("js/main.js", "js/engine/input.js", "js/ui/backglass.js"):
+        p = WWW_DIR / target_rel
+        if not p.is_file():
+            continue
+        src = p.read_text(encoding="utf-8")
+        if "btnExtraBall" in src and "// v3.9.45 manual Extra Ball button disabled" not in src:
             src_new = re.sub(
                 r"(getElementById\(['\"]btnExtraBall['\"]\)\??\.addEventListener\(['\"]click['\"],\s*(?:\([^)]*\)|[A-Za-z0-9_]+)\s*=>\s*\{)",
-                r"\1\n    // v3.9.44 manual Extra Ball button disabled (awarded via BET / ADVANCE credits)\n    return;",
+                r"\1\n    // v3.9.45 manual Extra Ball button disabled (awarded via BET / ADVANCE credits)\n    return;",
                 src,
             )
             if src_new != src:
-                if target_rel == "js/main.js":
-                    main_code = src_new
-                else:
-                    write_text(target_rel, src_new)
+                write_text(target_rel, src_new)
                 print(f"  [OK] Neutralized manual #btnExtraBall buy click in {target_rel}")
-
-    write_text(main_rel, main_code)
 
 
 def main() -> None:
@@ -1593,14 +1609,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.44 — Ghost Test in 3D, Menu Tuner, 2D Metal Bezel & Credit-Fed Ascending Extra Balls...")
+    print("Applying v3.9.45 — Fix Menu Tuner CSS & Hook Credit-Fed Ascending Extra Balls...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.44! Now run:")
-    print('  ./Deploy.sh push "v3.9.44: Ghost Test in 3D, Menu Tuner, 2D metal bezel & credit-fed ascending Extra Balls"')
+    print("\n✅ Updated to v3.9.45! Now run:")
+    print('  ./Deploy.sh push "v3.9.45: Fix Menu Tuner CSS & hook credit-fed ascending Extra Balls"')
 
 
 if __name__ == "__main__":

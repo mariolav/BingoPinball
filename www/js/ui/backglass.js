@@ -1094,6 +1094,22 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
       if (pick === 'odds') {
         state.oddsIndex++;
+
+    // v3.9.45 Ascending Credit-Fed Extra Ball (1ST -> 2ND -> 3RD as you feed credits!)
+    const curEB = Math.max(0, Math.min(3, state.extraBalls || 0));
+    if (curEB < 3 && (state.betsCount || state.betCount || state.oddsIndex || 0) >= 2) {
+      const ebChance = curEB === 0 ? 0.34 : (curEB === 1 ? 0.24 : 0.16);
+      if (Math.random() < ebChance) {
+        state.extraBalls = curEB + 1;
+        if (typeof state.ballsTotal === 'number') state.ballsTotal = Math.max(state.ballsTotal, 5 + curEB + 1);
+        if (typeof state.maxBalls === 'number') state.maxBalls = Math.max(state.maxBalls, 5 + curEB + 1);
+        if (typeof backglass !== 'undefined' && backglass?.setStatus) {
+          backglass.setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);
+        } else if (typeof setStatus === 'function') {
+          setStatus(`★ ${curEB + 1}${curEB === 0 ? 'ST' : (curEB === 1 ? 'ND' : 'RD')} EXTRA BALL LIT!`);
+        }
+      }
+    }
         const m = table.oddsSteps[state.oddsIndex];
         awardLampIds = [`odds${m}x`, `bigOdds${m}x`];
         dingPitch = 0.96 + state.oddsIndex * 0.08;
