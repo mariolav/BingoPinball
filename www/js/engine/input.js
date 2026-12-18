@@ -172,68 +172,219 @@ export function bindInputs({
   };
   window.addEventListener('blur', releaseAllFlippers);
 
-  // === v3.9.18 Root-Cause Flipper Anti-Stick State Sync (Catches Swallowed Shift & Mouseup!) ===
-  const LEFT_FLIP_CODES = new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft', 'KeyA']);
-  const RIGHT_FLIP_CODES = new Set(['Slash', 'ShiftRight', 'ArrowRight', 'KeyD', 'Period']);
-  const heldLeftKeys = new Set();
-  const heldRightKeys = new Set();
-  let heldLeftPtr = false;
-  let heldRightPtr = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseAllFlippers();
+  });
 
-  const syncFlipperStates = () => {
-    const wantLeft = heldLeftKeys.size > 0 || heldLeftPtr;
-    const wantRight = heldRightKeys.size > 0 || heldRightPtr;
+  // Dedicated On-Screen Flipper Buttons (Multi-touch safe)
+  const bindFlipperBtn = (id, side) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensureContext();
+      physics.setFlipper(side, true);
+    });
+    const release = (e) => {
+      e.preventDefault();
+      physics.setFlipper(side, false);
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointerleave', release);
+    el.addEventListener('pointercancel', release);
+  };
+  bindFlipperBtn('btnFlipLeft', 'left');
+  bindFlipperBtn('btnFlipRight', 'right');
+
+  document.getElementById('btnBet').addEventListener('click', () => backglass.handleBetAdvance());
+  document.getElementById('btnExtraBall').addEventListener('click', () => backglass.handleExtraBall());
+  document.getElementById('btnCollect').addEventListener('click', () => backglass.collectWin(false));
+  document.getElementById('btnInsertCoin').addEventListener('click', () => {
+    audio.ensureContext();
+    state.credits = Math.min(9999, state.credits + 10);
+    backglass.animateCreditsTo(state.credits, true);
+    if (backglass.triggerCoinLightShow) backglass.triggerCoinLightShow();
+    backglass.setStatus('+10 CREDITS ADDED! PRESS BET / ADVANCE OR LAUNCH!');
+  });
+
+  const btnTestMode = document.getElementById('btnTestMode');
+  if (btnTestMode) {
+    btnTestMode.addEventListener('click', () => {
+      audio.ensureContext();
+      onToggleTestMode();
+    });
+  }
+
+  const btnLaunch = document.getElementById('btnLaunch');
+  btnLaunch.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.ensureContext();
+    if (physics.ball.active && physics.ball.inLane) physics.setPullingPlunger(true);
+  });
+  const releaseBtnLaunch = (e) => {
+    e.preventDefault();
+    if (physics.isPullingPlunger()) physics.releasePlunger();
+  };
+  btnLaunch.addEventListener('pointerup', releaseBtnLaunch);
+  btnLaunch.addEventListener('pointerleave', () => {
+    if (physics.isPullingPlunger()) physics.releasePlunger();
+  });
+
+  document.getElementById('btnNudgeLeft').addEventListener('click', () => physics.applyNudge(-1, -0.25));
+  document.getElementById('btnNudgeUp').addEventListener('click', () => physics.applyNudge(0, -1));
+  document.getElementById('btnNudgeRight').addEventListener('click', () => physics.applyNudge(1, -0.25));
+
+  for (let c = 0; c < 3; c++) {
+    document.getElementById(`knob${c}Up`).addEventListener('click', () => backglass.slideMagicColumn(c, -1));
+    document.getElementById(`knob${c}Down`).addEventListener('click', () => backglass.slideMagicColumn(c, 1));
+  }
+  for (let s = 0; s < 4; s++) {
+    const sqBtn = document.getElementById(`sq${s}Btn`);
+    if (sqBtn) sqBtn.addEventListener('click', () => backglass.rotateMagicSquare(s));
+  }
+
+  document.getElementById('muteBtn').addEventListener('click', (e) => {
+    audio.muted = !audio.muted;
+    e.currentTarget.textContent = audio.muted ? '🔇' : '🔊';
+  });
+  document.getElementById('openSettingsBtn').addEventListener('click', () => backglass.openModal('settingsModal'));
+  document.getElementById('closeSettingsBtn').addEventListener('click', () => backglass.closeModal('settingsModal'));
+  document.getElementById('doneSettingsBtn').addEventListener('click', () => backglass.closeModal('settingsModal'));
+  document.getElementById('closeHelpBtn').addEventListener('click', () => backglass.closeModal('helpModal'));
+  document.getElementById('doneHelpBtn').addEventListener('click', () => backglass.closeModal('helpModal'));
+  document.getElementById('btnTableHistory')?.addEventListener('click', () => {
+    audio.ensureContext();
+    audio.playRelayClick(1.15);
+    backglass.openModal('historyModal');
+  });
+  document.getElementById('closeHistoryBtn')?.addEventListener('click', () => backglass.closeModal('historyModal'));
+  document.getElementById('doneHistoryBtn')?.addEventListener('click', () => backglass.closeModal('historyModal'));
+  document.getElementById('historyModal')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'historyModal') backglass.closeModal('historyModal');
+  });
+
+
+  document.getElementById('inclinationSlider').addEventListener('input', (e) => backglass.applyInclination(e.target.value));
+  document.querySelectorAll('.pitch-preset').forEach(btn => {
+    btn.addEventListener('click', () => backglass.applyInclination(btn.dataset.pitch));
+  });
+
+  const leftRubberSlider = document.getElementById('leftRubberSlider');
+  if (leftRubberSlider) {
+    leftRubberSlider.addEventListener('input', (e) => backglass.applyLeftRubber(e.target.value));
+  }
+  document.querySelectorAll('.rubber-preset').forEach(btn => {
+    btn.addEventListener('click', () => backglass.applyLeftRubber(btn.dataset.rubber));
+  });
+
+  document.getElementById('chkStopWhenMaxed').addEventListener('change', (e) => {
+    state.stopWhenMaxed = e.target.checked;
+  });
+  document.getElementById('chkFreePlay').addEventListener('change', (e) => {
+    state.freePlay = e.target.checked;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (state.editMode || isTableEditorOpen() || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.code === 'Space' && !e.repeat && physics.ball.active && physics.ball.inLane) {
+      e.preventDefault();
+      audio.ensureContext();
+      physics.setPullingPlunger(true);
+    } else if ((e.code === 'KeyZ' || e.code === 'ShiftLeft') && !e.repeat) {
+      audio.ensureContext();
+      physics.setFlipper('left', true);
+    } else if ((e.code === 'Slash' || e.code === 'ShiftRight') && !e.repeat) {
+      audio.ensureContext();
+      physics.setFlipper('right', true);
+    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      physics.applyNudge(-1, -0.25);
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      physics.applyNudge(1, -0.25);
+    } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+      physics.applyNudge(0, -1);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (state.editMode || isTableEditorOpen() || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.code === 'Space' && physics.isPullingPlunger()) {
+      e.preventDefault();
+      physics.releasePlunger();
+    } else if (e.code === 'KeyZ' || e.code === 'ShiftLeft') {
+      physics.setFlipper('left', false);
+    } else if (e.code === 'Slash' || e.code === 'ShiftRight') {
+      physics.setFlipper('right', false);
+    }
+  });
+
+  window.addEventListener('resize', () => renderer.resize());
+
+  // === v3.9.19 START Root-Cause Flipper Anti-Stick State Sync ===
+  const LEFT_FLIP_CODES_V3919 = new Set(['KeyZ', 'ShiftLeft']);
+  const RIGHT_FLIP_CODES_V3919 = new Set(['Slash', 'ShiftRight']);
+  const heldLeftKeysV3919 = new Set();
+  const heldRightKeysV3919 = new Set();
+  let heldLeftPtrV3919 = false;
+  let heldRightPtrV3919 = false;
+
+  const syncFlipperStatesV3919 = () => {
+    const wantLeft = heldLeftKeysV3919.size > 0 || heldLeftPtrV3919;
+    const wantRight = heldRightKeysV3919.size > 0 || heldRightPtrV3919;
     physics.setFlipper('left', wantLeft);
     physics.setFlipper('right', wantRight);
   };
 
-  const clearAllFlipperLocks = () => {
-    heldLeftKeys.clear();
-    heldRightKeys.clear();
-    heldLeftPtr = false;
-    heldRightPtr = false;
+  const clearAllFlipperLocksV3919 = () => {
+    heldLeftKeysV3919.clear();
+    heldRightKeysV3919.clear();
+    heldLeftPtrV3919 = false;
+    heldRightPtrV3919 = false;
     if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
     physics.setFlipper('left', false);
     physics.setFlipper('right', false);
   };
 
-  // Capture-phase key tracking: always knows exact held keys & purges swallowed Shift keys!
+  // Capture-phase key tracking: always knows exact held keys & purges swallowed Shift keys
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (state.editMode || tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (!e.shiftKey) {
-      heldLeftKeys.delete('ShiftLeft');
-      heldRightKeys.delete('ShiftRight');
+      heldLeftKeysV3919.delete('ShiftLeft');
+      heldRightKeysV3919.delete('ShiftRight');
     }
-    if (LEFT_FLIP_CODES.has(e.code)) {
-      heldLeftKeys.add(e.code);
-      syncFlipperStates();
+    if (LEFT_FLIP_CODES_V3919.has(e.code)) {
+      heldLeftKeysV3919.add(e.code);
+      syncFlipperStatesV3919();
     }
-    if (RIGHT_FLIP_CODES.has(e.code)) {
-      heldRightKeys.add(e.code);
-      syncFlipperStates();
+    if (RIGHT_FLIP_CODES_V3919.has(e.code)) {
+      heldRightKeysV3919.add(e.code);
+      syncFlipperStatesV3919();
     }
   }, true);
 
   window.addEventListener('keyup', (e) => {
     let changed = false;
-    if (LEFT_FLIP_CODES.has(e.code) || e.key === 'z' || e.key === 'Z' || e.key === 'Shift') {
-      heldLeftKeys.delete(e.code);
-      if (e.key === 'z' || e.key === 'Z') heldLeftKeys.delete('KeyZ');
-      if (e.key === 'Shift') { heldLeftKeys.delete('ShiftLeft'); heldRightKeys.delete('ShiftRight'); }
+    if (LEFT_FLIP_CODES_V3919.has(e.code) || e.key === 'z' || e.key === 'Z' || e.key === 'Shift') {
+      heldLeftKeysV3919.delete(e.code);
+      if (e.key === 'z' || e.key === 'Z') heldLeftKeysV3919.delete('KeyZ');
+      if (e.key === 'Shift') {
+        heldLeftKeysV3919.delete('ShiftLeft');
+        heldRightKeysV3919.delete('ShiftRight');
+      }
       changed = true;
     }
-    if (RIGHT_FLIP_CODES.has(e.code) || e.key === '/' || e.key === '?' || e.key === 'Shift') {
-      heldRightKeys.delete(e.code);
-      if (e.key === '/' || e.key === '?') heldRightKeys.delete('Slash');
+    if (RIGHT_FLIP_CODES_V3919.has(e.code) || e.key === '/' || e.key === '?' || e.key === 'Shift') {
+      heldRightKeysV3919.delete(e.code);
+      if (e.key === '/' || e.key === '?') heldRightKeysV3919.delete('Slash');
       changed = true;
     }
-    if (!e.shiftKey && (heldLeftKeys.has('ShiftLeft') || heldRightKeys.has('ShiftRight'))) {
-      heldLeftKeys.delete('ShiftLeft');
-      heldRightKeys.delete('ShiftRight');
+    if (!e.shiftKey && (heldLeftKeysV3919.has('ShiftLeft') || heldRightKeysV3919.has('ShiftRight'))) {
+      heldLeftKeysV3919.delete('ShiftLeft');
+      heldRightKeysV3919.delete('ShiftRight');
       changed = true;
     }
-    if (changed) syncFlipperStates();
+    if (changed) syncFlipperStatesV3919();
   }, true);
 
   // Guard on-screen flipper buttons & canvas against dragstart, contextmenu, and missed pointerup
@@ -246,14 +397,14 @@ export function bindInputs({
     fBtn.addEventListener('dragstart', (e) => e.preventDefault());
     fBtn.addEventListener('contextmenu', (e) => e.preventDefault());
     fBtn.addEventListener('pointerdown', () => {
-      if (side === 'left') heldLeftPtr = true;
-      else heldRightPtr = true;
-      syncFlipperStates();
+      if (side === 'left') heldLeftPtrV3919 = true;
+      else heldRightPtrV3919 = true;
+      syncFlipperStatesV3919();
     }, true);
     const dropBtn = () => {
-      if (side === 'left') heldLeftPtr = false;
-      else heldRightPtr = false;
-      syncFlipperStates();
+      if (side === 'left') heldLeftPtrV3919 = false;
+      else heldRightPtrV3919 = false;
+      syncFlipperStatesV3919();
     };
     fBtn.addEventListener('pointerup', dropBtn, true);
     fBtn.addEventListener('pointercancel', dropBtn, true);
@@ -261,42 +412,45 @@ export function bindInputs({
     fBtn.addEventListener('lostpointercapture', dropBtn, true);
   }
 
-  // Self-healing watchdog on pointermove/pointerup:
-  //   - If e.buttons === 0 (no mouse button physically down), immediately release any stuck mouse/canvas flipper!
-  //   - If !e.shiftKey, immediately purge any swallowed ShiftLeft/ShiftRight key!
+  // Self-healing watchdog: catches swallowed Windows ShiftLeft or missed mouseup instantly
   window.addEventListener('pointermove', (e) => {
     let dirty = false;
     if (e.pointerType === 'mouse' && e.buttons === 0) {
-      if (heldLeftPtr || heldRightPtr || (typeof canvasFlipSide !== 'undefined' && canvasFlipSide)) {
-        heldLeftPtr = false;
-        heldRightPtr = false;
+      if (heldLeftPtrV3919 || heldRightPtrV3919 || (typeof canvasFlipSide !== 'undefined' && canvasFlipSide)) {
+        heldLeftPtrV3919 = false;
+        heldRightPtrV3919 = false;
         if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
         dirty = true;
       }
     }
-    if (!e.shiftKey && (heldLeftKeys.has('ShiftLeft') || heldRightKeys.has('ShiftRight'))) {
-      heldLeftKeys.delete('ShiftLeft');
-      heldRightKeys.delete('ShiftRight');
+    if (!e.shiftKey && (heldLeftKeysV3919.has('ShiftLeft') || heldRightKeysV3919.has('ShiftRight'))) {
+      heldLeftKeysV3919.delete('ShiftLeft');
+      heldRightKeysV3919.delete('ShiftRight');
       dirty = true;
     }
-    if (dirty) syncFlipperStates();
+    if (dirty) syncFlipperStatesV3919();
   }, { passive: true });
 
   window.addEventListener('mouseup', () => {
-    heldLeftPtr = false;
-    heldRightPtr = false;
-    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
-    syncFlipperStates();
+    if (heldLeftPtrV3919 || heldRightPtrV3919 || (typeof canvasFlipSide !== 'undefined' && canvasFlipSide)) {
+      heldLeftPtrV3919 = false;
+      heldRightPtrV3919 = false;
+      if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+      syncFlipperStatesV3919();
+    }
   });
   window.addEventListener('touchend', () => {
-    heldLeftPtr = false;
-    heldRightPtr = false;
-    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
-    syncFlipperStates();
+    if (heldLeftPtrV3919 || heldRightPtrV3919 || (typeof canvasFlipSide !== 'undefined' && canvasFlipSide)) {
+      heldLeftPtrV3919 = false;
+      heldRightPtrV3919 = false;
+      if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+      syncFlipperStatesV3919();
+    }
   });
-  window.addEventListener('touchcancel', clearAllFlipperLocks);
-  window.addEventListener('blur', clearAllFlipperLocks);
+  window.addEventListener('touchcancel', clearAllFlipperLocksV3919);
+  window.addEventListener('blur', clearAllFlipperLocksV3919);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearAllFlipperLocks();
+    if (document.hidden) clearAllFlipperLocksV3919();
   });
+  // === v3.9.19 END Root-Cause Flipper Anti-Stick State Sync ===
 }
