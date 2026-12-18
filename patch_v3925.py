@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """
-v3.9.33 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.34 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Adds a live 🎛️ TUNE 3D floating tuner panel on the right side of
-     🖥️ 3D: CABINET mode with smooth sliders & ◀ / ▶ step buttons for:
-       - TILT (0°..55°), SLIDE Y (-120px..+160px), WOOD W (16..65 dvh),
-         STRETCH X (0.80..1.80), HEIGHT (30..75 dvh), 3D FLARE (35..130 dvh),
-         and GLASS W (25..75 dvh).
-  2. Automatically saves/registers your tuned layout in localStorage and
-     includes a 📋 COPY VALUES button (HTTP-safe) so you can share exact
-     numbers to bake in as the permanent default, plus ↺ RESET.
+  1. Fixes renderer.js resize() in 3D modes to measure untransformed
+     clientWidth x clientHeight (instead of post-transform getBoundingClientRect),
+     eliminating the abrupt 3D shrink and making EXPAND FIELD (LEFT/RIGHT)
+     genuinely widen the playing field instead of adding extra wood!
+  2. Keeps the live 🎛️ TUNE 3D floating tuner panel on the right side of
+     🖥️ 3D: CABINET mode with smooth sliders, ◀ / ▶ steppers, 💾 REGISTER,
+     📋 COPY, and ↺ RESET.
   3. Keeps the translucent floating glass pad (#cabApronCoinPad), 3D Wooden-Side
      Red Arcade Flipper Buttons, hidden #flipperBar in Cabinet mode, and ⛶
      Fullscreen toggle.
-  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.33.
+  4. Bumps version badge and asset cache-busters in www/index.html to v3.9.34.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.33: Add Live 3D Cabinet Tuner (Tilt, Slide Y, Width, Stretch & Register)"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.34: Fix 3D canvas resize so Expand Field widens playfield without extra wood"
 """
 
 import re
@@ -865,10 +864,10 @@ CAB3D_TUNER_PANEL_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.33, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
+    """Bump to v3.9.34, add 🎛️ TUNE button, floating #cab3dTuner panel, 3D side flippers & Coin pad."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.33", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.33", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.34", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.34", html)
 
     # 1. Ensure #btnToggle3DView exists
     if 'id="btnToggle3DView"' not in html:
@@ -966,17 +965,54 @@ def patch_index_html() -> None:
     write_text("index.html", html)
 
 
+def patch_renderer_js() -> None:
+    """Use untransformed clientWidth/clientHeight in renderer.js resize() during 3D view."""
+    rel = "js/engine/renderer.js"
+    code = read_text(rel)
+
+    if "const __in3dView = (document.body.classList.contains('view-3d-cabinet')" not in code:
+        # Match `const rect = <parentOrCanvas>.getBoundingClientRect();` inside resize()
+        resize_idx = code.find("function resize()")
+        if resize_idx != -1:
+            tail = code[resize_idx:]
+            rect_re = re.compile(r"const rect = ([A-Za-z0-9_.]+)\.getBoundingClientRect\(\);")
+            m = rect_re.search(tail)
+            if m:
+                target_expr = m.group(1)
+                replacement = (
+                    "const __in3dView = (document.body.classList.contains('view-3d-cabinet') "
+                    "|| document.body.classList.contains('view-3d-tilt')) "
+                    "&& !document.body.classList.contains('edit-workbench-open');\n"
+                    f"    const __el = {target_expr};\n"
+                    "    const rect = (__in3dView && __el && __el.clientWidth > 50 && __el.clientHeight > 50)\n"
+                    "      ? { width: __el.clientWidth, height: __el.clientHeight }\n"
+                    "      : __el.getBoundingClientRect();"
+                )
+                tail = tail[:m.start()] + replacement + tail[m.end():]
+                code = code[:resize_idx] + tail
+                print("  [OK] Fixed renderer.js resize() to use untransformed clientWidth/clientHeight in 3D view")
+            else:
+                print("  [WARN] Could not locate getBoundingClientRect() inside resize() in renderer.js", file=sys.stderr)
+        else:
+            print("  [WARN] Could not locate function resize() in renderer.js", file=sys.stderr)
+    else:
+        print("  [OK] renderer.js resize() already uses untransformed 3D dimensions")
+
+    write_text(rel, code)
+
+
 def main() -> None:
     if not WWW_DIR.is_dir():
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.33 — Live 3D Cabinet Tuner (Tilt, Slide Y, Wood Width, Stretch & Register)...")
+    print("Applying v3.9.34 — Fix 3D Canvas Resize (True Playfield Expansion & Zero Abrupt Shrink)...")
     patch_cabinet_css()
+    patch_renderer_js()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.33! Now run:")
-    print('  ./Deploy.sh push "v3.9.33: Add Live 3D Cabinet Tuner (Tilt, Slide Y, Width, Stretch & Register)"')
+    print("\n✅ Updated to v3.9.34! Now run:")
+    print('  ./Deploy.sh push "v3.9.34: Fix 3D canvas resize so Expand Field widens playfield without extra wood"')
 
 
 if __name__ == "__main__":

@@ -964,7 +964,11 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
   }
 
   function resize() {
-    const rect = wrapper.getBoundingClientRect();
+    const __in3dView = (document.body.classList.contains('view-3d-cabinet') || document.body.classList.contains('view-3d-tilt')) && !document.body.classList.contains('edit-workbench-open');
+    const __el = wrapper;
+    const rect = (__in3dView && __el && __el.clientWidth > 50 && __el.clientHeight > 50)
+      ? { width: __el.clientWidth, height: __el.clientHeight }
+      : __el.getBoundingClientRect();
     const isTouchDev = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const dpr = Math.min(window.devicePixelRatio || 1, isTouchDev ? 1.5 : 2);
     canvas.width = Math.max(1, Math.floor(rect.width * dpr));
