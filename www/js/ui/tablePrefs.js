@@ -161,6 +161,7 @@ export function attachTableRankingUI(tablesArray) {
   if (!listEl || !Array.isArray(tablesArray) || tablesArray.length === 0) return;
   if (isApplyingPrefs) return;
   isApplyingPrefs = true;
+  if (prefsObserver) prefsObserver.disconnect();
 
   try {
     applyTableOrder(tablesArray);
@@ -310,6 +311,10 @@ export function attachTableRankingUI(tablesArray) {
     });
   } finally {
     isApplyingPrefs = false;
+    if (prefsObserver && listEl) {
+      prefsObserver.takeRecords();
+      prefsObserver.observe(listEl, { childList: true });
+    }
   }
 }
 
@@ -319,7 +324,10 @@ export function initTablePrefsWatcher(tablesArray) {
   if (!listEl) return;
   if (prefsObserver) prefsObserver.disconnect();
   prefsObserver = new MutationObserver(() => {
-    if (!isApplyingPrefs && listEl.children.length > 0) {
+    if (isApplyingPrefs || listEl.children.length === 0) return;
+    // Only run when main.js freshly populates cards that don't have our controls yet
+    const needsEnhance = Array.from(listEl.children).some(el => !el.querySelector('.tbl-rank-controls'));
+    if (needsEnhance) {
       attachTableRankingUI(tablesArray);
     }
   });

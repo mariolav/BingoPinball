@@ -219,6 +219,7 @@ export function attachTableRankingUI(tablesArray) {
   if (!listEl || !Array.isArray(tablesArray) || tablesArray.length === 0) return;
   if (isApplyingPrefs) return;
   isApplyingPrefs = true;
+  if (prefsObserver) prefsObserver.disconnect();
 
   try {
     applyTableOrder(tablesArray);
@@ -368,6 +369,10 @@ export function attachTableRankingUI(tablesArray) {
     });
   } finally {
     isApplyingPrefs = false;
+    if (prefsObserver && listEl) {
+      prefsObserver.takeRecords();
+      prefsObserver.observe(listEl, { childList: true });
+    }
   }
 }
 
@@ -377,7 +382,10 @@ export function initTablePrefsWatcher(tablesArray) {
   if (!listEl) return;
   if (prefsObserver) prefsObserver.disconnect();
   prefsObserver = new MutationObserver(() => {
-    if (!isApplyingPrefs && listEl.children.length > 0) {
+    if (isApplyingPrefs || listEl.children.length === 0) return;
+    // Only run when main.js freshly populates cards that don't have our controls yet
+    const needsEnhance = Array.from(listEl.children).some(el => !el.querySelector('.tbl-rank-controls'));
+    if (needsEnhance) {
       attachTableRankingUI(tablesArray);
     }
   });
@@ -486,10 +494,10 @@ def bundle_standard_tables() -> None:
 
 
 def patch_index_html() -> None:
-    """Bump version badge and asset cache-busters in www/index.html to v3.9.21."""
+    """Bump version badge and asset cache-busters in www/index.html to v3.9.22."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.21", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.21", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.22", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.22", html)
     write_text("index.html", html)
 
 
@@ -498,14 +506,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.21 — Bulletproof 5-Star Favorites, Custom Startup Order & Bundle Galactic Ramp...")
+    print("Applying v3.9.22 — Fix TABLES Modal Freeze + 5-Star Favorites & Startup Order...")
     write_text("js/ui/tablePrefs.js", TABLE_PREFS_JS)
     patch_main_js()
     bundle_standard_tables()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.21! Now run:")
-    print('  ./Deploy.sh push "v3.9.21: Fix 5-star favorites & startup order watcher in TABLES modal"')
+    print("\n✅ Updated to v3.9.22! Now run:")
+    print('  ./Deploy.sh push "v3.9.22: Fix TABLES modal MutationObserver freeze & enable 5-star favorites"')
 
 
 if __name__ == "__main__":
