@@ -2420,15 +2420,22 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
     const dragItem = window.__tableEditorDraggingItem || null;
     const drawElementLabel = (text, lx, ly, isDraggingThis) => {
       if (!text || isDraggingThis) return;
+      const lines = String(text).split(/\/n|\n/i);
+      const lineH = 10.5;
       ctx.save();
       ctx.font = 'bold 9.5px Oswald, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(18, 8, 6, 0.88)';
-      ctx.strokeText(text, lx, ly);
       ctx.fillStyle = '#ffe588';
-      ctx.fillText(text, lx, ly);
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i].trim();
+        if (!ln) continue; // Leading or empty /n adds clean vertical breathing room!
+        const yPos = ly + i * lineH;
+        ctx.strokeText(ln, lx, yPos);
+        ctx.fillText(ln, lx, yPos);
+      }
       ctx.restore();
     };
 
@@ -2442,7 +2449,8 @@ export function createPlayfieldRenderer(canvas, wrapper, state, physics) {
       let ly = su.y + (su.r || 11) + 7;
       if (Array.isArray(su.pts) && su.pts.length === 4) {
         lx = (su.pts[0].x + su.pts[1].x + su.pts[2].x + su.pts[3].x) / 4;
-        ly = Math.max(su.pts[0].y, su.pts[1].y, su.pts[2].y, su.pts[3].y) + 8;
+        const discPad = Math.max(6, (su.r || 10) * 0.85);
+        ly = Math.max(su.pts[0].y, su.pts[1].y, su.pts[2].y, su.pts[3].y) + discPad + 6;
       }
       drawElementLabel(su.label, lx, ly, dragItem === su);
     }

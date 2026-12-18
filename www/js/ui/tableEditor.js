@@ -1669,6 +1669,29 @@ export function createTableEditor({
       }
     }
 
+    // 0.5. Moldable 1/2/3-Target Standup Banks (above walls so banks molded against walls always move!)
+    for (let i = (g.standupTargets || []).length - 1; i >= 0; i--) {
+      const su = g.standupTargets[i];
+      const pts = ensureStandupPts(su);
+      for (let ci = 0; ci < 4; ci++) {
+        if (Math.hypot(pt.x - pts[ci].x, pt.y - pts[ci].y) <= 9.5) {
+          return { kind: 'standupCorner', index: i, corner: ci };
+        }
+      }
+      // Check quad interior OR generous bounding-box/disc area around the bank
+      const minX = Math.min(pts[0].x, pts[1].x, pts[2].x, pts[3].x) - 8;
+      const maxX = Math.max(pts[0].x, pts[1].x, pts[2].x, pts[3].x) + 8;
+      const minY = Math.min(pts[0].y, pts[1].y, pts[2].y, pts[3].y) - 8;
+      const maxY = Math.max(pts[0].y, pts[1].y, pts[2].y, pts[3].y) + 8;
+      if (
+        pointInQuad(pt.x, pt.y, pts) ||
+        (pt.x >= minX && pt.x <= maxX && pt.y >= minY && pt.y <= maxY) ||
+        Math.hypot(pt.x - su.x, pt.y - su.y) <= (su.r || 10) + 12
+      ) {
+        return { kind: 'standupTarget', index: i };
+      }
+    }
+
     // 1. Wall line endpoints
     const walls = g.wallSegments || [];
     for (let i = walls.length - 1; i >= 0; i--) {
@@ -1695,20 +1718,6 @@ export function createTableEditor({
     for (let i = (g.dropTargets || []).length - 1; i >= 0; i--) {
       const dt = g.dropTargets[i];
       if (Math.hypot(pt.x - dt.x, pt.y - dt.y) <= (dt.r || 10) + 6) return { kind: 'dropTarget', index: i };
-    }
-
-    // 3.2. Moldable 1/2/3-Target Standup Banks (4 corner handles + quad body)
-    for (let i = (g.standupTargets || []).length - 1; i >= 0; i--) {
-      const su = g.standupTargets[i];
-      const pts = ensureStandupPts(su);
-      for (let ci = 0; ci < 4; ci++) {
-        if (Math.hypot(pt.x - pts[ci].x, pt.y - pts[ci].y) <= 9.5) {
-          return { kind: 'standupCorner', index: i, corner: ci };
-        }
-      }
-      if (pointInQuad(pt.x, pt.y, pts) || Math.hypot(pt.x - su.x, pt.y - su.y) <= (su.r || 11) + 7) {
-        return { kind: 'standupTarget', index: i };
-      }
     }
 
     // 4. Custom Rollover Stars & Text Decals
@@ -2259,6 +2268,14 @@ export function createTableEditor({
     } else if (hit.kind === 'flipper') {
       const fl = g.flippers[hit.index];
       if (fl) dragging = { ...hit, startX: pt.x, startY: pt.y, origX: fl.x, origY: fl.y };
+    } else if (hit.kind === 'standupTarget') {
+      const su = (g.standupTargets || [])[hit.index];
+      const pts = ensureStandupPts(su);
+      dragging = { ...hit, startX: pt.x, startY: pt.y, origPts: pts.map(p => ({ ...p })) };
+    } else if (hit.kind === 'standupCorner') {
+      const su = (g.standupTargets || [])[hit.index];
+      ensureStandupPts(su);
+      dragging = { ...hit };
     } else if (hit.kind === 'wallLine') {
       const w = g.wallSegments[hit.index];
       dragging = { ...hit, startX: pt.x, startY: pt.y, orig: { ...w } };
@@ -2398,7 +2415,12 @@ export function createTableEditor({
       }
     } else if (dragging.kind === 'standupTarget') {
       const su = (g.standupTargets || [])[dragging.index];
-      if (su && Array.isArray(dragging.origPts)) {
+      if (su) {
+        if (!Array.isArray(dragging.origPts) || !Number.isFinite(dragging.startX)) {
+          dragging.startX = pt.x;
+          dragging.startY = pt.y;
+          dragging.origPts = ensureStandupPts(su).map(p => ({ ...p }));
+        }
         const dx = Math.round(pt.x - dragging.startX);
         const dy = Math.round(pt.y - dragging.startY);
         su.pts = dragging.origPts.map(p => clampPlayfield(p.x + dx, p.y + dy));
