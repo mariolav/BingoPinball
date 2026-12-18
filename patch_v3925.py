@@ -190,6 +190,7 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   width: 100% !important;
+  overflow: visible !important;
   transform-origin: 50% 0% !important;
   transform: rotateX(17deg) scale(0.985) !important;
   border-radius: 4px 4px 16px 16px;
@@ -197,6 +198,70 @@ body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
     0 11px 0 #472511,
     0 16px 0 #261207,
     0 30px 48px rgba(0, 0, 0, 0.9);
+}
+
+/* v3.9.26 Authentic Wooden-Side Mounted Arcade Flipper Buttons (Visible in 3D Cabinet Mode!) */
+.cab-side-flip-btn {
+  display: none;
+  position: absolute;
+  bottom: 18%;
+  width: 26px;
+  height: 58px;
+  z-index: 35;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: linear-gradient(180deg, #6e3b1b 0%, #4a240e 52%, #2e1507 100%);
+  border: 2px solid #261106;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 214, 150, 0.35);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.06s ease;
+}
+
+body.view-3d-cabinet:not(.edit-workbench-open) .cab-side-flip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#cabSideFlipLeft {
+  left: -24px;
+  border-radius: 10px 2px 2px 10px;
+  border-right: none;
+}
+
+#cabSideFlipRight {
+  right: -24px;
+  border-radius: 2px 10px 10px 2px;
+  border-left: none;
+}
+
+/* Chrome bezel + glossy red Bally dome plunger button protruding from the wood rail */
+.cab-side-flip-btn::before {
+  content: "";
+  width: 14px;
+  height: 36px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 38% 32%, #ff9b8a 0%, #e0241b 48%, #7a0a07 100%);
+  border: 2px solid #d6dee6;
+  box-shadow: 0 0 8px rgba(255, 68, 56, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+  transition: transform 0.06s ease, filter 0.06s ease, box-shadow 0.06s ease;
+}
+
+#cabSideFlipLeft.pressed::before,
+#cabSideFlipLeft:active::before {
+  transform: translateX(4px) scale(0.94);
+  filter: brightness(1.3);
+  box-shadow: 0 0 14px rgba(255, 198, 72, 0.95);
+}
+
+#cabSideFlipRight.pressed::before,
+#cabSideFlipRight:active::before {
+  transform: translateX(-4px) scale(0.94);
+  filter: brightness(1.3);
+  box-shadow: 0 0 14px rgba(255, 198, 72, 0.95);
 }
 
 /* Keep bottom playfield controls (Flippers, Pull & Launch, Magic Knobs) flat, centered & crisp */
@@ -312,6 +377,43 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
         try { current = localStorage.getItem(STORAGE_KEY) || 'off'; } catch (_) {}
         current = applyMode(current, true);
 
+        // v3.9.26 Wire 3D wooden-side flipper buttons to main flippers & sync with keyboard presses
+        const sidePairs = [
+          { sideId: 'cabSideFlipLeft',  targetId: 'btnFlipLeft',  codes: new Set(['ShiftLeft', 'KeyZ']) },
+          { sideId: 'cabSideFlipRight', targetId: 'btnFlipRight', codes: new Set(['ShiftRight', 'Slash']) }
+        ];
+        sidePairs.forEach(({ sideId, targetId, codes }) => {
+          const sBtn = document.getElementById(sideId);
+          if (!sBtn) return;
+          const forward = (evType, pressed) => {
+            sBtn.classList.toggle('pressed', pressed);
+            const target = document.getElementById(targetId);
+            if (target) {
+              target.dispatchEvent(new PointerEvent(evType, { bubbles: true, cancelable: true, pointerType: 'touch' }));
+            }
+          };
+          sBtn.addEventListener('dragstart', (e) => e.preventDefault());
+          sBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+          sBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); forward('pointerdown', true); });
+          const release = (e) => {
+            if (!sBtn.classList.contains('pressed')) return;
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            forward('pointerup', false);
+          };
+          sBtn.addEventListener('pointerup', release);
+          sBtn.addEventListener('pointerleave', release);
+          sBtn.addEventListener('pointercancel', release);
+          window.addEventListener('pointerup', release);
+          window.addEventListener('blur', () => sBtn.classList.remove('pressed'));
+
+          window.addEventListener('keydown', (e) => {
+            if (codes.has(e.code)) sBtn.classList.add('pressed');
+          }, true);
+          window.addEventListener('keyup', (e) => {
+            if (codes.has(e.code) || (!e.shiftKey && (e.key === 'Shift'))) sBtn.classList.remove('pressed');
+          }, true);
+        });
+
         const btn = document.getElementById('btnToggle3DView');
         if (btn) {
           btn.addEventListener('click', (e) => {
@@ -360,10 +462,10 @@ VIEW_3D_CABINET_SCRIPT_HTML = r'''
 
 
 def patch_index_html() -> None:
-    """Bump to v3.9.25, add ⛶ Fullscreen button beside 📐 3D, and refresh #view3dToggleScript."""
+    """Bump to v3.9.26, add ⛶ Fullscreen & 3D wooden-side flipper buttons, and refresh script."""
     html = read_text("index.html")
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.25", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.25", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.26", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.26", html)
 
     # 1. Ensure #btnToggle3DView exists and add compact ⛶ Fullscreen button right beside it
     if 'id="btnToggle3DView"' not in html:
@@ -412,6 +514,19 @@ def patch_index_html() -> None:
             html = html[:m.start()] + paired + html[m.end():]
             print("  [OK] Paired 📐 3D VIEW with compact ⛶ Fullscreen button in index.html")
 
+    # 1b. Add left & right 3D wooden-side cabinet flipper buttons inside #playfieldWrapper
+    if 'id="cabSideFlipLeft"' not in html:
+        side_btns_html = (
+            '\n        <button type="button" id="cabSideFlipLeft" class="cab-side-flip-btn" '
+            'title="Left Cabinet Flipper Button (Z / Left Shift)" aria-label="Left Flipper"></button>\n'
+            '        <button type="button" id="cabSideFlipRight" class="cab-side-flip-btn" '
+            'title="Right Cabinet Flipper Button (/ / Right Shift)" aria-label="Right Flipper"></button>'
+        )
+        canvas_anchor = '<canvas id="playfieldCanvas"></canvas>'
+        if canvas_anchor in html:
+            html = html.replace(canvas_anchor, canvas_anchor + side_btns_html, 1)
+            print("  [OK] Added 3D wooden-side cabinet flipper buttons (#cabSideFlipLeft / #cabSideFlipRight)")
+
     # 2. Refresh #view3dToggleScript right before </body>
     html = re.sub(
         r'\s*<!-- v3\.9\.\d+ Persistent [^>]*-->\s*<script id="view3dToggleScript">[\s\S]*?</script>\s*',
@@ -433,12 +548,12 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.25 — Full-Screen 3D Cabinet View w/ Attached Backglass & Fullscreen Toggle...")
+    print("Applying v3.9.26 — Full-Screen 3D Cabinet View w/ Attached Backglass & Wooden-Side Flipper Buttons...")
     patch_cabinet_css()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.25! Now run:")
-    print('  ./Deploy.sh push "v3.9.25: Add Full-Screen 3D Cabinet view with attached Backglass & Fullscreen button"')
+    print("\n✅ Updated to v3.9.26! Now run:")
+    print('  ./Deploy.sh push "v3.9.26: Add 3D wooden-side cabinet flipper buttons in Full-Screen 3D Cabinet mode"')
 
 
 if __name__ == "__main__":
