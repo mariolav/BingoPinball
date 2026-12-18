@@ -172,185 +172,131 @@ export function bindInputs({
   };
   window.addEventListener('blur', releaseAllFlippers);
 
-  // === v3.9.17 Bulletproof Flipper Anti-Stick Guards (Keyboard e.code + Pointer/Touch Failsafe) ===
+  // === v3.9.18 Root-Cause Flipper Anti-Stick State Sync (Catches Swallowed Shift & Mouseup!) ===
   const LEFT_FLIP_CODES = new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft', 'KeyA']);
   const RIGHT_FLIP_CODES = new Set(['Slash', 'ShiftRight', 'ArrowRight', 'KeyD', 'Period']);
+  const heldLeftKeys = new Set();
+  const heldRightKeys = new Set();
+  let heldLeftPtr = false;
+  let heldRightPtr = false;
 
-  // Always release flippers on keyup using physical e.code (never misses on Shift+Z or Shift+/ combos!)
-  window.addEventListener('keyup', (e) => {
+  const syncFlipperStates = () => {
+    const wantLeft = heldLeftKeys.size > 0 || heldLeftPtr;
+    const wantRight = heldRightKeys.size > 0 || heldRightPtr;
+    physics.setFlipper('left', wantLeft);
+    physics.setFlipper('right', wantRight);
+  };
+
+  const clearAllFlipperLocks = () => {
+    heldLeftKeys.clear();
+    heldRightKeys.clear();
+    heldLeftPtr = false;
+    heldRightPtr = false;
+    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+    physics.setFlipper('left', false);
+    physics.setFlipper('right', false);
+  };
+
+  // Capture-phase key tracking: always knows exact held keys & purges swallowed Shift keys!
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (state.editMode || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (!e.shiftKey) {
+      heldLeftKeys.delete('ShiftLeft');
+      heldRightKeys.delete('ShiftRight');
+    }
     if (LEFT_FLIP_CODES.has(e.code)) {
-      physics.setFlipper('left', false);
+      heldLeftKeys.add(e.code);
+      syncFlipperStates();
     }
     if (RIGHT_FLIP_CODES.has(e.code)) {
-      physics.setFlipper('right', false);
+      heldRightKeys.add(e.code);
+      syncFlipperStates();
     }
   }, true);
 
-  // Guard on-screen flipper buttons against lost pointer capture / long-press contextmenu
+  window.addEventListener('keyup', (e) => {
+    let changed = false;
+    if (LEFT_FLIP_CODES.has(e.code) || e.key === 'z' || e.key === 'Z' || e.key === 'Shift') {
+      heldLeftKeys.delete(e.code);
+      if (e.key === 'z' || e.key === 'Z') heldLeftKeys.delete('KeyZ');
+      if (e.key === 'Shift') { heldLeftKeys.delete('ShiftLeft'); heldRightKeys.delete('ShiftRight'); }
+      changed = true;
+    }
+    if (RIGHT_FLIP_CODES.has(e.code) || e.key === '/' || e.key === '?' || e.key === 'Shift') {
+      heldRightKeys.delete(e.code);
+      if (e.key === '/' || e.key === '?') heldRightKeys.delete('Slash');
+      changed = true;
+    }
+    if (!e.shiftKey && (heldLeftKeys.has('ShiftLeft') || heldRightKeys.has('ShiftRight'))) {
+      heldLeftKeys.delete('ShiftLeft');
+      heldRightKeys.delete('ShiftRight');
+      changed = true;
+    }
+    if (changed) syncFlipperStates();
+  }, true);
+
+  // Guard on-screen flipper buttons & canvas against dragstart, contextmenu, and missed pointerup
+  if (canvas) {
+    canvas.addEventListener('dragstart', (e) => e.preventDefault());
+  }
   for (const [btnId, side] of [['btnFlipLeft', 'left'], ['btnFlipRight', 'right']]) {
     const fBtn = document.getElementById(btnId);
     if (!fBtn) continue;
+    fBtn.addEventListener('dragstart', (e) => e.preventDefault());
     fBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-    fBtn.addEventListener('lostpointercapture', () => physics.setFlipper(side, false));
-    fBtn.addEventListener('pointerleave', () => physics.setFlipper(side, false));
-    fBtn.addEventListener('pointercancel', () => physics.setFlipper(side, false));
-  }
-
-  // Global mouseup / touchend failsafe so canvas or button holds can never stick up
-  const releasePointerFlippers = () => {
-    physics.setFlipper('left', false);
-    physics.setFlipper('right', false);
-    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
-  };
-  window.addEventListener('mouseup', releasePointerFlippers);
-  window.addEventListener('touchend', releasePointerFlippers);
-  window.addEventListener('touchcancel', releasePointerFlippers);
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAllFlippers();
-  });
-
-  // Dedicated On-Screen Flipper Buttons (Multi-touch safe)
-  const bindFlipperBtn = (id, side) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      audio.ensureContext();
-      physics.setFlipper(side, true);
-    });
-    const release = (e) => {
-      e.preventDefault();
-      physics.setFlipper(side, false);
+    fBtn.addEventListener('pointerdown', () => {
+      if (side === 'left') heldLeftPtr = true;
+      else heldRightPtr = true;
+      syncFlipperStates();
+    }, true);
+    const dropBtn = () => {
+      if (side === 'left') heldLeftPtr = false;
+      else heldRightPtr = false;
+      syncFlipperStates();
     };
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointerleave', release);
-    el.addEventListener('pointercancel', release);
-  };
-  bindFlipperBtn('btnFlipLeft', 'left');
-  bindFlipperBtn('btnFlipRight', 'right');
-
-  document.getElementById('btnBet').addEventListener('click', () => backglass.handleBetAdvance());
-  document.getElementById('btnExtraBall').addEventListener('click', () => backglass.handleExtraBall());
-  document.getElementById('btnCollect').addEventListener('click', () => backglass.collectWin(false));
-  document.getElementById('btnInsertCoin').addEventListener('click', () => {
-    audio.ensureContext();
-    state.credits = Math.min(9999, state.credits + 10);
-    backglass.animateCreditsTo(state.credits, true);
-    if (backglass.triggerCoinLightShow) backglass.triggerCoinLightShow();
-    backglass.setStatus('+10 CREDITS ADDED! PRESS BET / ADVANCE OR LAUNCH!');
-  });
-
-  const btnTestMode = document.getElementById('btnTestMode');
-  if (btnTestMode) {
-    btnTestMode.addEventListener('click', () => {
-      audio.ensureContext();
-      onToggleTestMode();
-    });
+    fBtn.addEventListener('pointerup', dropBtn, true);
+    fBtn.addEventListener('pointercancel', dropBtn, true);
+    fBtn.addEventListener('pointerleave', dropBtn, true);
+    fBtn.addEventListener('lostpointercapture', dropBtn, true);
   }
 
-  const btnLaunch = document.getElementById('btnLaunch');
-  btnLaunch.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    audio.ensureContext();
-    if (physics.ball.active && physics.ball.inLane) physics.setPullingPlunger(true);
-  });
-  const releaseBtnLaunch = (e) => {
-    e.preventDefault();
-    if (physics.isPullingPlunger()) physics.releasePlunger();
-  };
-  btnLaunch.addEventListener('pointerup', releaseBtnLaunch);
-  btnLaunch.addEventListener('pointerleave', () => {
-    if (physics.isPullingPlunger()) physics.releasePlunger();
-  });
-
-  document.getElementById('btnNudgeLeft').addEventListener('click', () => physics.applyNudge(-1, -0.25));
-  document.getElementById('btnNudgeUp').addEventListener('click', () => physics.applyNudge(0, -1));
-  document.getElementById('btnNudgeRight').addEventListener('click', () => physics.applyNudge(1, -0.25));
-
-  for (let c = 0; c < 3; c++) {
-    document.getElementById(`knob${c}Up`).addEventListener('click', () => backglass.slideMagicColumn(c, -1));
-    document.getElementById(`knob${c}Down`).addEventListener('click', () => backglass.slideMagicColumn(c, 1));
-  }
-  for (let s = 0; s < 4; s++) {
-    const sqBtn = document.getElementById(`sq${s}Btn`);
-    if (sqBtn) sqBtn.addEventListener('click', () => backglass.rotateMagicSquare(s));
-  }
-
-  document.getElementById('muteBtn').addEventListener('click', (e) => {
-    audio.muted = !audio.muted;
-    e.currentTarget.textContent = audio.muted ? '🔇' : '🔊';
-  });
-  document.getElementById('openSettingsBtn').addEventListener('click', () => backglass.openModal('settingsModal'));
-  document.getElementById('closeSettingsBtn').addEventListener('click', () => backglass.closeModal('settingsModal'));
-  document.getElementById('doneSettingsBtn').addEventListener('click', () => backglass.closeModal('settingsModal'));
-  document.getElementById('closeHelpBtn').addEventListener('click', () => backglass.closeModal('helpModal'));
-  document.getElementById('doneHelpBtn').addEventListener('click', () => backglass.closeModal('helpModal'));
-  document.getElementById('btnTableHistory')?.addEventListener('click', () => {
-    audio.ensureContext();
-    audio.playRelayClick(1.15);
-    backglass.openModal('historyModal');
-  });
-  document.getElementById('closeHistoryBtn')?.addEventListener('click', () => backglass.closeModal('historyModal'));
-  document.getElementById('doneHistoryBtn')?.addEventListener('click', () => backglass.closeModal('historyModal'));
-  document.getElementById('historyModal')?.addEventListener('click', (e) => {
-    if (e.target && e.target.id === 'historyModal') backglass.closeModal('historyModal');
-  });
-
-
-  document.getElementById('inclinationSlider').addEventListener('input', (e) => backglass.applyInclination(e.target.value));
-  document.querySelectorAll('.pitch-preset').forEach(btn => {
-    btn.addEventListener('click', () => backglass.applyInclination(btn.dataset.pitch));
-  });
-
-  const leftRubberSlider = document.getElementById('leftRubberSlider');
-  if (leftRubberSlider) {
-    leftRubberSlider.addEventListener('input', (e) => backglass.applyLeftRubber(e.target.value));
-  }
-  document.querySelectorAll('.rubber-preset').forEach(btn => {
-    btn.addEventListener('click', () => backglass.applyLeftRubber(btn.dataset.rubber));
-  });
-
-  document.getElementById('chkStopWhenMaxed').addEventListener('change', (e) => {
-    state.stopWhenMaxed = e.target.checked;
-  });
-  document.getElementById('chkFreePlay').addEventListener('change', (e) => {
-    state.freePlay = e.target.checked;
-  });
-
-  window.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
-    if (state.editMode || isTableEditorOpen() || tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.code === 'Space' && !e.repeat && physics.ball.active && physics.ball.inLane) {
-      e.preventDefault();
-      audio.ensureContext();
-      physics.setPullingPlunger(true);
-    } else if ((e.code === 'KeyZ' || e.code === 'ShiftLeft') && !e.repeat) {
-      audio.ensureContext();
-      physics.setFlipper('left', true);
-    } else if ((e.code === 'Slash' || e.code === 'ShiftRight') && !e.repeat) {
-      audio.ensureContext();
-      physics.setFlipper('right', true);
-    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-      physics.applyNudge(-1, -0.25);
-    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
-      physics.applyNudge(1, -0.25);
-    } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
-      physics.applyNudge(0, -1);
+  // Self-healing watchdog on pointermove/pointerup:
+  //   - If e.buttons === 0 (no mouse button physically down), immediately release any stuck mouse/canvas flipper!
+  //   - If !e.shiftKey, immediately purge any swallowed ShiftLeft/ShiftRight key!
+  window.addEventListener('pointermove', (e) => {
+    let dirty = false;
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      if (heldLeftPtr || heldRightPtr || (typeof canvasFlipSide !== 'undefined' && canvasFlipSide)) {
+        heldLeftPtr = false;
+        heldRightPtr = false;
+        if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+        dirty = true;
+      }
     }
-  });
-  window.addEventListener('keyup', (e) => {
-    const tag = document.activeElement?.tagName;
-    if (state.editMode || isTableEditorOpen() || tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.code === 'Space' && physics.isPullingPlunger()) {
-      e.preventDefault();
-      physics.releasePlunger();
-    } else if (e.code === 'KeyZ' || e.code === 'ShiftLeft') {
-      physics.setFlipper('left', false);
-    } else if (e.code === 'Slash' || e.code === 'ShiftRight') {
-      physics.setFlipper('right', false);
+    if (!e.shiftKey && (heldLeftKeys.has('ShiftLeft') || heldRightKeys.has('ShiftRight'))) {
+      heldLeftKeys.delete('ShiftLeft');
+      heldRightKeys.delete('ShiftRight');
+      dirty = true;
     }
-  });
+    if (dirty) syncFlipperStates();
+  }, { passive: true });
 
-  window.addEventListener('resize', () => renderer.resize());
+  window.addEventListener('mouseup', () => {
+    heldLeftPtr = false;
+    heldRightPtr = false;
+    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+    syncFlipperStates();
+  });
+  window.addEventListener('touchend', () => {
+    heldLeftPtr = false;
+    heldRightPtr = false;
+    if (typeof canvasFlipSide !== 'undefined') canvasFlipSide = null;
+    syncFlipperStates();
+  });
+  window.addEventListener('touchcancel', clearAllFlipperLocks);
+  window.addEventListener('blur', clearAllFlipperLocks);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAllFlipperLocks();
+  });
 }

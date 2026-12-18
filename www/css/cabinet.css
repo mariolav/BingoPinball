@@ -1346,3 +1346,24 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   opacity: 0.08 !important;
   text-shadow: none !important;
 }
+
+/* === v3.9.18 Relaxed Light Cadence & Flipper Button Anti-Drag === */
+#glassStarLights .glass-star {
+  animation-duration: 5.8s !important;
+  text-shadow: 0 0 8px var(--gs-color, #ffe066) !important;
+}
+#glassStarLights .glass-star:nth-child(2n) {
+  animation-duration: 6.9s !important;
+}
+#glassStarLights .glass-star:nth-child(3n) {
+  animation-duration: 7.8s !important;
+}
+
+#btnFlipLeft,
+#btnFlipRight,
+#playfieldCanvas {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}

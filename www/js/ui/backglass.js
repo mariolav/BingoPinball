@@ -806,7 +806,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
           b?.classList.toggle('bulb-lit', (i + attractTick) % 3 === 0);
         }
       }
-    }, 220);
+    }, 420);
   }
   startShowtimeAttractLoop();
 
