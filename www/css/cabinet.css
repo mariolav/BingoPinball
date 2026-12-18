@@ -1368,7 +1368,7 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.53 Authentic Lockdown Bar (Start/Credit Left, ABCD Off-Center Left, Plunger Right) === */
+/* === v3.9.54 Full-Size Edit Glass, Playable Edit Lockdown Bar & Authentic 2D/3D Hardware === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -1426,11 +1426,50 @@ body.mode-pinball .pinball-secondary-lights {
   display: none !important;
 }
 
-/* Wider Backglass in Edit (2D) Mode so ☰ MENU is never clipped */
+/* === Full-Size Un-Squished Backglass + Playable Edge-to-Edge Lockdown Bar in Edit (2D) Mode === */
 @media (min-width: 1024px) {
   body.edit-workbench-open main,
   body.edit-workbench-open .cabinet-grid-host {
-    grid-template-columns: minmax(290px, 27%) minmax(272px, 292px) 1fr !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    grid-template-columns: minmax(0, 1fr) minmax(272px, 294px) minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  body.edit-workbench-open #backglassPanel {
+    opacity: 1 !important;
+    overflow-y: auto !important;
+  }
+  body.edit-workbench-open #backglassPanel #oddsLeftWing,
+  body.edit-workbench-open #backglassPanel #oddsRightWing {
+    display: flex !important;
+  }
+  body.edit-workbench-open #backglassPanel #bottomActionRow {
+    display: grid !important;
+  }
+  /* Keep the Brushed-Metal Lockdown Bar visible & playable at the bottom of the table in Edit Mode! */
+  body.edit-workbench-open section:has(#playfieldWrapper) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+    padding: 4px 6px !important;
+    gap: 0 !important;
+  }
+  body.edit-workbench-open #playfieldWrapper {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: calc(100% - 54px) !important;
+    max-height: calc(100% - 54px) !important;
+    width: auto !important;
+    max-width: 100% !important;
+    aspect-ratio: 468 / 780 !important;
+    margin: 0 auto !important;
+    border-radius: 10px 10px 2px 2px !important;
+  }
+  body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnPlunger),
+  body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+    display: flex !important;
   }
 }
 

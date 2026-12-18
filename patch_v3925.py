@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
 """
-v3.9.53 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.54 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
   1. Verifies HTML tag balance and JS delimiter balance before writing
      www/index.html so a SyntaxError can never slip into #view3dToggleScript.
-  2. Authentic Edge-to-Edge Brushed-Metal Lockdown Bar (2D & 3D):
-     - Glowing round green START / CREDIT button on the far left (Bingo & Pinball).
+  2. Full-Size Edit Mode Backglass + Edge-to-Edge Playable Lockdown Bar:
+     - Expands Edit Workbench to full viewport width (1fr | Tools | 1fr) so the
+       Backglass matches the Table width without squishing.
+     - Displays the Brushed-Metal Lockdown Bar edge-to-edge right under the
+       table in Edit Mode too, with its dark round Plunger wired to launch live
+       test balls so you can test ball movement right while editing.
+  3. Authentic Edge-to-Edge Brushed-Metal Lockdown Bar (2D, Edit & 3D):
+     - Glowing round green START / CREDIT button on the far left (works for
+       both Bingo Bet/Advance and Pinball Start alongside the Bet button).
      - A B C D (Magic Squares) and 1st/2nd/3rd ▲▼ (Magic Lines) recessed into
        the Lockdown Bar slightly off-center to the left (hidden on Pinball).
      - Dark round stationary Plunger knob in a chrome cover on the far right.
-  3. Zero 2D bottom bleed + exact 468/780 native playfield ratio (slim 1-in
+  4. Zero 2D/Edit bottom bleed + exact 468/780 native playfield ratio (slim 1-in
      scaled wood side rails only, zero extra wood slabs) + compact apron decals.
-  4. Baked-in 3D Cabinet defaults (48° tilt, 1.68x stretch, 51vh glass),
-     Menu-housed 🎛️ 3D TUNER (ghosted in 2D), ghosted 🔧 TEST in 3D, working
-     Fullscreen button, and credit-fed ascending 1ST->2ND->3RD Extra Balls.
-  5. Bumps version badge and cache-busters in www/index.html to v3.9.53.
+  5. Bumps version badge and cache-busters in www/index.html to v3.9.54.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.53: Fix JS SyntaxError & authentic Lockdown Bar layout"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.54: Full-size Edit glass, playable edge-to-edge Edit Lockdown Bar & unified Start/Bet"
 """
 
 import re
@@ -55,7 +59,7 @@ def write_text(rel_path: str, content: str) -> None:
 # 1. CSS: 2D/3D AUTHENTIC LOCKDOWN BAR, 1-IN WOOD RAILS, COIN DOOR & 3D CABINET
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.53 Authentic Lockdown Bar (Start/Credit Left, ABCD Off-Center Left, Plunger Right) === */
+/* === v3.9.54 Full-Size Edit Glass, Playable Edit Lockdown Bar & Authentic 2D/3D Hardware === */
 
 /* Remove separate EXTRA BALL button everywhere (Extra Balls are now awarded by feeding credits!) */
 #btnExtraBall {
@@ -113,11 +117,50 @@ body.mode-pinball .pinball-secondary-lights {
   display: none !important;
 }
 
-/* Wider Backglass in Edit (2D) Mode so ☰ MENU is never clipped */
+/* === Full-Size Un-Squished Backglass + Playable Edge-to-Edge Lockdown Bar in Edit (2D) Mode === */
 @media (min-width: 1024px) {
   body.edit-workbench-open main,
   body.edit-workbench-open .cabinet-grid-host {
-    grid-template-columns: minmax(290px, 27%) minmax(272px, 292px) 1fr !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    grid-template-columns: minmax(0, 1fr) minmax(272px, 294px) minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  body.edit-workbench-open #backglassPanel {
+    opacity: 1 !important;
+    overflow-y: auto !important;
+  }
+  body.edit-workbench-open #backglassPanel #oddsLeftWing,
+  body.edit-workbench-open #backglassPanel #oddsRightWing {
+    display: flex !important;
+  }
+  body.edit-workbench-open #backglassPanel #bottomActionRow {
+    display: grid !important;
+  }
+  /* Keep the Brushed-Metal Lockdown Bar visible & playable at the bottom of the table in Edit Mode! */
+  body.edit-workbench-open section:has(#playfieldWrapper) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+    padding: 4px 6px !important;
+    gap: 0 !important;
+  }
+  body.edit-workbench-open #playfieldWrapper {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: calc(100% - 54px) !important;
+    max-height: calc(100% - 54px) !important;
+    width: auto !important;
+    max-width: 100% !important;
+    aspect-ratio: 468 / 780 !important;
+    margin: 0 auto !important;
+    border-radius: 10px 10px 2px 2px !important;
+  }
+  body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnPlunger),
+  body.edit-workbench-open section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+    display: flex !important;
   }
 }
 
@@ -573,12 +616,13 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
 
 
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.53 Authentic Lockdown Bar & 3D Cabinet CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.54 Authentic Lockdown Bar & Edit Workbench CSS in www/css/cabinet.css."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.53 3D CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.54 3D CSS block before appending
     for marker in [
+        "/* === v3.9.54 Full-Size Edit Glass",
         "/* === v3.9.53 Authentic Lockdown Bar",
         "/* === v3.9.52 Fix 2D Bottom Bleed",
         "/* === v3.9.51 1-in Wood Rails",
@@ -611,7 +655,7 @@ def patch_cabinet_css() -> None:
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
     write_text(rel, css)
-    print("  [OK] Updated v3.9.53 Authentic Lockdown Bar & 3D Cabinet CSS in cabinet.css")
+    print("  [OK] Updated v3.9.54 Full-Size Edit Glass & Playable Lockdown Bar CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1134,7 +1178,7 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           const startBtn = document.createElement('button');
           startBtn.type = 'button';
           startBtn.id = 'btnLockdownStart';
-          startBtn.title = 'Start / Credit (Bet / Advance)';
+          startBtn.title = 'Start / Bet / Advance (1 CR)';
           startBtn.textContent = 'START';
           startBtn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1145,7 +1189,24 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           lockdownBar.insertBefore(startBtn, lockdownBar.firstChild);
         }
 
-        // Keep Brushed-Metal Lockdown Bar matched pixel-for-pixel edge-to-edge with wood frame in 2D/Tilt
+        // Allow the Lockdown Bar's dark round Plunger button to fire live test balls in Edit Mode!
+        if (plungerBtn && !plungerBtn.dataset.editLaunchWired) {
+          plungerBtn.dataset.editLaunchWired = '1';
+          const relayEditPlunger = (type) => (e) => {
+            if (!document.body.classList.contains('edit-workbench-open')) return;
+            const edBtn = document.getElementById('edLaunchBtn');
+            if (!edBtn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            edBtn.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+          };
+          plungerBtn.addEventListener('pointerdown', relayEditPlunger('pointerdown'), true);
+          plungerBtn.addEventListener('pointerup', relayEditPlunger('pointerup'), true);
+          plungerBtn.addEventListener('pointercancel', relayEditPlunger('pointercancel'), true);
+          plungerBtn.addEventListener('pointerleave', relayEditPlunger('pointerup'), true);
+        }
+
+        // Keep Brushed-Metal Lockdown Bar matched pixel-for-pixel edge-to-edge with wood frame in 2D, Edit & Tilt
         const pfWrapper = document.getElementById('playfieldWrapper');
         const syncLockdownBarWidth = () => {
           if (!lockdownBar || !pfWrapper) return;
@@ -1229,6 +1290,8 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
         const bodyObs = new MutationObserver(() => {
           syncCabinetLayout();
           syncLockdownBarWidth();
+          setTimeout(syncLockdownBarWidth, 120);
+          setTimeout(syncLockdownBarWidth, 380);
         });
         bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -1355,7 +1418,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.53 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.54 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1363,8 +1426,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.53", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.53", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.54", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.54", html)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1446,14 +1509,14 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.53 — Authentic Lockdown Bar, 1-in Wood Rails & Clean 3D Cabinet...")
+    print("Applying v3.9.54 — Full-Size Edit Glass, Playable Edge-to-Edge Edit Lockdown Bar & Unified Start/Bet...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.53! Now run:")
-    print('  ./Deploy.sh push "v3.9.53: Fix JS SyntaxError & authentic Lockdown Bar layout"')
+    print("\n✅ Updated to v3.9.54! Now run:")
+    print('  ./Deploy.sh push "v3.9.54: Full-size Edit glass, playable edge-to-edge Edit Lockdown Bar & unified Start/Bet"')
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.53" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.54" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.53 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.54 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -174,7 +174,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.53
+              v3.9.54
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -290,7 +290,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.53 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.54 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -539,7 +539,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.53) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.54) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -694,7 +694,7 @@
           </div>
         </div>
 
-        <!-- v3.9.53 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.54 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1054,9 +1054,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.53"></script>
+  <script type="module" src="./js/main.js?v=3.9.54"></script>
 
-  <!-- v3.9.53 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.54 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1095,92 +1095,6 @@
       }
     })();
   </script>
-<!-- v3.9.53 Live 3D Cabinet Tuner Floating Panel -->
-  <div id="cab3dTuner">
-    <div class="flex items-center justify-between border-b border-amber-400/40 pb-1">
-      <span class="font-oswald text-xs font-bold tracking-wider text-amber-300">🎛️ 3D CABINET TUNER</span>
-      <button type="button" id="btnCloseCab3dTuner" class="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 text-[10px] font-bold">✕</button>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>TILT ANGLE</span><span id="tuneTiltVal" class="text-cyan-300 font-mono">48°</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="-1">◀</button>
-        <input type="range" id="tuneTilt" min="0" max="55" step="1" value="48" />
-        <button type="button" class="tuner-step" data-tunestep="tilt" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>SLIDE TABLE UP / DOWN</span><span id="tuneTyVal" class="text-cyan-300 font-mono">0px</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="-1">◀</button>
-        <input type="range" id="tuneTy" min="-120" max="160" step="4" value="0" />
-        <button type="button" class="tuner-step" data-tunestep="ty" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>WOOD BORDER WIDTH</span><span id="tunePfWVal" class="text-cyan-300 font-mono">26.2vh</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="-1">◀</button>
-        <input type="range" id="tunePfW" min="16" max="65" step="0.5" value="26.2" />
-        <button type="button" class="tuner-step" data-tunestep="pfW" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>EXPAND FIELD (LEFT/RIGHT)</span><span id="tuneSxVal" class="text-cyan-300 font-mono">1.68x</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="-1">◀</button>
-        <input type="range" id="tuneSx" min="0.80" max="1.85" step="0.02" value="1.68" />
-        <button type="button" class="tuner-step" data-tunestep="sx" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>TABLE HEIGHT</span><span id="tunePfHVal" class="text-cyan-300 font-mono">46.5vh</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="-1">◀</button>
-        <input type="range" id="tunePfH" min="30" max="75" step="0.5" value="46.5" />
-        <button type="button" class="tuner-step" data-tunestep="pfH" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>3D BOTTOM FLARE</span><span id="tunePerspVal" class="text-cyan-300 font-mono">128vh</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="-1">◀</button>
-        <input type="range" id="tunePersp" min="35" max="130" step="2" value="128" />
-        <button type="button" class="tuner-step" data-tunestep="persp" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>BACKGLASS WIDTH</span><span id="tuneTopWVal" class="text-cyan-300 font-mono">43.0vh</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="-1">◀</button>
-        <input type="range" id="tuneTopW" min="25" max="75" step="0.5" value="43.0" />
-        <button type="button" class="tuner-step" data-tunestep="topW" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="tuner-row">
-      <div class="tuner-head"><span>SHOW MORE GLASS (HEIGHT)</span><span id="tuneGlassHVal" class="text-cyan-300 font-mono">51vh</span></div>
-      <div class="tuner-ctrl">
-        <button type="button" class="tuner-step" data-tunestep="glassH" data-dir="-1">◀</button>
-        <input type="range" id="tuneGlassH" min="18" max="58" step="1" value="51" />
-        <button type="button" class="tuner-step" data-tunestep="glassH" data-dir="1">▶</button>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-1 pt-1 border-t border-amber-400/30">
-      <button type="button" id="btnSaveCab3dTuner" class="px-1.5 py-1 rounded text-[10px] font-oswald font-bold bg-amber-400 text-stone-950 hover:brightness-110">💾 REGISTER</button>
-      <button type="button" id="btnCopyCab3dTuner" class="px-1.5 py-1 rounded text-[10px] font-oswald font-bold bg-cyan-400 text-stone-950 hover:brightness-110">📋 COPY</button>
-      <button type="button" id="btnResetCab3dTuner" class="px-1.5 py-1 rounded text-[10px] font-oswald font-bold bg-stone-800 text-stone-200 border border-stone-600 hover:brightness-110">↺ RESET</button>
-    </div>
-    <div id="cab3dTunerMsg" class="text-center font-mono text-[9px] text-amber-200/80">LIVE TUNER • AUTO-SAVED</div>
-  </div>
 
   <!-- v3.9.53 Vintage Front Coin Door Strip (3D Cabinet) -->
   <div id="cabApronCoinPad" aria-label="Cabinet Coin Door">
@@ -1575,7 +1489,7 @@
           const startBtn = document.createElement('button');
           startBtn.type = 'button';
           startBtn.id = 'btnLockdownStart';
-          startBtn.title = 'Start / Credit (Bet / Advance)';
+          startBtn.title = 'Start / Bet / Advance (1 CR)';
           startBtn.textContent = 'START';
           startBtn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1586,7 +1500,24 @@
           lockdownBar.insertBefore(startBtn, lockdownBar.firstChild);
         }
 
-        // Keep Brushed-Metal Lockdown Bar matched pixel-for-pixel edge-to-edge with wood frame in 2D/Tilt
+        // Allow the Lockdown Bar's dark round Plunger button to fire live test balls in Edit Mode!
+        if (plungerBtn && !plungerBtn.dataset.editLaunchWired) {
+          plungerBtn.dataset.editLaunchWired = '1';
+          const relayEditPlunger = (type) => (e) => {
+            if (!document.body.classList.contains('edit-workbench-open')) return;
+            const edBtn = document.getElementById('edLaunchBtn');
+            if (!edBtn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            edBtn.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+          };
+          plungerBtn.addEventListener('pointerdown', relayEditPlunger('pointerdown'), true);
+          plungerBtn.addEventListener('pointerup', relayEditPlunger('pointerup'), true);
+          plungerBtn.addEventListener('pointercancel', relayEditPlunger('pointercancel'), true);
+          plungerBtn.addEventListener('pointerleave', relayEditPlunger('pointerup'), true);
+        }
+
+        // Keep Brushed-Metal Lockdown Bar matched pixel-for-pixel edge-to-edge with wood frame in 2D, Edit & Tilt
         const pfWrapper = document.getElementById('playfieldWrapper');
         const syncLockdownBarWidth = () => {
           if (!lockdownBar || !pfWrapper) return;
@@ -1670,6 +1601,8 @@
         const bodyObs = new MutationObserver(() => {
           syncCabinetLayout();
           syncLockdownBarWidth();
+          setTimeout(syncLockdownBarWidth, 120);
+          setTimeout(syncLockdownBarWidth, 380);
         });
         bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
