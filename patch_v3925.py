@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """
-v3.9.64 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.65 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Adds authentic electromechanical planetary-gear Magic Squares rotation on
-     #bingoGrid: the 4 numbers physically orbit 90° along their circular path
-     behind the glass while staying upright (with subtle pendulum balance).
-  2. Tucks the Brushed-Metal Lockdown Bar up cleanly over the remaining bottom
-     wood strip in 2D, Edit, and 3D Cabinet modes.
-  3. Clarifies the top-left 3D button label to "🖥️ 3D ➔ 2D" while in 3D Cabinet.
-  4. Bumps www/index.html to v3.9.64.
+  1. Fixes & slows the electromechanical planetary-gear Magic Squares rotation
+     (560ms) by stripping A/B/C/D corner badges when matching numbers, watching
+     #bingoGrid directly, and faintly highlighting the moving 2x2 square with
+     a warm backlit glow as the 4 numbers orbit 90° upright behind the glass.
+  2. Keeps the flush Brushed-Metal Lockdown Bar & "🖥️ 3D ➔ 2D" label intact.
+  3. Bumps www/index.html to v3.9.65.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.64: Planetary-gear upright ABCD rotation, flush Lockdown Bar & 3D->2D label"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.65: Fix & slow planetary-gear ABCD orbit w/ faint moving square highlight"
 """
 
 import re
@@ -212,13 +211,28 @@ body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
 
 /* Mechanical Planetary-Gear Magic Squares Orbiting Cell Styling */
 #bingoGrid {
+  position: relative !important;
   overflow: hidden !important;
 }
 #bingoGrid .bingo-cell.ms-gear-orbiting {
   position: relative !important;
   z-index: 25 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72), inset 0 0 8px rgba(255, 224, 130, 0.35) !important;
+  border-color: rgba(253, 224, 71, 0.85) !important;
+  box-shadow:
+    0 0 12px rgba(251, 191, 36, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.72),
+    inset 0 0 10px rgba(254, 240, 138, 0.28) !important;
   will-change: transform;
+}
+.ms-gear-square-halo {
+  position: absolute;
+  pointer-events: none;
+  z-index: 18;
+  border-radius: 10px;
+  border: 1.5px solid rgba(253, 224, 71, 0.55);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0.08) 60%, rgba(251, 191, 36, 0) 100%);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.28), inset 0 0 12px rgba(254, 240, 138, 0.16);
+  transition: opacity 0.22s ease;
 }
 
 /* Always-accessible Top-Left 3D & Fullscreen Controls */
@@ -694,7 +708,7 @@ def patch_cabinet_css() -> None:
         print("  [ERROR] cabinet.css failed CSS brace-balance verification! Aborting write.", file=sys.stderr)
         sys.exit(1)
     write_text(rel, css)
-    print("  [OK] Updated & verified v3.9.64 3D Cabinet + Flush Lockdown Bar CSS in cabinet.css")
+    print("  [OK] Updated & verified v3.9.65 3D Cabinet + Planetary-Gear Square Highlight CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1718,95 +1732,164 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
         }
 
         // Authentic Electromechanical Planetary-Gear Magic Squares Orbit Animation:
-        // Numbers physically orbit 90° around the square's hub behind the glass while staying upright!
-        const msControls = document.getElementById('magicSquaresControls');
-        if (msControls && !msControls.dataset.gearAnimWired) {
-          msControls.dataset.gearAnimWired = '1';
-          msControls.addEventListener('click', () => {
-            const grid = document.getElementById('bingoGrid');
-            if (!grid) return;
-            const beforeCells = Array.from(grid.querySelectorAll('.bingo-cell'));
-            if (beforeCells.length < 25) return;
-            const beforeNums = beforeCells.map(c => (c.textContent || '').trim());
-            const beforeCenters = beforeCells.map(c => {
-              const r = c.getBoundingClientRect();
-              return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+        // Watches #bingoGrid directly, strips A/B/C/D corner badges, faintly highlights
+        // the moving 2x2 square, and smoothly orbits all 4 numbers 90° upright behind the glass!
+        const CORNER_SQUARES = [
+          [0, 1, 5, 6],
+          [3, 4, 8, 9],
+          [15, 16, 20, 21],
+          [18, 19, 23, 24]
+        ];
+        const getCellNum = (el) => {
+          const m = String(el?.textContent || '').match(/\d+/);
+          return m ? m[0] : '';
+        };
+        const bingoGridEl = document.getElementById('bingoGrid');
+        if (bingoGridEl && !bingoGridEl.dataset.gearAnimWired) {
+          bingoGridEl.dataset.gearAnimWired = '1';
+          let lastGridNums = Array.from(bingoGridEl.querySelectorAll('.bingo-cell')).map(getCellNum);
+          let activeOrbitRaf = null;
+          let activeHaloEl = null;
+
+          const runPlanetaryOrbit = (cells, sqIndices, prevNums, nextNums) => {
+            if (activeOrbitRaf) {
+              cancelAnimationFrame(activeOrbitRaf);
+              activeOrbitRaf = null;
+            }
+            if (activeHaloEl) {
+              activeHaloEl.remove();
+              activeHaloEl = null;
+            }
+            cells.forEach(c => {
+              c.style.transform = '';
+              c.classList.remove('ms-gear-orbiting');
             });
 
-            requestAnimationFrame(() => {
-              const afterCells = Array.from(grid.querySelectorAll('.bingo-cell'));
-              if (afterCells.length < 25) return;
-              const afterNums = afterCells.map(c => (c.textContent || '').trim());
-              const changedIdx = [];
-              for (let i = 0; i < 25; i++) {
-                if (beforeNums[i] !== afterNums[i]) changedIdx.push(i);
+            const centers = cells.map(c => {
+              const r = c.getBoundingClientRect();
+              return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5, r };
+            });
+
+            let hubX = 0;
+            let hubY = 0;
+            let minL = Infinity;
+            let minT = Infinity;
+            let maxR = -Infinity;
+            let maxB = -Infinity;
+            for (const idx of sqIndices) {
+              const c = centers[idx];
+              hubX += c.x;
+              hubY += c.y;
+              minL = Math.min(minL, c.r.left);
+              minT = Math.min(minT, c.r.top);
+              maxR = Math.max(maxR, c.r.right);
+              maxB = Math.max(maxB, c.r.bottom);
+            }
+            hubX /= 4;
+            hubY /= 4;
+
+            const tracks = [];
+            for (const dstIdx of sqIndices) {
+              const srcIdx = sqIndices.find(j => prevNums[j] === nextNums[dstIdx]);
+              if (srcIdx === undefined) return;
+              const sPos = centers[srcIdx];
+              const dPos = centers[dstIdx];
+              const a0 = Math.atan2(sPos.y - hubY, sPos.x - hubX);
+              const a1 = Math.atan2(dPos.y - hubY, dPos.x - hubX);
+              const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+              const radius = Math.hypot(dPos.x - hubX, dPos.y - hubY);
+              tracks.push({ el: cells[dstIdx], dPos, a0, da, radius });
+            }
+            if (tracks.length !== 4) return;
+
+            // Faint backlit amber highlight over the active 2x2 square while it orbits
+            const gridRect = bingoGridEl.getBoundingClientRect();
+            const halo = document.createElement('div');
+            halo.className = 'ms-gear-square-halo';
+            halo.dataset.msHalo = '1';
+            halo.style.left = `${Math.round(minL - gridRect.left - 3)}px`;
+            halo.style.top = `${Math.round(minT - gridRect.top - 3)}px`;
+            halo.style.width = `${Math.round(maxR - minL + 6)}px`;
+            halo.style.height = `${Math.round(maxB - minT + 6)}px`;
+            halo.style.opacity = '1';
+            bingoGridEl.appendChild(halo);
+            activeHaloEl = halo;
+
+            const DURATION = 560;
+            const startTs = performance.now();
+            tracks.forEach(tr => tr.el.classList.add('ms-gear-orbiting'));
+
+            const stepOrbit = (nowTs) => {
+              const rawT = Math.min(1, (nowTs - startTs) / DURATION);
+              // Smooth electromechanical gear acceleration & pawl settle
+              const ease = rawT < 0.5
+                ? 2 * rawT * rawT
+                : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+              // Subtle ±3.2° gravity-balanced spindle sway that settles cleanly to 0° upright
+              const swayDeg = Math.sin(rawT * Math.PI * 2) * (1 - rawT) * 3.2;
+
+              for (const tr of tracks) {
+                const ang = tr.a0 + tr.da * ease;
+                const curX = hubX + Math.cos(ang) * tr.radius;
+                const curY = hubY + Math.sin(ang) * tr.radius;
+                const dx = curX - tr.dPos.x;
+                const dy = curY - tr.dPos.y;
+                tr.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${swayDeg.toFixed(2)}deg)`;
               }
-              if (changedIdx.length !== 4) return;
 
-              const afterCenters = afterCells.map(c => {
-                const r = c.getBoundingClientRect();
-                return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
-              });
-
-              // Compute planetary gear hub center (average of the 4 cells in this 2x2 square)
-              let hubX = 0;
-              let hubY = 0;
-              changedIdx.forEach(i => {
-                hubX += afterCenters[i].x;
-                hubY += afterCenters[i].y;
-              });
-              hubX /= 4;
-              hubY /= 4;
-
-              // Map each destination cell back to its exact pre-rotation source cell
-              const tracks = [];
-              for (const dstIdx of changedIdx) {
-                const srcIdx = changedIdx.find(j => beforeNums[j] === afterNums[dstIdx]);
-                if (srcIdx === undefined) continue;
-                const sPos = beforeCenters[srcIdx];
-                const dPos = afterCenters[dstIdx];
-                const a0 = Math.atan2(sPos.y - hubY, sPos.x - hubX);
-                const a1 = Math.atan2(dPos.y - hubY, dPos.x - hubX);
-                const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-                const radius = Math.hypot(dPos.x - hubX, dPos.y - hubY);
-                tracks.push({ el: afterCells[dstIdx], dPos, a0, da, radius });
-              }
-              if (tracks.length !== 4) return;
-
-              const DURATION = 360;
-              const startTs = performance.now();
-              tracks.forEach(tr => tr.el.classList.add('ms-gear-orbiting'));
-
-              const stepOrbit = (nowTs) => {
-                const rawT = Math.min(1, (nowTs - startTs) / DURATION);
-                // Smooth electromechanical gear acceleration with gentle spring-pawl settle
-                const ease = rawT < 0.5
-                  ? 2 * rawT * rawT
-                  : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
-                // Subtle ±2.5° gravity-balanced pendulum sway that settles cleanly to 0° upright
-                const swayDeg = Math.sin(rawT * Math.PI * 2) * (1 - rawT) * 2.6;
-
+              if (rawT < 1) {
+                activeOrbitRaf = requestAnimationFrame(stepOrbit);
+              } else {
+                activeOrbitRaf = null;
                 for (const tr of tracks) {
-                  const ang = tr.a0 + tr.da * ease;
-                  const curX = hubX + Math.cos(ang) * tr.radius;
-                  const curY = hubY + Math.sin(ang) * tr.radius;
-                  const dx = curX - tr.dPos.x;
-                  const dy = curY - tr.dPos.y;
-                  tr.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${swayDeg.toFixed(2)}deg)`;
+                  tr.el.style.transform = '';
+                  tr.el.classList.remove('ms-gear-orbiting');
                 }
+                if (activeHaloEl) {
+                  const dyingHalo = activeHaloEl;
+                  activeHaloEl = null;
+                  dyingHalo.style.opacity = '0';
+                  setTimeout(() => dyingHalo.remove(), 230);
+                }
+              }
+            };
+            activeOrbitRaf = requestAnimationFrame(stepOrbit);
+          };
 
-                if (rawT < 1) {
-                  requestAnimationFrame(stepOrbit);
-                } else {
-                  for (const tr of tracks) {
-                    tr.el.style.transform = '';
-                    tr.el.classList.remove('ms-gear-orbiting');
+          const gridObs = new MutationObserver((muts) => {
+            // Ignore our own halo node additions/removals
+            const onlyHalo = muts.every(m =>
+              Array.from(m.addedNodes).every(n => n.dataset && n.dataset.msHalo) &&
+              Array.from(m.removedNodes).every(n => n.dataset && n.dataset.msHalo)
+            );
+            if (onlyHalo) return;
+
+            const cells = Array.from(bingoGridEl.querySelectorAll('.bingo-cell'));
+            if (cells.length < 25) return;
+            const curNums = cells.map(getCellNum);
+
+            if (lastGridNums.length === 25) {
+              const changed = [];
+              for (let i = 0; i < 25; i++) {
+                if (lastGridNums[i] !== curNums[i]) changed.push(i);
+              }
+              if (changed.length === 4) {
+                const matchedSq = CORNER_SQUARES.find(sq => sq.every(idx => changed.includes(idx)));
+                if (matchedSq) {
+                  const prevSet = matchedSq.map(i => lastGridNums[i]).sort().join(',');
+                  const nextSet = matchedSq.map(i => curNums[i]).sort().join(',');
+                  if (prevSet === nextSet) {
+                    const prevSnap = [...lastGridNums];
+                    lastGridNums = curNums;
+                    runPlanetaryOrbit(cells, matchedSq, prevSnap, curNums);
+                    return;
                   }
                 }
-              };
-              requestAnimationFrame(stepOrbit);
-            });
-          }, true);
+              }
+            }
+            lastGridNums = curNums;
+          });
+          gridObs.observe(bingoGridEl, { childList: true, subtree: true, characterData: true });
         }
 
         // Watch body class changes cleanly (with re-entrancy & signature guard — zero freeze!)
@@ -1944,7 +2027,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.64 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.65 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1952,8 +2035,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.64", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.64", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.65", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.65", html)
     html = re.sub(r"BET\s*/\s*ADVANCE\s*\(1\s*CR\)", "START (1 CR)", html, flags=re.IGNORECASE)
     html = re.sub(r"BET\s*/\s*ADVANCE", "START", html, flags=re.IGNORECASE)
 
@@ -2040,15 +2123,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.64 — Planetary-Gear Upright ABCD Rotation, Flush Lockdown Bar & 3D->2D Label...")
+    print("Applying v3.9.65 — Visible 560ms Planetary-Gear ABCD Orbit w/ Faint Square Highlight...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_physics_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.64! Now run:")
-    print('  ./Deploy.sh push "v3.9.64: Planetary-gear upright ABCD rotation, flush Lockdown Bar & 3D->2D label"')
+    print("\n✅ Updated to v3.9.65! Now run:")
+    print('  ./Deploy.sh push "v3.9.65: Fix & slow planetary-gear ABCD orbit w/ faint moving square highlight"')
 
 
 if __name__ == "__main__":
