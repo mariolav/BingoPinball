@@ -1368,18 +1368,43 @@ section:has(#playfieldCanvas) > div:has(#btnLaunch) > * {
   -webkit-touch-callout: none;
 }
 
-/* === v3.9.59 Hide Glass Action Row + Start Re-Enable + Credit-Fed Extra Ball Lamps === */
-
-/* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
-#bingoExtraStrip > *.bet-flash,
-#bingoExtraStrip .bet-flash,
-#bingoExtraStrip > *.lamp-flash-step,
-#bingoExtraStrip .lamp-flash-step {
-  background: linear-gradient(180deg, #fff7c2 0%, #f59e0b 55%, #b45309 100%) !important;
-  color: #1c1917 !important;
-  border-color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), 0 0 22px rgba(245, 158, 11, 0.72) !important;
+/* === v3.9.59 Hide Glass Action Row & v3.9.66 Planetary-Gear Discs === */
+/* Mechanical Planetary-Gear Magic Squares Orbiting Discs Behind Fixed Glass */
+#bingoGrid {
+  position: relative !important;
+  overflow: hidden !important;
+}
+#bingoGrid .bingo-cell.ms-gear-cell-hidden {
+  color: transparent !important;
   text-shadow: none !important;
+}
+.ms-gear-square-halo {
+  position: absolute;
+  pointer-events: none;
+  z-index: 22;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1.5px solid rgba(253, 224, 71, 0.52);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.18) 0%, rgba(251, 191, 36, 0.06) 62%, rgba(251, 191, 36, 0) 100%);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.24), inset 0 0 12px rgba(254, 240, 138, 0.14);
+  transition: opacity 0.2s ease;
+}
+.ms-gear-disc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform;
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.42) 72%, rgba(0, 0, 0, 0.55) 100%);
+  border: 1px solid rgba(253, 224, 71, 0.34);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 #bingoExtraStrip > *.eb-awarded,
 #bingoExtraStrip .eb-awarded,
@@ -1527,32 +1552,6 @@ body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
   aspect-ratio: 468 / 780 !important;
   margin: 0 auto !important;
   border-radius: 10px 10px 2px 2px !important;
-}
-
-/* Mechanical Planetary-Gear Magic Squares Orbiting Cell Styling */
-#bingoGrid {
-  position: relative !important;
-  overflow: hidden !important;
-}
-#bingoGrid .bingo-cell.ms-gear-orbiting {
-  position: relative !important;
-  z-index: 25 !important;
-  border-color: rgba(253, 224, 71, 0.85) !important;
-  box-shadow:
-    0 0 12px rgba(251, 191, 36, 0.42),
-    0 4px 12px rgba(0, 0, 0, 0.72),
-    inset 0 0 10px rgba(254, 240, 138, 0.28) !important;
-  will-change: transform;
-}
-.ms-gear-square-halo {
-  position: absolute;
-  pointer-events: none;
-  z-index: 18;
-  border-radius: 10px;
-  border: 1.5px solid rgba(253, 224, 71, 0.55);
-  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0.08) 60%, rgba(251, 191, 36, 0) 100%);
-  box-shadow: 0 0 18px rgba(251, 191, 36, 0.28), inset 0 0 12px rgba(254, 240, 138, 0.16);
-  transition: opacity 0.22s ease;
 }
 
 /* Always-accessible Top-Left 3D & Fullscreen Controls */

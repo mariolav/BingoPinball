@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-v3.9.65 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.66 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Fixes & slows the electromechanical planetary-gear Magic Squares rotation
-     (560ms) by stripping A/B/C/D corner badges when matching numbers, watching
-     #bingoGrid directly, and faintly highlighting the moving 2x2 square with
-     a warm backlit glow as the 4 numbers orbit 90° upright behind the glass.
+  1. Upgrades the electromechanical planetary-gear Magic Squares rotation (560ms)
+     so the 4 glass panes stay fixed while 4 upright number discs orbit smoothly
+     90° CLOCKWISE behind the glass with zero 1-frame snap and a faint backlit
+     2x2 square highlight.
   2. Keeps the flush Brushed-Metal Lockdown Bar & "🖥️ 3D ➔ 2D" label intact.
-  3. Bumps www/index.html to v3.9.65.
+  3. Bumps www/index.html to v3.9.66.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.65: Fix & slow planetary-gear ABCD orbit w/ faint moving square highlight"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.66: Smooth clockwise planetary-gear number discs behind fixed glass"
 """
 
 import re
@@ -45,21 +45,46 @@ def write_text(rel_path: str, content: str) -> None:
 
 
 # =============================================================================
-# 1. CSS: 2D/3D AUTHENTIC LOCKDOWN BAR, 1-IN WOOD RAILS, COIN DOOR & 3D CABINET
+# 1. CSS: 3D CABINET, LOCKDOWN BAR & CLOCKWISE PLANETARY-GEAR DISCS
 # =============================================================================
 CABINET_3D_CSS = r'''
-/* === v3.9.59 Hide Glass Action Row + Start Re-Enable + Credit-Fed Extra Ball Lamps === */
-
-/* Bright Backlit Flash & Awarded Glow for 1ST / 2ND / 3RD EXTRA BALL Lamps */
-#bingoExtraStrip > *.bet-flash,
-#bingoExtraStrip .bet-flash,
-#bingoExtraStrip > *.lamp-flash-step,
-#bingoExtraStrip .lamp-flash-step {
-  background: linear-gradient(180deg, #fff7c2 0%, #f59e0b 55%, #b45309 100%) !important;
-  color: #1c1917 !important;
-  border-color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), 0 0 22px rgba(245, 158, 11, 0.72) !important;
+/* === v3.9.59 Hide Glass Action Row & v3.9.66 Planetary-Gear Discs === */
+/* Mechanical Planetary-Gear Magic Squares Orbiting Discs Behind Fixed Glass */
+#bingoGrid {
+  position: relative !important;
+  overflow: hidden !important;
+}
+#bingoGrid .bingo-cell.ms-gear-cell-hidden {
+  color: transparent !important;
   text-shadow: none !important;
+}
+.ms-gear-square-halo {
+  position: absolute;
+  pointer-events: none;
+  z-index: 22;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1.5px solid rgba(253, 224, 71, 0.52);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.18) 0%, rgba(251, 191, 36, 0.06) 62%, rgba(251, 191, 36, 0) 100%);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.24), inset 0 0 12px rgba(254, 240, 138, 0.14);
+  transition: opacity 0.2s ease;
+}
+.ms-gear-disc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform;
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.42) 72%, rgba(0, 0, 0, 0.55) 100%);
+  border: 1px solid rgba(253, 224, 71, 0.34);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 #bingoExtraStrip > *.eb-awarded,
 #bingoExtraStrip .eb-awarded,
@@ -207,32 +232,6 @@ body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
   aspect-ratio: 468 / 780 !important;
   margin: 0 auto !important;
   border-radius: 10px 10px 2px 2px !important;
-}
-
-/* Mechanical Planetary-Gear Magic Squares Orbiting Cell Styling */
-#bingoGrid {
-  position: relative !important;
-  overflow: hidden !important;
-}
-#bingoGrid .bingo-cell.ms-gear-orbiting {
-  position: relative !important;
-  z-index: 25 !important;
-  border-color: rgba(253, 224, 71, 0.85) !important;
-  box-shadow:
-    0 0 12px rgba(251, 191, 36, 0.42),
-    0 4px 12px rgba(0, 0, 0, 0.72),
-    inset 0 0 10px rgba(254, 240, 138, 0.28) !important;
-  will-change: transform;
-}
-.ms-gear-square-halo {
-  position: absolute;
-  pointer-events: none;
-  z-index: 18;
-  border-radius: 10px;
-  border: 1.5px solid rgba(253, 224, 71, 0.55);
-  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0.08) 60%, rgba(251, 191, 36, 0) 100%);
-  box-shadow: 0 0 18px rgba(251, 191, 36, 0.28), inset 0 0 12px rgba(254, 240, 138, 0.16);
-  transition: opacity 0.22s ease;
 }
 
 /* Always-accessible Top-Left 3D & Fullscreen Controls */
@@ -708,7 +707,7 @@ def patch_cabinet_css() -> None:
         print("  [ERROR] cabinet.css failed CSS brace-balance verification! Aborting write.", file=sys.stderr)
         sys.exit(1)
     write_text(rel, css)
-    print("  [OK] Updated & verified v3.9.65 3D Cabinet + Planetary-Gear Square Highlight CSS in cabinet.css")
+    print("  [OK] Updated & verified v3.9.66 3D Cabinet + Clockwise Planetary-Gear Discs CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1732,8 +1731,8 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
         }
 
         // Authentic Electromechanical Planetary-Gear Magic Squares Orbit Animation:
-        // Watches #bingoGrid directly, strips A/B/C/D corner badges, faintly highlights
-        // the moving 2x2 square, and smoothly orbits all 4 numbers 90° upright behind the glass!
+        // Keeps the 4 glass panes fixed while 4 upright number discs smoothly orbit
+        // 90° CLOCKWISE behind the glass with zero 1-frame snap and a faint 2x2 highlight!
         const CORNER_SQUARES = [
           [0, 1, 5, 6],
           [3, 4, 8, 9],
@@ -1750,8 +1749,9 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           let lastGridNums = Array.from(bingoGridEl.querySelectorAll('.bingo-cell')).map(getCellNum);
           let activeOrbitRaf = null;
           let activeHaloEl = null;
+          let hiddenCells = [];
 
-          const runPlanetaryOrbit = (cells, sqIndices, prevNums, nextNums) => {
+          const cleanupOrbit = () => {
             if (activeOrbitRaf) {
               cancelAnimationFrame(activeOrbitRaf);
               activeOrbitRaf = null;
@@ -1760,96 +1760,122 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
               activeHaloEl.remove();
               activeHaloEl = null;
             }
-            cells.forEach(c => {
-              c.style.transform = '';
-              c.classList.remove('ms-gear-orbiting');
-            });
+            hiddenCells.forEach(c => c.classList.remove('ms-gear-cell-hidden'));
+            hiddenCells = [];
+          };
 
+          const runPlanetaryOrbit = (cells, sqIndices, prevNums, nextNums) => {
+            cleanupOrbit();
+
+            const gridRect = bingoGridEl.getBoundingClientRect();
             const centers = cells.map(c => {
               const r = c.getBoundingClientRect();
               return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5, r };
             });
 
-            let hubX = 0;
-            let hubY = 0;
             let minL = Infinity;
             let minT = Infinity;
             let maxR = -Infinity;
             let maxB = -Infinity;
             for (const idx of sqIndices) {
-              const c = centers[idx];
-              hubX += c.x;
-              hubY += c.y;
-              minL = Math.min(minL, c.r.left);
-              minT = Math.min(minT, c.r.top);
-              maxR = Math.max(maxR, c.r.right);
-              maxB = Math.max(maxB, c.r.bottom);
+              const r = centers[idx].r;
+              minL = Math.min(minL, r.left);
+              minT = Math.min(minT, r.top);
+              maxR = Math.max(maxR, r.right);
+              maxB = Math.max(maxB, r.bottom);
             }
-            hubX /= 4;
-            hubY /= 4;
 
-            const tracks = [];
-            for (const dstIdx of sqIndices) {
-              const srcIdx = sqIndices.find(j => prevNums[j] === nextNums[dstIdx]);
-              if (srcIdx === undefined) return;
-              const sPos = centers[srcIdx];
-              const dPos = centers[dstIdx];
-              const a0 = Math.atan2(sPos.y - hubY, sPos.x - hubX);
-              const a1 = Math.atan2(dPos.y - hubY, dPos.x - hubX);
-              const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-              const radius = Math.hypot(dPos.x - hubX, dPos.y - hubY);
-              tracks.push({ el: cells[dstIdx], dPos, a0, da, radius });
-            }
-            if (tracks.length !== 4) return;
+            const boxW = maxR - minL;
+            const boxH = maxB - minT;
+            if (boxW < 20 || boxH < 20) return;
 
-            // Faint backlit amber highlight over the active 2x2 square while it orbits
-            const gridRect = bingoGridEl.getBoundingClientRect();
+            const hubX = boxW * 0.5;
+            const hubY = boxH * 0.5;
+
             const halo = document.createElement('div');
             halo.className = 'ms-gear-square-halo';
             halo.dataset.msHalo = '1';
-            halo.style.left = `${Math.round(minL - gridRect.left - 3)}px`;
-            halo.style.top = `${Math.round(minT - gridRect.top - 3)}px`;
-            halo.style.width = `${Math.round(maxR - minL + 6)}px`;
-            halo.style.height = `${Math.round(maxB - minT + 6)}px`;
+            halo.style.left = `${Math.round(minL - gridRect.left)}px`;
+            halo.style.top = `${Math.round(minT - gridRect.top)}px`;
+            halo.style.width = `${Math.round(boxW)}px`;
+            halo.style.height = `${Math.round(boxH)}px`;
             halo.style.opacity = '1';
+
+            const tracks = [];
+            for (const dstIdx of sqIndices) {
+              const numStr = nextNums[dstIdx];
+              const srcIdx = sqIndices.find(j => prevNums[j] === numStr);
+              if (srcIdx === undefined) return;
+
+              const sx = centers[srcIdx].x - minL;
+              const sy = centers[srcIdx].y - minT;
+              const dx = centers[dstIdx].x - minL;
+              const dy = centers[dstIdx].y - minT;
+
+              const a0 = Math.atan2(sy - hubY, sx - hubX);
+              const a1 = Math.atan2(dy - hubY, dx - hubX);
+              const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+              const rx = Math.abs(dx - hubX) * Math.SQRT2;
+              const ry = Math.abs(dy - hubY) * Math.SQRT2;
+
+              const cellEl = cells[dstIdx];
+              const cs = window.getComputedStyle(cellEl);
+              const discSize = Math.round(Math.min(centers[dstIdx].r.width, centers[dstIdx].r.height) * 0.80);
+
+              const disc = document.createElement('div');
+              disc.className = 'ms-gear-disc';
+              disc.dataset.msHalo = '1';
+              disc.textContent = numStr;
+              disc.style.width = `${discSize}px`;
+              disc.style.height = `${discSize}px`;
+              disc.style.fontSize = cs.fontSize || '18px';
+              disc.style.color = cs.color || '#ffffff';
+              disc.style.textShadow = cs.textShadow || 'none';
+              halo.appendChild(disc);
+
+              tracks.push({ disc, cellEl, discHalf: discSize * 0.5, a0, da, rx, ry });
+            }
+            if (tracks.length !== 4) return;
+
+            const placeAt = (ease) => {
+              for (const tr of tracks) {
+                const ang = tr.a0 + tr.da * ease;
+                const cx = hubX + Math.cos(ang) * tr.rx;
+                const cy = hubY + Math.sin(ang) * tr.ry;
+                tr.disc.style.transform = `translate3d(${(cx - tr.discHalf).toFixed(1)}px, ${(cy - tr.discHalf).toFixed(1)}px, 0)`;
+              }
+            };
+
+            // Hide static text on the 4 panes & position discs synchronously at t=0 (ZERO 1-frame snap!)
+            hiddenCells = tracks.map(tr => tr.cellEl);
+            hiddenCells.forEach(c => c.classList.add('ms-gear-cell-hidden'));
+            placeAt(0);
             bingoGridEl.appendChild(halo);
             activeHaloEl = halo;
 
             const DURATION = 560;
-            const startTs = performance.now();
-            tracks.forEach(tr => tr.el.classList.add('ms-gear-orbiting'));
+            let startTs = null;
 
             const stepOrbit = (nowTs) => {
-              const rawT = Math.min(1, (nowTs - startTs) / DURATION);
-              // Smooth electromechanical gear acceleration & pawl settle
+              if (startTs === null) startTs = nowTs;
+              const rawT = Math.max(0, Math.min(1, (nowTs - startTs) / DURATION));
               const ease = rawT < 0.5
                 ? 2 * rawT * rawT
                 : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
-              // Subtle ±3.2° gravity-balanced spindle sway that settles cleanly to 0° upright
-              const swayDeg = Math.sin(rawT * Math.PI * 2) * (1 - rawT) * 3.2;
 
-              for (const tr of tracks) {
-                const ang = tr.a0 + tr.da * ease;
-                const curX = hubX + Math.cos(ang) * tr.radius;
-                const curY = hubY + Math.sin(ang) * tr.radius;
-                const dx = curX - tr.dPos.x;
-                const dy = curY - tr.dPos.y;
-                tr.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${swayDeg.toFixed(2)}deg)`;
-              }
+              placeAt(ease);
 
               if (rawT < 1) {
                 activeOrbitRaf = requestAnimationFrame(stepOrbit);
               } else {
                 activeOrbitRaf = null;
-                for (const tr of tracks) {
-                  tr.el.style.transform = '';
-                  tr.el.classList.remove('ms-gear-orbiting');
-                }
+                hiddenCells.forEach(c => c.classList.remove('ms-gear-cell-hidden'));
+                hiddenCells = [];
                 if (activeHaloEl) {
                   const dyingHalo = activeHaloEl;
                   activeHaloEl = null;
                   dyingHalo.style.opacity = '0';
-                  setTimeout(() => dyingHalo.remove(), 230);
+                  setTimeout(() => dyingHalo.remove(), 210);
                 }
               }
             };
@@ -1857,7 +1883,6 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           };
 
           const gridObs = new MutationObserver((muts) => {
-            // Ignore our own halo node additions/removals
             const onlyHalo = muts.every(m =>
               Array.from(m.addedNodes).every(n => n.dataset && n.dataset.msHalo) &&
               Array.from(m.removedNodes).every(n => n.dataset && n.dataset.msHalo)
@@ -2027,7 +2052,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.65 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.66 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -2035,8 +2060,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.65", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.65", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.66", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.66", html)
     html = re.sub(r"BET\s*/\s*ADVANCE\s*\(1\s*CR\)", "START (1 CR)", html, flags=re.IGNORECASE)
     html = re.sub(r"BET\s*/\s*ADVANCE", "START", html, flags=re.IGNORECASE)
 
@@ -2123,15 +2148,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.65 — Visible 560ms Planetary-Gear ABCD Orbit w/ Faint Square Highlight...")
+    print("Applying v3.9.66 — Smooth Clockwise Planetary-Gear Discs Behind Fixed Glass...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_physics_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.65! Now run:")
-    print('  ./Deploy.sh push "v3.9.65: Fix & slow planetary-gear ABCD orbit w/ faint moving square highlight"')
+    print("\n✅ Updated to v3.9.66! Now run:")
+    print('  ./Deploy.sh push "v3.9.66: Smooth clockwise planetary-gear number discs behind fixed glass"')
 
 
 if __name__ == "__main__":
