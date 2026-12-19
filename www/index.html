@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239c1614' stroke='%23f2cf78' stroke-width='4'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%23fff3c4'%3EB%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.63" />
+  <link rel="stylesheet" href="./css/cabinet.css?v=3.9.64" />
 </head>
 <body class="min-h-[100dvh] flex items-start lg:items-center justify-center p-1.5 sm:p-2">
 
@@ -19,7 +19,7 @@
     <!-- LEFT PANEL: SCORE GLASS (BACKGLASS) -->
     <section id="backglassPanel" class="backglass-panel lg:col-span-6 rounded-xl p-2 sm:p-2.5 flex flex-col min-h-[680px] lg:min-h-0 lg:h-full">
       <canvas id="backglassArtCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
-      <!-- v3.9.63 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
+      <!-- v3.9.64 Multi-Colored Backlit Twinkling Stars on the Pinball Glass -->
       <div id="glassStarLights" aria-hidden="true">
         <span class="glass-star" style="top:10%;left:5%;--gs-color:#ffd84d;--gs-size:15px;--gs-dur:2.4s;--gs-delay:0.0s;">★</span>
         <span class="glass-star" style="top:11%;right:6%;--gs-color:#38e8ff;--gs-size:16px;--gs-dur:2.9s;--gs-delay:0.5s;">✦</span>
@@ -178,7 +178,7 @@
           <div class="flex items-end justify-between mb-1 px-0.5">
             <span id="appVersionBadge" title="App Version"
               class="font-mono-retro text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-amber-400/50 text-amber-200/90 tracking-wider">
-              v3.9.63
+              v3.9.64
             </span>
             <div class="credit-bezel" title="Credits">
               <div class="credit-window" id="creditWheels">
@@ -294,7 +294,7 @@
           <div id="lampExtra3" class="lamp-box rounded py-1 text-center font-oswald font-bold text-[10px] sm:text-xs tracking-wider">3RD EXTRA BALL</div>
         </div>
 
-        <!-- v3.9.63 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
+        <!-- v3.9.64 VINTAGE BACKLIT SHOWTIME LIGHT-SHOW MARQUEE (Bingo Tables) -->
         <div id="bingoShowtimePanel" class="showtime-panel w-full mt-2 rounded-xl p-2 flex flex-col justify-between gap-2 flex-1 min-h-[82px]">
           <!-- Top Jeweled Bulb Chaser Row -->
           <div class="flex items-center justify-between px-2">
@@ -543,7 +543,7 @@
 
       
 
-      <!-- Visual Table Editor Workbench Toolbar (v3.9.63) -->
+      <!-- Visual Table Editor Workbench Toolbar (v3.9.64) -->
       <div id="tableEditorBar" class="hidden flex-col gap-1.5 rounded-xl bg-stone-950/95 border-2 border-cyan-400/80 p-2 shadow-xl shrink-0">
         <!-- Row 1: Placement & Persistence Tools -->
         <div class="flex flex-wrap items-center justify-between gap-1">
@@ -698,7 +698,7 @@
           </div>
         </div>
 
-        <!-- v3.9.63 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
+        <!-- v3.9.64 Bottom Item Searcher (◀ / ▶ + Unified Clickable Pills) -->
         <div id="edItemSearcherBar" class="flex flex-col gap-1.5 pt-1.5 border-t border-cyan-400/40">
           <div class="flex items-center justify-between gap-1">
             <span class="font-oswald text-[10px] font-bold tracking-wider text-cyan-300">🔎 ITEMS</span>
@@ -1058,9 +1058,9 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=3.9.63"></script>
+  <script type="module" src="./js/main.js?v=3.9.64"></script>
 
-  <!-- v3.9.63 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
+  <!-- v3.9.64 Top-Layer Portal for ☰ MENU Dropdown (escapes all backglass stacking contexts) -->
   <script id="cabMenuPortalScript">
     (function () {
       function initCabMenuPortal() {
@@ -1209,7 +1209,7 @@
       const MODES = [
         { id: 'off', label: '📐 3D: OFF', cls: null },
         { id: 'tilt', label: '📐 3D: TILT', cls: 'view-3d-tilt' },
-        { id: 'cabinet', label: '🖥️ 3D: CABINET', cls: 'view-3d-cabinet' }
+        { id: 'cabinet', label: '🖥️ 3D ➔ 2D', cls: 'view-3d-cabinet' }
       ];
 
       let tuneState = { ...DEFAULTS };
@@ -1729,6 +1729,98 @@
           sBtn.addEventListener('pointerup', () => relay('pointerup'));
           sBtn.addEventListener('pointercancel', () => relay('pointercancel'));
           sBtn.addEventListener('pointerleave', () => relay('pointerup'));
+        }
+
+        // Authentic Electromechanical Planetary-Gear Magic Squares Orbit Animation:
+        // Numbers physically orbit 90° around the square's hub behind the glass while staying upright!
+        const msControls = document.getElementById('magicSquaresControls');
+        if (msControls && !msControls.dataset.gearAnimWired) {
+          msControls.dataset.gearAnimWired = '1';
+          msControls.addEventListener('click', () => {
+            const grid = document.getElementById('bingoGrid');
+            if (!grid) return;
+            const beforeCells = Array.from(grid.querySelectorAll('.bingo-cell'));
+            if (beforeCells.length < 25) return;
+            const beforeNums = beforeCells.map(c => (c.textContent || '').trim());
+            const beforeCenters = beforeCells.map(c => {
+              const r = c.getBoundingClientRect();
+              return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+            });
+
+            requestAnimationFrame(() => {
+              const afterCells = Array.from(grid.querySelectorAll('.bingo-cell'));
+              if (afterCells.length < 25) return;
+              const afterNums = afterCells.map(c => (c.textContent || '').trim());
+              const changedIdx = [];
+              for (let i = 0; i < 25; i++) {
+                if (beforeNums[i] !== afterNums[i]) changedIdx.push(i);
+              }
+              if (changedIdx.length !== 4) return;
+
+              const afterCenters = afterCells.map(c => {
+                const r = c.getBoundingClientRect();
+                return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+              });
+
+              // Compute planetary gear hub center (average of the 4 cells in this 2x2 square)
+              let hubX = 0;
+              let hubY = 0;
+              changedIdx.forEach(i => {
+                hubX += afterCenters[i].x;
+                hubY += afterCenters[i].y;
+              });
+              hubX /= 4;
+              hubY /= 4;
+
+              // Map each destination cell back to its exact pre-rotation source cell
+              const tracks = [];
+              for (const dstIdx of changedIdx) {
+                const srcIdx = changedIdx.find(j => beforeNums[j] === afterNums[dstIdx]);
+                if (srcIdx === undefined) continue;
+                const sPos = beforeCenters[srcIdx];
+                const dPos = afterCenters[dstIdx];
+                const a0 = Math.atan2(sPos.y - hubY, sPos.x - hubX);
+                const a1 = Math.atan2(dPos.y - hubY, dPos.x - hubX);
+                const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+                const radius = Math.hypot(dPos.x - hubX, dPos.y - hubY);
+                tracks.push({ el: afterCells[dstIdx], dPos, a0, da, radius });
+              }
+              if (tracks.length !== 4) return;
+
+              const DURATION = 360;
+              const startTs = performance.now();
+              tracks.forEach(tr => tr.el.classList.add('ms-gear-orbiting'));
+
+              const stepOrbit = (nowTs) => {
+                const rawT = Math.min(1, (nowTs - startTs) / DURATION);
+                // Smooth electromechanical gear acceleration with gentle spring-pawl settle
+                const ease = rawT < 0.5
+                  ? 2 * rawT * rawT
+                  : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+                // Subtle ±2.5° gravity-balanced pendulum sway that settles cleanly to 0° upright
+                const swayDeg = Math.sin(rawT * Math.PI * 2) * (1 - rawT) * 2.6;
+
+                for (const tr of tracks) {
+                  const ang = tr.a0 + tr.da * ease;
+                  const curX = hubX + Math.cos(ang) * tr.radius;
+                  const curY = hubY + Math.sin(ang) * tr.radius;
+                  const dx = curX - tr.dPos.x;
+                  const dy = curY - tr.dPos.y;
+                  tr.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${swayDeg.toFixed(2)}deg)`;
+                }
+
+                if (rawT < 1) {
+                  requestAnimationFrame(stepOrbit);
+                } else {
+                  for (const tr of tracks) {
+                    tr.el.style.transform = '';
+                    tr.el.classList.remove('ms-gear-orbiting');
+                  }
+                }
+              };
+              requestAnimationFrame(stepOrbit);
+            });
+          }, true);
         }
 
         // Watch body class changes cleanly (with re-entrancy & signature guard — zero freeze!)

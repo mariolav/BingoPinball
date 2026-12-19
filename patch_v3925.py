@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """
-v3.9.63 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.64 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Restores the full 3D Cabinet #playfieldWrapper transform (perspective,
-     rotateX, scaleX, height & 3D side flippers) and fixes the unclosed CSS
-     brace that flattened 3D mode in v3.9.62.
-  2. Preserves the 3D Perspective Brushed-Metal Lockdown Bar in both 3D: TILT
-     and 3D: CABINET modes, plus "Start" text in the Backglass, bouncy gate
-     spring door, snug 4-digit credit bezel, locked Edit sizing & Extra Balls.
-  3. Adds a built-in CSS brace-balance verifier alongside HTML & JS checks.
-  4. Bumps www/index.html to v3.9.63.
+  1. Adds authentic electromechanical planetary-gear Magic Squares rotation on
+     #bingoGrid: the 4 numbers physically orbit 90° along their circular path
+     behind the glass while staying upright (with subtle pendulum balance).
+  2. Tucks the Brushed-Metal Lockdown Bar up cleanly over the remaining bottom
+     wood strip in 2D, Edit, and 3D Cabinet modes.
+  3. Clarifies the top-left 3D button label to "🖥️ 3D ➔ 2D" while in 3D Cabinet.
+  4. Bumps www/index.html to v3.9.64.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.63: Fix 3D Cabinet CSS transform, 3D Lockdown Bar & add CSS brace verifier"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.64: Planetary-gear upright ABCD rotation, flush Lockdown Bar & 3D->2D label"
 """
 
 import re
@@ -170,8 +169,8 @@ body.edit-workbench-open #machineInfoPlaque {
   body.edit-workbench-open #playfieldWrapper {
     flex: 1 1 auto !important;
     min-height: 0 !important;
-    height: calc(100% - 54px) !important;
-    max-height: calc(100% - 54px) !important;
+    height: calc(100% - 34px) !important;
+    max-height: calc(100% - 34px) !important;
     width: auto !important;
     max-width: 100% !important;
     aspect-ratio: 468 / 780 !important;
@@ -202,13 +201,24 @@ body:not(.view-3d-cabinet):not(.edit-workbench-open) section:has(#playfieldWrapp
 body:not(.view-3d-cabinet):not(.edit-workbench-open) #playfieldWrapper {
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  height: calc(100% - 54px) !important;
-  max-height: calc(100% - 54px) !important;
+  height: calc(100% - 34px) !important;
+  max-height: calc(100% - 34px) !important;
   width: auto !important;
   max-width: 100% !important;
   aspect-ratio: 468 / 780 !important;
   margin: 0 auto !important;
   border-radius: 10px 10px 2px 2px !important;
+}
+
+/* Mechanical Planetary-Gear Magic Squares Orbiting Cell Styling */
+#bingoGrid {
+  overflow: hidden !important;
+}
+#bingoGrid .bingo-cell.ms-gear-orbiting {
+  position: relative !important;
+  z-index: 25 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72), inset 0 0 8px rgba(255, 224, 130, 0.35) !important;
+  will-change: transform;
 }
 
 /* Always-accessible Top-Left 3D & Fullscreen Controls */
@@ -231,7 +241,7 @@ section:has(#playfieldWrapper) > div:has(#btnPlunger),
 section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: relative !important;
   z-index: 40 !important;
-  margin-top: -2px !important;
+  margin-top: -22px !important;
   margin-left: auto !important;
   margin-right: auto !important;
   border-radius: 5px 5px 10px 10px !important;
@@ -498,13 +508,13 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > 
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
   left: 50% !important;
-  bottom: 12px !important;
+  bottom: 22px !important;
   transform-origin: 50% 0% !important;
   transform: translateX(-50%) perspective(880px) rotateX(20deg) !important;
   width: min(95vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.48)) !important;
   min-width: 440px !important;
-  height: 52px !important;
-  min-height: 52px !important;
+  height: 54px !important;
+  min-height: 54px !important;
   padding: 5px 14px !important;
   border-radius: 7px 7px 14px 14px !important;
   border-top: 2.5px solid #ffffff !important;
@@ -684,7 +694,7 @@ def patch_cabinet_css() -> None:
         print("  [ERROR] cabinet.css failed CSS brace-balance verification! Aborting write.", file=sys.stderr)
         sys.exit(1)
     write_text(rel, css)
-    print("  [OK] Updated & verified v3.9.63 3D Cabinet + Lockdown Bar CSS in cabinet.css")
+    print("  [OK] Updated & verified v3.9.64 3D Cabinet + Flush Lockdown Bar CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1185,7 +1195,7 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
       const MODES = [
         { id: 'off', label: '📐 3D: OFF', cls: null },
         { id: 'tilt', label: '📐 3D: TILT', cls: 'view-3d-tilt' },
-        { id: 'cabinet', label: '🖥️ 3D: CABINET', cls: 'view-3d-cabinet' }
+        { id: 'cabinet', label: '🖥️ 3D ➔ 2D', cls: 'view-3d-cabinet' }
       ];
 
       let tuneState = { ...DEFAULTS };
@@ -1707,6 +1717,98 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           sBtn.addEventListener('pointerleave', () => relay('pointerup'));
         }
 
+        // Authentic Electromechanical Planetary-Gear Magic Squares Orbit Animation:
+        // Numbers physically orbit 90° around the square's hub behind the glass while staying upright!
+        const msControls = document.getElementById('magicSquaresControls');
+        if (msControls && !msControls.dataset.gearAnimWired) {
+          msControls.dataset.gearAnimWired = '1';
+          msControls.addEventListener('click', () => {
+            const grid = document.getElementById('bingoGrid');
+            if (!grid) return;
+            const beforeCells = Array.from(grid.querySelectorAll('.bingo-cell'));
+            if (beforeCells.length < 25) return;
+            const beforeNums = beforeCells.map(c => (c.textContent || '').trim());
+            const beforeCenters = beforeCells.map(c => {
+              const r = c.getBoundingClientRect();
+              return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+            });
+
+            requestAnimationFrame(() => {
+              const afterCells = Array.from(grid.querySelectorAll('.bingo-cell'));
+              if (afterCells.length < 25) return;
+              const afterNums = afterCells.map(c => (c.textContent || '').trim());
+              const changedIdx = [];
+              for (let i = 0; i < 25; i++) {
+                if (beforeNums[i] !== afterNums[i]) changedIdx.push(i);
+              }
+              if (changedIdx.length !== 4) return;
+
+              const afterCenters = afterCells.map(c => {
+                const r = c.getBoundingClientRect();
+                return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+              });
+
+              // Compute planetary gear hub center (average of the 4 cells in this 2x2 square)
+              let hubX = 0;
+              let hubY = 0;
+              changedIdx.forEach(i => {
+                hubX += afterCenters[i].x;
+                hubY += afterCenters[i].y;
+              });
+              hubX /= 4;
+              hubY /= 4;
+
+              // Map each destination cell back to its exact pre-rotation source cell
+              const tracks = [];
+              for (const dstIdx of changedIdx) {
+                const srcIdx = changedIdx.find(j => beforeNums[j] === afterNums[dstIdx]);
+                if (srcIdx === undefined) continue;
+                const sPos = beforeCenters[srcIdx];
+                const dPos = afterCenters[dstIdx];
+                const a0 = Math.atan2(sPos.y - hubY, sPos.x - hubX);
+                const a1 = Math.atan2(dPos.y - hubY, dPos.x - hubX);
+                const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+                const radius = Math.hypot(dPos.x - hubX, dPos.y - hubY);
+                tracks.push({ el: afterCells[dstIdx], dPos, a0, da, radius });
+              }
+              if (tracks.length !== 4) return;
+
+              const DURATION = 360;
+              const startTs = performance.now();
+              tracks.forEach(tr => tr.el.classList.add('ms-gear-orbiting'));
+
+              const stepOrbit = (nowTs) => {
+                const rawT = Math.min(1, (nowTs - startTs) / DURATION);
+                // Smooth electromechanical gear acceleration with gentle spring-pawl settle
+                const ease = rawT < 0.5
+                  ? 2 * rawT * rawT
+                  : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+                // Subtle ±2.5° gravity-balanced pendulum sway that settles cleanly to 0° upright
+                const swayDeg = Math.sin(rawT * Math.PI * 2) * (1 - rawT) * 2.6;
+
+                for (const tr of tracks) {
+                  const ang = tr.a0 + tr.da * ease;
+                  const curX = hubX + Math.cos(ang) * tr.radius;
+                  const curY = hubY + Math.sin(ang) * tr.radius;
+                  const dx = curX - tr.dPos.x;
+                  const dy = curY - tr.dPos.y;
+                  tr.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${swayDeg.toFixed(2)}deg)`;
+                }
+
+                if (rawT < 1) {
+                  requestAnimationFrame(stepOrbit);
+                } else {
+                  for (const tr of tracks) {
+                    tr.el.style.transform = '';
+                    tr.el.classList.remove('ms-gear-orbiting');
+                  }
+                }
+              };
+              requestAnimationFrame(stepOrbit);
+            });
+          }, true);
+        }
+
         // Watch body class changes cleanly (with re-entrancy & signature guard — zero freeze!)
         const bodyObs = new MutationObserver(() => {
           syncCabinetLayout();
@@ -1842,7 +1944,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.63 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.64 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1850,8 +1952,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.63", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.63", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.64", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.64", html)
     html = re.sub(r"BET\s*/\s*ADVANCE\s*\(1\s*CR\)", "START (1 CR)", html, flags=re.IGNORECASE)
     html = re.sub(r"BET\s*/\s*ADVANCE", "START", html, flags=re.IGNORECASE)
 
@@ -1938,15 +2040,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.63 — Fix 3D Cabinet CSS Transform, 3D Lockdown Bar & CSS Brace Verifier...")
+    print("Applying v3.9.64 — Planetary-Gear Upright ABCD Rotation, Flush Lockdown Bar & 3D->2D Label...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_physics_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.63! Now run:")
-    print('  ./Deploy.sh push "v3.9.63: Fix 3D Cabinet CSS transform, 3D Lockdown Bar & add CSS brace verifier"')
+    print("\n✅ Updated to v3.9.64! Now run:")
+    print('  ./Deploy.sh push "v3.9.64: Planetary-gear upright ABCD rotation, flush Lockdown Bar & 3D->2D label"')
 
 
 if __name__ == "__main__":
