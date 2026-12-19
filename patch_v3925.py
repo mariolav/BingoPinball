@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
 """
-v3.9.62 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.63 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Upgrades the Brushed-Metal Lockdown Bar into true 3D perspective in both
-     3D: TILT and 3D: CABINET modes — complete with a thick extruded metallic
-     front bezel lip, raised 3D buttons, and live edge-to-edge width matching
-     against the flared 3D wooden cabinet.
-  2. Replaces "BET / ADVANCE" text in the Backglass status display with "Start"
-     across both initial HTML and live status messages in backglass.js.
-  3. Preserves the bouncy upper-right gate spring door, snug 4-digit credit
-     bezel, 3D switch from Edit Mode, locked Edit sizing & pre-Ball-1 Extra Balls.
-  4. Bumps www/index.html to v3.9.62 with full JS delimiter & HTML balance checks.
+  1. Restores the full 3D Cabinet #playfieldWrapper transform (perspective,
+     rotateX, scaleX, height & 3D side flippers) and fixes the unclosed CSS
+     brace that flattened 3D mode in v3.9.62.
+  2. Preserves the 3D Perspective Brushed-Metal Lockdown Bar in both 3D: TILT
+     and 3D: CABINET modes, plus "Start" text in the Backglass, bouncy gate
+     spring door, snug 4-digit credit bezel, locked Edit sizing & Extra Balls.
+  3. Adds a built-in CSS brace-balance verifier alongside HTML & JS checks.
+  4. Bumps www/index.html to v3.9.63.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.62: 3D perspective Lockdown Bar & replace Bet/Advance with Start in glass"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.63: Fix 3D Cabinet CSS transform, 3D Lockdown Bar & add CSS brace verifier"
 """
 
 import re
@@ -461,6 +460,39 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) {
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   position: relative !important;
   width: var(--cab-pf-w) !important;
+  height: var(--cab-pf-h) !important;
+  max-height: var(--cab-pf-h) !important;
+  margin: 0 auto !important;
+  transform-origin: 50% 0% !important;
+  transform: perspective(var(--cab-persp)) translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
+  border-radius: 6px 6px 14px 14px !important;
+  box-shadow:
+    0 12px 0 #3f210f,
+    0 17px 0 #241107,
+    0 28px 46px rgba(0, 0, 0, 0.88) !important;
+  z-index: 15 !important;
+}
+
+/* 3D Wooden-Side Red Arcade Flipper Buttons (shown only on Pinball tables in 3D Cabinet) */
+.cab-side-flipper {
+  display: none;
+}
+body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) .cab-side-flipper {
+  display: block;
+  position: absolute;
+  bottom: 14%;
+  width: 14px;
+  height: 36px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 40% 35%, #fca5a5 0%, #dc2626 55%, #7f1d1d 100%);
+  border: 1.5px solid #fef2f2;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.78);
+  z-index: 30;
+  cursor: pointer;
+}
+#cabSideFlipLeft { left: -10px; }
+#cabSideFlipRight { right: -10px; }
+
 /* Fixed Edge-to-Edge 3D Perspective Brushed-Metal Lockdown Bar in 3D Cabinet */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
@@ -575,24 +607,41 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
   height: 14px;
 }
 #cab3dTuner .tune-step {
-  width: 18px;
-  height: 18px;
+  background: #1f2937;
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
   border-radius: 4px;
-  background: #292524;
-  border: 1px solid #57534e;
-  color: #fef3c7;
-  font-size: 9px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 16px;
   cursor: pointer;
+}
+#cab3dTuner .tune-step:hover {
+  background: #374151;
 }
 '''
 
 
+def _verify_css_braces(css_text: str) -> bool:
+    """Verify balanced { and } outside comments/strings so a clipped CSS rule is never written."""
+    clean = re.sub(r"/\*[\s\S]*?\*/", "", css_text)
+    depth = 0
+    for ch in clean:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+
 def patch_cabinet_css() -> None:
-    """Install/refresh v3.9.59 CSS in www/css/cabinet.css."""
+    """Install/refresh v3.9.63 CSS in www/css/cabinet.css with brace-balance verification."""
     rel = "css/cabinet.css"
     css = read_text(rel)
 
-    # Cleanly strip any prior v3.9.24..v3.9.59 3D CSS block before appending
+    # Cleanly strip any prior v3.9.24..v3.9.63 3D CSS block before appending
     for marker in [
         "/* === v3.9.59 Hide Glass Action Row",
         "/* === v3.9.58 Credit-Fed Extra Ball",
@@ -631,8 +680,11 @@ def patch_cabinet_css() -> None:
             css = css[:css.index(marker)].rstrip()
 
     css = css.rstrip() + "\n\n" + CABINET_3D_CSS.lstrip("\n")
+    if not _verify_css_braces(css):
+        print("  [ERROR] cabinet.css failed CSS brace-balance verification! Aborting write.", file=sys.stderr)
+        sys.exit(1)
     write_text(rel, css)
-    print("  [OK] Updated v3.9.59 clean glass & cabinet CSS in cabinet.css")
+    print("  [OK] Updated & verified v3.9.63 3D Cabinet + Lockdown Bar CSS in cabinet.css")
 
 
 # =============================================================================
@@ -1790,7 +1842,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.62 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.63 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1798,8 +1850,8 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.62", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.62", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.63", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.63", html)
     html = re.sub(r"BET\s*/\s*ADVANCE\s*\(1\s*CR\)", "START (1 CR)", html, flags=re.IGNORECASE)
     html = re.sub(r"BET\s*/\s*ADVANCE", "START", html, flags=re.IGNORECASE)
 
@@ -1886,15 +1938,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.62 — 3D Perspective Lockdown Bar & Replace Bet/Advance With Start in Glass...")
+    print("Applying v3.9.63 — Fix 3D Cabinet CSS Transform, 3D Lockdown Bar & CSS Brace Verifier...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_physics_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.62! Now run:")
-    print('  ./Deploy.sh push "v3.9.62: 3D perspective Lockdown Bar & replace Bet/Advance with Start in glass"')
+    print("\n✅ Updated to v3.9.63! Now run:")
+    print('  ./Deploy.sh push "v3.9.63: Fix 3D Cabinet CSS transform, 3D Lockdown Bar & add CSS brace verifier"')
 
 
 if __name__ == "__main__":

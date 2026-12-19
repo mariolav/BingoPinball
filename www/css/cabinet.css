@@ -1778,6 +1778,39 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) {
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   position: relative !important;
   width: var(--cab-pf-w) !important;
+  height: var(--cab-pf-h) !important;
+  max-height: var(--cab-pf-h) !important;
+  margin: 0 auto !important;
+  transform-origin: 50% 0% !important;
+  transform: perspective(var(--cab-persp)) translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
+  border-radius: 6px 6px 14px 14px !important;
+  box-shadow:
+    0 12px 0 #3f210f,
+    0 17px 0 #241107,
+    0 28px 46px rgba(0, 0, 0, 0.88) !important;
+  z-index: 15 !important;
+}
+
+/* 3D Wooden-Side Red Arcade Flipper Buttons (shown only on Pinball tables in 3D Cabinet) */
+.cab-side-flipper {
+  display: none;
+}
+body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) .cab-side-flipper {
+  display: block;
+  position: absolute;
+  bottom: 14%;
+  width: 14px;
+  height: 36px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 40% 35%, #fca5a5 0%, #dc2626 55%, #7f1d1d 100%);
+  border: 1.5px solid #fef2f2;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.78);
+  z-index: 30;
+  cursor: pointer;
+}
+#cabSideFlipLeft { left: -10px; }
+#cabSideFlipRight { right: -10px; }
+
 /* Fixed Edge-to-Edge 3D Perspective Brushed-Metal Lockdown Bar in 3D Cabinet */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
@@ -1892,12 +1925,15 @@ body.view-3d-cabinet.tuner-open:not(.edit-workbench-open) #cab3dTuner {
   height: 14px;
 }
 #cab3dTuner .tune-step {
-  width: 18px;
-  height: 18px;
+  background: #1f2937;
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
   border-radius: 4px;
-  background: #292524;
-  border: 1px solid #57534e;
-  color: #fef3c7;
-  font-size: 9px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 16px;
   cursor: pointer;
+}
+#cab3dTuner .tune-step:hover {
+  background: #374151;
 }
