@@ -1210,6 +1210,7 @@ export function createPhysicsEngine({
         }
 
         // Deflection Posts & Upper-Left Rubber Stopper
+
         // === v3.9.61 START Upper-Right Gate Spring Door Bounce ===
         // One-way gate spring from arch housing (410, 100.5) to tip (395.5, 113.5):
         // balls exit the shooter lane freely, but bounce crisply off the spring from the playfield side!

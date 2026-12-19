@@ -129,7 +129,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
 
   // Format all-caps status messages into compact, readable Proper/Sentence Case so they fit on 1 line
   function formatStatusText(raw) {
-    const s = String(raw || '').trim();
+    const s = String(raw || '').trim().replace(/BET\s*\/\s*ADVANCE/gi, 'START');
     if (!s) return '';
     // Only convert if the message is predominantly uppercase
     const letters = s.replace(/[^A-Za-z]/g, '');
@@ -142,7 +142,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     // Preserve common pinball/arcade acronyms & odds tokens
     const keepUpper = {
       'cr': 'CR', 'pts': 'PTS', 'ok': 'OK', 'bg': 'BG', 'svg': 'SVG', 'json': 'JSON',
-      'sqlite': 'SQLite', 'bally': 'Bally', 'bingo': 'Bingo', 'magic': 'Magic',
+      'sqlite': 'SQLite', 'bally': 'Bally', 'bingo': 'Bingo', 'magic': 'Magic', 'start': 'Start',
       '1x': '1X', '2x': '2X', '3x': '3X', '4x': '4X', '5x': '5X', '6x': '6X', '7x': '7X', '8x': '8X',
       'a-b-c': 'A-B-C', '1st': '1st', '2nd': '2nd', '3rd': '3rd', '4th': '4th', '5th': '5th'
     };
@@ -1015,7 +1015,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       state.phase === 'GAME_OVER' ||
       (state.ballsRemaining <= 0 && !physics.ball?.active)
     );
-    btnBet.textContent = isGameEnded ? 'NEW GAME (1 CR)' : 'BET / ADVANCE (1 CR)';
+    btnBet.textContent = isGameEnded ? 'NEW GAME (1 CR)' : 'START (1 CR)';
     btnBet.disabled = state.phase === 'PAYING' || (!isGameEnded && state.phase === 'PLAYING');
 
     const btnExtra = document.getElementById('btnExtraBall');
@@ -1278,7 +1278,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
       if (state.currentWin > 0 && state.credits >= 9999) {
         setStatus(`COUNTER FULL (9999)! PAID ${paidSoFar} CR — ${state.currentWin} CR REMAINING IN WON.`);
       } else {
-        setStatus(`PAID ${paidSoFar} CREDITS! PRESS BET / ADVANCE FOR NEXT GAME.`);
+        setStatus(`PAID ${paidSoFar} CREDITS! PRESS START FOR NEXT GAME.`);
       }
       state.phase = 'EXTRA_OR_COLLECT';
       updateUI();
@@ -1328,7 +1328,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     updateUI();
   }
 
-  // === v3.9.0 Clean ☰ MENU Pull-Down & Bet/Advance Showtime Hook ===
+  // === v3.9.0 Clean ☰ MENU Pull-Down & START Showtime Hook ===
   (function initCabinetMenuDropdown() {
     const menuBtn = document.getElementById('btnCabMenu');
     const menuDrop = document.getElementById('cabMenuDropdown');
@@ -1384,7 +1384,7 @@ export function createBackglassUI({ state, getTable, audio, physics, onStartNewG
     }
   })();
 
-  // Guarantee BET / ADVANCE button always fires the vivid 5-box Showtime + Sequential 1X->8X light show
+  // Guarantee START button always fires the vivid 5-box Showtime + Sequential 1X->8X light show
   const _startBetBtn = document.getElementById('btnStartGame');
   if (_startBetBtn) {
     _startBetBtn.addEventListener('click', () => {

@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """
-v3.9.61 Complete Standalone Patcher for BingoPinball (Modular www/ version).
+v3.9.62 Complete Standalone Patcher for BingoPinball (Modular www/ version).
 
 100% self-contained & idempotent (never touches SQLite or shared_tables.json):
-  1. Makes the upper-right arch gate spring door a real one-way bouncing spring
-     element in www/js/engine/physics.js (balls still exit the shooter lane
-     freely, but bounce crisply off the spring from the playfield side).
-  2. Fixes the 4-digit credit counter metallic backplate in www/css/cabinet.css
-     so it wraps snugly and symmetrically around the 4 digits with no empty gap.
-  3. Enables switching directly to 3D from ☰ MENU while in Edit Mode (auto-closes
-     Edit Mode cleanly instead of requiring the red ✕ first).
-  4. Bumps www/index.html to v3.9.61 with full JS delimiter & HTML balance checks.
+  1. Upgrades the Brushed-Metal Lockdown Bar into true 3D perspective in both
+     3D: TILT and 3D: CABINET modes — complete with a thick extruded metallic
+     front bezel lip, raised 3D buttons, and live edge-to-edge width matching
+     against the flared 3D wooden cabinet.
+  2. Replaces "BET / ADVANCE" text in the Backglass status display with "Start"
+     across both initial HTML and live status messages in backglass.js.
+  3. Preserves the bouncy upper-right gate spring door, snug 4-digit credit
+     bezel, 3D switch from Edit Mode, locked Edit sizing & pre-Ball-1 Extra Balls.
+  4. Bumps www/index.html to v3.9.62 with full JS delimiter & HTML balance checks.
 
 Usage:
   cd /Volume1/MNPpc/BingoPinball
   sed -i 's/\r$//' patch_v3925.py
-  python3 patch_v3925.py && ./Deploy.sh push "v3.9.61: Bouncy gate spring door, snug 4-digit credit bezel & 3D menu switch from Edit"
+  python3 patch_v3925.py && ./Deploy.sh push "v3.9.62: 3D perspective Lockdown Bar & replace Bet/Advance with Start in glass"
 """
 
 import re
@@ -364,6 +365,20 @@ body.view-3d-tilt:not(.edit-workbench-open) #playfieldWrapper {
   transform-origin: 50% 56%;
   box-shadow: 0 10px 0 #3f210f, 0 14px 0 #241107, 0 24px 36px rgba(0, 0, 0, 0.76);
 }
+body.view-3d-tilt:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
+body.view-3d-tilt:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
+  transform-origin: 50% 0% !important;
+  transform: perspective(1200px) rotateX(12deg) !important;
+  border-radius: 5px 5px 12px 12px !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.45),
+    0 2px 0 #8a96a3,
+    0 4px 0 #64707d,
+    0 6px 0 #3d4650,
+    0 8px 0 #222830,
+    0 14px 20px rgba(0, 0, 0, 0.72) !important;
+}
 
 /* === Mode 2: Full-Screen 3D Arcade Cabinet (Baked-In v3.9.42 Tuned Defaults) === */
 :root {
@@ -446,61 +461,61 @@ body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) {
 body.view-3d-cabinet:not(.edit-workbench-open) #playfieldWrapper {
   position: relative !important;
   width: var(--cab-pf-w) !important;
-  height: var(--cab-pf-h) !important;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0 auto !important;
-  transform-origin: 50% 0% !important;
-  transform: perspective(var(--cab-persp)) translateY(var(--cab-ty)) rotateX(var(--cab-tilt)) scaleX(var(--cab-sx)) !important;
-  border-radius: 6px 6px 14px 14px !important;
-  box-shadow:
-    0 12px 0 #4a2712,
-    0 18px 0 #261207,
-    0 34px 54px rgba(0, 0, 0, 0.92) !important;
-  overflow: visible !important;
-}
-
-/* Hide floating red flipper bar over the apron in 3D Cabinet (side red cabinet buttons replace it!) */
-body.view-3d-cabinet:not(.edit-workbench-open) #flipperBar {
-  display: none !important;
-}
-
-/* 3D Wooden-Side Red Flipper Buttons (visible ONLY in 3D Cabinet on flipper tables) */
-.cab-side-flipper {
-  display: none;
-}
-body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) .cab-side-flipper {
-  display: block;
-  position: absolute;
-  bottom: 18%;
-  width: 12px;
-  height: 46px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #7f1d1d 0%, #ef4444 50%, #fca5a5 100%);
-  border: 1.5px solid #450a0a;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.85), inset 0 0 4px rgba(255, 255, 255, 0.45);
-  z-index: 60;
-  cursor: pointer;
-}
-body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #cabSideFlipLeft {
-  left: -13px;
-}
-body.view-3d-cabinet.mode-pinball:not(.edit-workbench-open) #cabSideFlipRight {
-  right: -13px;
-  background: linear-gradient(90deg, #fca5a5 0%, #ef4444 50%, #7f1d1d 100%);
-}
-
-/* Fixed Edge-to-Edge Brushed-Metal Lockdown Bar in 3D Cabinet (seated cleanly at bottom) */
+/* Fixed Edge-to-Edge 3D Perspective Brushed-Metal Lockdown Bar in 3D Cabinet */
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger),
 body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) {
   position: fixed !important;
   left: 50% !important;
-  bottom: 8px !important;
-  transform: translateX(-50%) !important;
-  width: min(94vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.48)) !important;
-  min-width: 460px !important;
+  bottom: 12px !important;
+  transform-origin: 50% 0% !important;
+  transform: translateX(-50%) perspective(880px) rotateX(20deg) !important;
+  width: min(95vw, calc(var(--cab-pf-w) * var(--cab-sx) * 1.48)) !important;
+  min-width: 440px !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  padding: 5px 14px !important;
+  border-radius: 7px 7px 14px 14px !important;
+  border-top: 2.5px solid #ffffff !important;
+  border-bottom: 2px solid #2b333c !important;
+  background:
+    linear-gradient(180deg, #ffffff 0%, #e4ebf2 12%, #bcc7d2 36%, #94a1ae 62%, #c8d2dc 84%, #6a7682 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    inset 0 -4px 6px rgba(15, 23, 42, 0.42),
+    0 2px 0 #94a1ae,
+    0 5px 0 #6e7b88,
+    0 8px 0 #48525d,
+    0 11px 0 #262c33,
+    0 18px 30px rgba(0, 0, 0, 0.9) !important;
   z-index: 65 !important;
   margin: 0 !important;
+}
+
+/* Raised 3D keycap depth on Lockdown Bar buttons while in 3D Cabinet mode */
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnPlunger) button:not(#btnPlunger):not(#btnLaunch):not(#btnLockdownStart),
+body.view-3d-cabinet:not(.edit-workbench-open) section:has(#playfieldWrapper) > div:has(#btnLaunch) button:not(#btnPlunger):not(#btnLaunch):not(#btnLockdownStart) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 3px 0 #334155,
+    0 5px 0 #0f172a,
+    0 6px 8px rgba(0, 0, 0, 0.6) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLockdownStart {
+  box-shadow:
+    0 0 0 1.5px #334155,
+    inset 0 2px 3px rgba(255, 255, 255, 0.65),
+    0 0 10px rgba(34, 197, 94, 0.65),
+    0 3px 0 #14532d,
+    0 5px 8px rgba(0, 0, 0, 0.82) !important;
+}
+body.view-3d-cabinet:not(.edit-workbench-open) #btnPlunger,
+body.view-3d-cabinet:not(.edit-workbench-open) #btnLaunch {
+  box-shadow:
+    0 0 0 2px #334155,
+    inset 0 2px 4px rgba(255, 255, 255, 0.34),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.92),
+    0 3px 0 #1e293b,
+    0 6px 10px rgba(0, 0, 0, 0.85) !important;
 }
 
 /* Coin Door strip hidden (START is on Lockdown Bar; +10 CREDITS & COLLECT WIN are in ☰ MENU) */
@@ -966,6 +981,21 @@ def patch_credit_fed_extra_balls() -> None:
         print("  [OK] handleBetAdvance() already handles new game after all balls or TILT")
     else:
         print("  [WARN] Could not locate EXTRA_OR_COLLECT check in handleBetAdvance()", file=sys.stderr)
+
+    # 7. Replace "BET / ADVANCE" with "Start" in Backglass status text & formatStatusText()
+    if "replace(/BET\\s*\\/\\s*ADVANCE/gi, 'START')" not in code:
+        old_fmt = "const s = String(raw || '').trim();"
+        new_fmt = "const s = String(raw || '').trim().replace(/BET\\s*\\/\\s*ADVANCE/gi, 'START');"
+        if old_fmt in code:
+            code = code.replace(old_fmt, new_fmt, 1)
+        code = code.replace(
+            "'magic': 'Magic',",
+            "'magic': 'Magic', 'start': 'Start',",
+            1,
+        )
+    code = re.sub(r"BET\s*/\s*ADVANCE\s*\(1\s*CR\)", "START (1 CR)", code, flags=re.IGNORECASE)
+    code = re.sub(r"BET\s*/\s*ADVANCE", "START", code, flags=re.IGNORECASE)
+    print("  [OK] Replaced 'BET / ADVANCE' glass messages with 'Start' in backglass.js")
 
     if not _verify_js_delimiters(code):
         print("  [ERROR] backglass.js failed JS delimiter verification! Aborting write.", file=sys.stderr)
@@ -1525,7 +1555,14 @@ CAB_OVERLAYS_AND_SCRIPT_HTML = r'''
           const w = pfWrapper.offsetWidth;
           if (lockdownBar) {
             if (inCab) {
-              lockdownBar.style.removeProperty('width');
+              // Match the flared bottom wooden edge of the 3D cabinet exact edge-to-edge!
+              const cabRect = pfWrapper.getBoundingClientRect();
+              const cabW = Math.round(Math.max(440, Math.min(window.innerWidth * 0.95, cabRect.width + 6)));
+              if (cabRect.width > 200) {
+                lockdownBar.style.setProperty('width', `${cabW}px`, 'important');
+              } else {
+                lockdownBar.style.removeProperty('width');
+              }
             } else if (w > 120) {
               lockdownBar.style.setProperty('width', `${w}px`, 'important');
             }
@@ -1753,7 +1790,7 @@ def _recover_clean_index_html_from_git() -> str | None:
 
 
 def patch_index_html() -> None:
-    """Update www/index.html to v3.9.61 with verified HTML & JS balance."""
+    """Update www/index.html to v3.9.62 with verified HTML & JS balance."""
     html = read_text("index.html")
     if not _is_html_balanced(html):
         print("  [INFO] Detected unbalanced tags in index.html — restoring clean Git baseline...")
@@ -1761,8 +1798,10 @@ def patch_index_html() -> None:
         if recovered:
             html = recovered
 
-    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.61", html)
-    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.61", html)
+    html = re.sub(r"\bv\d+\.\d+\.\d+\b", "v3.9.62", html)
+    html = re.sub(r"\?v=\d+\.\d+\.\d+", "?v=3.9.62", html)
+    html = re.sub(r"BET\s*/\s*ADVANCE\s*\(1\s*CR\)", "START (1 CR)", html, flags=re.IGNORECASE)
+    html = re.sub(r"BET\s*/\s*ADVANCE", "START", html, flags=re.IGNORECASE)
 
     # 1. Strip any prior 3D top controls, stray TUNE/Fullscreen buttons, side flippers, coin pad, tuner, or script
     html = re.sub(r'\s*<div id="cab3dTopControls"[\s\S]*?</div>\s*', "\n", html)
@@ -1847,15 +1886,15 @@ def main() -> None:
         print(f"Error: {WWW_DIR} not found!", file=sys.stderr)
         sys.exit(1)
 
-    print("Applying v3.9.61 — Bouncy Gate Spring Door, Snug Credit Bezel & 3D Menu Switch From Edit...")
+    print("Applying v3.9.62 — 3D Perspective Lockdown Bar & Replace Bet/Advance With Start in Glass...")
     patch_cabinet_css()
     patch_renderer_js()
     patch_physics_js()
     patch_credit_fed_extra_balls()
     patch_index_html()
 
-    print("\n✅ Updated to v3.9.61! Now run:")
-    print('  ./Deploy.sh push "v3.9.61: Bouncy gate spring door, snug 4-digit credit bezel & 3D menu switch from Edit"')
+    print("\n✅ Updated to v3.9.62! Now run:")
+    print('  ./Deploy.sh push "v3.9.62: 3D perspective Lockdown Bar & replace Bet/Advance with Start in glass"')
 
 
 if __name__ == "__main__":
